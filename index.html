@@ -1118,29 +1118,103 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       '</div>';
   }
 
-  /* ---------- speech (Web Speech API) ---------- */
+  /* ---------- speech (Web Speech API) ----------
+     문장은 띄어쓰기(어절) 단위로 끊어 읽고, 어절 사이에 짧은 텀을 둔다.
+     - 다시 듣기·속도 변경·다음 문제·화면 이탈 때는 토큰으로 이전 콜백을 무효화하고 타이머를 정리한다.
+     - Android Chrome에서 onend가 누락/지연될 때를 대비해 발화 길이 추정 타이머(fallback)를 둔다. */
   var TTS_OK = (typeof window !== 'undefined') && ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
-  function speak(text, rate) {
-    if (!TTS_OK) return false;
+  var SPEECH_GAP_MS = 380;
+  var SPEECH = { token: 0, gapTimer: null, watchTimer: null, log: [] };
+
+  function speechClearTimers() {
+    if (SPEECH.gapTimer) { clearTimeout(SPEECH.gapTimer); SPEECH.gapTimer = null; }
+    if (SPEECH.watchTimer) { clearTimeout(SPEECH.watchTimer); SPEECH.watchTimer = null; }
+  }
+
+  /* 진행 중인 발화 세션을 끝내고 이전 onend 콜백·타이머를 모두 무효화한다. */
+  function speechStop() {
+    SPEECH.token++;
+    speechClearTimers();
+    try { if (TTS_OK) window.speechSynthesis.cancel(); } catch (e) {}
+    return SPEECH.token;
+  }
+
+  function speechVoice(synth) {
     try {
-      var synth = window.speechSynthesis;
-      synth.cancel();
-      var clean = String(text).replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
-      var u = new SpeechSynthesisUtterance(clean);
-      u.lang = 'ko-KR';
-      u.rate = rate || 1;
-      u.pitch = 1.03;
       var voices = synth.getVoices() || [];
       for (var i = 0; i < voices.length; i++) {
-        if (/^ko/i.test(voices[i].lang)) { u.voice = voices[i]; break; }
+        if (/^ko/i.test(voices[i].lang)) return voices[i];
       }
-      synth.speak(u);
-      return true;
-    } catch (e) { return false; }
+    } catch (e) {}
+    return null;
+  }
+
+  function speak(text, rate, opts) {
+    if (!TTS_OK) return false;
+    var synth = window.speechSynthesis;
+    speechStop();
+    var token = SPEECH.token;
+    var clean = String(text == null ? '' : text)
+      .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+      .replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
+    var words = clean.split(' ');
+    var r = Number(rate) || 1;
+    var gap = (opts && typeof opts.gap === 'number') ? Math.max(0, opts.gap) : SPEECH_GAP_MS;
+    var voice = speechVoice(synth);
+    var startedAt = Date.now();
+    var spoken = [];
+    SPEECH.log.push({ at: startedAt, words: words.slice(), rate: r, spoken: spoken });
+    if (SPEECH.log.length > 40) SPEECH.log.shift();
+
+    function speakAt(i) {
+      if (token !== SPEECH.token) return;
+      var word = words[i];
+      var u;
+      try { u = new SpeechSynthesisUtterance(word); } catch (e) { return; }
+      u.lang = 'ko-KR';
+      u.rate = r;
+      u.pitch = 1.03;
+      if (voice) u.voice = voice;
+      var settled = false, grace = 0;
+
+      function settle(fromWatch) {
+        if (settled || token !== SPEECH.token) return;
+        if (fromWatch) {
+          var still = false;
+          try { still = !!synth.speaking; } catch (e) {}
+          if (still && grace < 2) {
+            grace++;
+            SPEECH.watchTimer = setTimeout(function () { settle(true); }, 900);
+            return;
+          }
+        }
+        settled = true;
+        if (SPEECH.watchTimer) { clearTimeout(SPEECH.watchTimer); SPEECH.watchTimer = null; }
+        spoken.push({ word: word, at: Date.now() - startedAt });
+        if (i + 1 < words.length) {
+          SPEECH.gapTimer = setTimeout(function () { SPEECH.gapTimer = null; speakAt(i + 1); }, gap);
+        }
+      }
+
+      u.onend = function () { settle(false); };
+      u.onerror = function () { settle(false); };  // cancel/중단도 여기로 오지만 토큰이 달라 무시된다
+      var est = 600 + Math.ceil(word.length * 150 / r);
+      SPEECH.watchTimer = setTimeout(function () { settle(true); }, est);
+      try { synth.speak(u); } catch (e) { settle(false); }
+    }
+
+    speakAt(0);
+    return true;
   }
   if (TTS_OK) {
     try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = function () { try { window.speechSynthesis.getVoices(); } catch (e) {} }; } catch (e) {}
   }
+  /* 화면을 벗어나거나 앱이 가려지면 진행 중인 읽기를 바로 멈춘다. */
+  try {
+    document.addEventListener('visibilitychange', function () { if (document.hidden) speechStop(); });
+    window.addEventListener('pagehide', speechStop);
+  } catch (e) {}
 
   /* ---------- gentle sounds & celebration ---------- */
   var AC = null;
@@ -1212,6 +1286,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 
   /* ---------- screens ---------- */
   function show(id) {
+    speechStop();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === id); });
     try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -1296,6 +1371,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
   };
 
   function clearPlayTimers() {
+    speechStop();
     if (PLAY.memTimer) { clearTimeout(PLAY.memTimer); PLAY.memTimer = null; }
     if (PLAY.peekTimer) { clearTimeout(PLAY.peekTimer); PLAY.peekTimer = null; }
     if (PLAY.nextTimer) { clearTimeout(PLAY.nextTimer); PLAY.nextTimer = null; }
@@ -1918,6 +1994,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
   }
 
   function clearSpellTimers() {
+    speechStop();
     if (SP.peekTimer) { clearTimeout(SP.peekTimer); SP.peekTimer = null; }
     if (SP.nextTimer) { clearTimeout(SP.nextTimer); SP.nextTimer = null; }
   }
@@ -2342,6 +2419,17 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       renderHome: renderHome,
       show: show,
       speak: speak,
+      speechStop: speechStop,
+      speechState: function () {
+        return {
+          token: SPEECH.token,
+          gap: SPEECH_GAP_MS,
+          gapPending: !!SPEECH.gapTimer,
+          log: SPEECH.log.map(function (x) {
+            return { at: x.at, rate: x.rate, words: x.words.slice(), spoken: x.spoken.map(function (s) { return { word: s.word, at: s.at }; }) };
+          })
+        };
+      },
       ttsAvailable: TTS_OK,
       GRADES: GRADES,
       getGrade: function () { return GRADE; },
