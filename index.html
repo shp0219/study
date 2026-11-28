@@ -2284,6 +2284,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     $('#speedSeg').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
       if (!b) return;
+      speechStop();  /* 읽는 중이면 바로 멈추고, 다음 읽기부터 새 속도로 */
       DB.rate = Number(b.dataset.rate);
       saveDB();
       $$('#speedSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
