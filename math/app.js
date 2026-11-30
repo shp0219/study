@@ -2019,7 +2019,7 @@
     if (!v) return;
     $('videoModalTitle').textContent = v.title;
     var f = $('videoFrame');
-    f.src = 'https://www.youtube.com/embed/' + v.id + '?rel=0&playsinline=1&autoplay=1';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?rel=0&playsinline=1&autoplay=1';
     var a = $('videoOpen');
     a.href = 'https://www.youtube.com/watch?v=' + v.id;
     $('videoModal').classList.remove('hidden');
