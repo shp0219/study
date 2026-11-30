@@ -1,8 +1,9 @@
-/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v6)
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v7)
    · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17단계 · 177문항
    · 원리 체험 17종 + 퀴즈 3형식(객관식 · 중간 식 빈칸 · ⚡ 암산 도전) + 내장 숫자 키패드
    · v5 추가 : 구구단 표(2~9단) & 단별 집중 연습(9문제 · 내장 키패드 · 기록 저장)
    · v6 : 6·7·8·9단 손가락 구구단(양손 SVG) 제거 — 거꾸로 짝꿍 격자와 도트 힌트로만 설명
+   · v7 : 단별 연습에서 답이 맞으면 '확인' 없이 바로 정답 처리 후 약 0.5초 뒤 다음 문제로 자동 넘김
    · 빈칸 채점은 고정 배열 비교가 아니라 '수학적 동치' 검사(validateBlanks)입니다.
      아이가 다른 순서로 갈라도 식이 참이면 정답으로 인정합니다.
    · 오답이면 풀이(explain)를 보여주지 않고 힌트(그림)만 노출합니다.
@@ -197,7 +198,8 @@
   var quiz = null;                 /* { qi, score, tries, records, locked } */
   var principleState = {};         /* 단계별 체험기 조절값 기억 */
   var GAME = null;
-  var GUGU = { dan: 2, cell: 0, mode: '2', drill: null };
+  var GUGU = { dan: 2, cell: 0, mode: '2', drill: null, advance: null };
+  var GUGU_ADVANCE_MS = 520;   /* 정답을 맞힌 뒤 자동으로 다음 문제로 넘어가기까지 */
   var SCREENS = ['home', 'stage', 'game', 'video', 'gugu'];
 
   function setScreen(name) {
@@ -2912,6 +2914,7 @@
   }
 
   function switchGuguTab(tab) {
+    guguClearAdvance();
     view.gtab = tab === 'drill' ? 'drill' : 'table';
     renderGugu();
     try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
@@ -2992,7 +2995,7 @@
 
   function guguSetup() {
     var card = h('div', 'pcard');
-    card.appendChild(h('p', 'pintro', '한 단씩 골라 9문제를 풀어 보세요. 답은 아래 숫자 키패드로 눌러요.'));
+    card.appendChild(h('p', 'pintro', '한 단씩 골라 9문제를 풀어 보세요. 답은 아래 숫자 키패드로 눌러요. 맞히면 저절로 다음 문제로 넘어가요.'));
 
     var pick = h('div', 'chips');
     for (var i = 0; i < GUGU_DANS.length; i++) {
@@ -3064,13 +3067,14 @@
     var next = mkBtn('다음 문제 →', 'nextbtn hidden', function () { guguNext(); });
     next.id = 'guguNext';
     card.appendChild(next);
-    card.appendChild(h('p', 'ktip', '숫자를 누르면 답이 써져요 · ⌫ 로 지우고 확인을 눌러요'));
+    card.appendChild(h('p', 'ktip', '숫자를 누르면 답이 써져요 · 맞히면 저절로 다음 문제로 넘어가요'));
 
     if (d.locked) {
       fb.className = 'fb good';
       fb.innerHTML = '<b>🎉 정답이에요!</b>' + q.a + ' × ' + q.b + ' = ' + (q.a * q.b) + '예요.';
       next.classList.remove('hidden');
       next.textContent = d.qi === d.qs.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
+      guguArmAdvance(d.qi);      /* 다른 화면을 들렀다 돌아와도 이어서 자동으로 넘어가요 */
     }
     return card;
   }
@@ -3108,6 +3112,26 @@
     if (String(d.entries || '').length >= 3) d.entries = '';
     d.entries = String(d.entries || '') + k;
     refreshGuguBlank();
+    /* 누른 순간 답이 맞으면 '확인' 없이 바로 정답 처리 → 잠시 뒤 자동으로 다음 문제.
+       두 자리 답(14·56 등)은 첫 자리만으로는 아직 맞지 않으므로 다음 자리를 기다린다. */
+    var q = d.qs[d.qi];
+    if (q && Number(d.entries) === q.a * q.b) guguSubmit();
+  }
+
+  /* 정답 피드백을 잠깐 보여 준 뒤 다음 문제(마지막이면 결과)로 넘어가는 타이머 */
+  function guguArmAdvance(qi) {
+    guguClearAdvance();
+    GUGU.advance = setTimeout(function () {
+      GUGU.advance = null;
+      var d = GUGU.drill;
+      if (!d || !d.locked || d.qi !== qi) return;      /* 이미 넘어갔거나 다른 문제 */
+      if (view.screen !== 'gugu' || view.gtab !== 'drill') return;
+      guguNext();
+    }, GUGU_ADVANCE_MS);
+  }
+
+  function guguClearAdvance() {
+    if (GUGU.advance) { clearTimeout(GUGU.advance); GUGU.advance = null; }
   }
 
   function refreshGuguBlank() {
@@ -3148,6 +3172,7 @@
         next.classList.remove('hidden');
         next.textContent = d.qi === d.qs.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
       }
+      guguArmAdvance(d.qi);      /* 확인을 눌렀든 숫자로 맞혔든 잠시 뒤 자동 넘김 */
     } else {
       d.tries[d.qi] = (d.tries[d.qi] || 0) + 1;
       if (fb) {
@@ -3162,6 +3187,7 @@
   }
 
   function guguNext() {
+    guguClearAdvance();
     var d = GUGU.drill;
     if (!d) return;
     if (d.qi < d.qs.length - 1) {
@@ -3177,6 +3203,7 @@
   }
 
   function startGuguDrill(mode) {
+    guguClearAdvance();
     var m = /^([2-9]|random)$/.test(String(mode)) ? String(mode) : 'random';
     var qs = [];
     var i;

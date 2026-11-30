@@ -1,12 +1,12 @@
-/* 유니혀니의 수학 놀이터 — /math/ 폴더 전용 서비스 워커 (v6)
+/* 유니혀니의 수학 놀이터 — /math/ 폴더 전용 서비스 워커 (v7)
    · 범위는 /math/ 안으로만 한정합니다(다른 놀이터 폴더의 캐시와 섞지 않음).
    · 화면과 앱 코드는 항상 네트워크 우선(network-first) → 새로 배포한 내용이 바로 반영됩니다.
    · 네트워크가 없을 때만 캐시로 대신 열어 줍니다. */
-const CACHE = 'uni-math-v6';
+const CACHE = 'uni-math-v7';
 const CORE = [
   './index.html',
-  './app.js?v=6',
-  './data.js?v=6',
+  './app.js?v=7',
+  './data.js?v=7',
   './manifest.json',
   './icon.svg'
 ];
