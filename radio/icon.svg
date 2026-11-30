@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="유니혀니 영어 라디오">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2350"/>
+      <stop offset="1" stop-color="#070a18"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe6a8"/>
+      <stop offset="0.72" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ffbe6a"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="50%">
+      <stop offset="0" stop-color="#ffbe6e" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffbe6e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="113" fill="url(#bg)"/>
+  <circle cx="256" cy="205" r="215" fill="url(#glow)"/>
+  <circle cx="256" cy="205" r="79" fill="url(#sun)"/>
+  <path d="M125 205a131 131 0 0 1 262 0" fill="none" stroke="#ffffff" stroke-width="37" stroke-linecap="round"/>
+  <rect x="106" y="186" width="69" height="95" rx="29" fill="#ffffff"/>
+  <rect x="337" y="186" width="69" height="95" rx="29" fill="#ffffff"/>
+  <g fill="#96afff">
+    <ellipse cx="392" cy="140" rx="15" ry="13"/>
+    <path d="M403 140V84l26 8v56" fill="none" stroke="#96afff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g fill="#78d2c8">
+    <ellipse cx="103" cy="208" rx="12" ry="10"/>
+    <path d="M112 208v-52" fill="none" stroke="#78d2c8" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

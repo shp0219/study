@@ -1,0 +1,547 @@
+/* 유니혀니 영어 라디오 · 앱 로직 (v1)
+   ─ 날짜 시드로 매일 다른 30분 코스를 만들고, 유튜브 IFrame API 로 이어서 재생합니다.
+   ─ 커튼 모드(어두운 흘려듣기 화면) ↔ 영상 보기 전환, Wake Lock 으로 화면 꺼짐 방지.
+   ─ 기기 승인 잠금은 ../gate.js 가 담당합니다(이 파일은 관여하지 않음). */
+(function (global) {
+  'use strict';
+
+  var DATA = global.RADIO_DATA || { warm: [], mid: [], main: [] };
+
+  /* ───────────── 작은 도우미 ───────────── */
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function cloneItem(it, seg) {
+    return { v: it.v, t: it.t, ch: it.ch, sec: it.sec, seg: seg || it.seg };
+  }
+  function mmss(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' + s : String(s));
+  }
+  function minutes(sec) { return Math.max(1, Math.round((sec || 0) / 60)); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* 날짜 시드: FNV-1a 해시 → mulberry32 난수 */
+  function hashSeed(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rng) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function todayStr(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  /* ───────────── 코스 만들기 ───────────── */
+  var TARGET_TOTAL = 1800;      /* 30분 */
+  var WARM_MIN = 300, WARM_MAX = 540;   /* 5~9분 */
+  var MAIN_MIN = 1200;          /* 본 스토리 최소 20분 */
+
+  function buildCourse(dateStr, variant) {
+    variant = variant || 0;
+    dateStr = dateStr || todayStr();
+    var rng = mulberry32(hashSeed(dateStr + '#' + variant));
+
+    /* ② 본 스토리 먼저: Little Fox 합본 1편 (+ 짧으면 ORT 중급으로 20분 채우기) */
+    var mainPool = shuffle((DATA.main || []).slice(), rng);
+    var mainItems = [];
+    if (mainPool.length) {
+      var first = cloneItem(mainPool[0], 'main');
+      mainItems.push(first);
+      var mainSec = first.sec;
+      var midPool = shuffle((DATA.mid || []).slice(), rng);
+      var mi = 0;
+      while (mainSec < MAIN_MIN && mi < midPool.length && mainItems.length < 3) {
+        var extra = cloneItem(midPool[mi++], 'main');
+        mainItems.push(extra);
+        mainSec += extra.sec;
+      }
+    }
+
+    /* ① 워밍업: 남은 시간을 5~9분으로 채우기 (ORT Stage 1~2 짧은 책) */
+    var mainTotal = mainItems.reduce(function (s, it) { return s + it.sec; }, 0);
+    var warmTarget = clamp(TARGET_TOTAL - mainTotal, WARM_MIN, WARM_MAX);
+    var warmPool = shuffle((DATA.warm || []).slice(), rng);
+    var warmItems = [], warmSec = 0, wi = 0;
+    var warmCap = 9;
+    while (wi < warmPool.length && warmItems.length < warmCap) {
+      if (warmSec >= warmTarget && warmItems.length >= 5) break;
+      var w = cloneItem(warmPool[wi++], 'warm');
+      warmItems.push(w);
+      warmSec += w.sec;
+    }
+
+    var items = warmItems.concat(mainItems);
+    return {
+      key: dateStr + '#' + variant,
+      date: dateStr,
+      variant: variant,
+      warmSec: warmSec,
+      mainSec: mainTotal,
+      totalSec: warmSec + mainTotal,
+      items: items
+    };
+  }
+
+  /* ───────────── 상태 ───────────── */
+  var S = {
+    screen: 'home',
+    course: null,
+    queue: [],
+    index: 0,
+    playing: false,
+    paused: false,
+    curtain: false,
+    finished: false,
+    ytReady: false,
+    ytFailed: false,
+    pendingPlay: false,
+    variant: 0,
+    wakeLock: null,
+    wakeLockSupported: null,
+    clockTimer: null
+  };
+  var player = null;
+  var YT_API_SRC = 'https://www.youtube.com/iframe_api';
+
+  function $(id) { return global.document.getElementById(id); }
+  function setText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+  function show(id, on) { var el = $(id); if (el) el.classList.toggle('hidden', !on); }
+
+  /* ───────────── 화면 그리기 ───────────── */
+  function renderHome() {
+    var c = S.course;
+    setText('todayLabel', c.date.replace(/-/g, '.') + ' 코스');
+    setText('courseTotal', '약 ' + minutes(c.totalSec) + '분 · ' + c.items.length + '개 영상');
+
+    var html = '';
+    var warmItems = c.items.filter(function (it) { return it.seg === 'warm'; });
+    var mainItems = c.items.filter(function (it) { return it.seg === 'main'; });
+    html += '<div class="seg"><div class="seg-h"><b>① 워밍업</b><span>' + minutes(c.warmSec) + '분 · ' +
+      warmItems.length + '권</span></div>';
+    warmItems.forEach(function (it) {
+      html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' +
+        mmss(it.sec) + '</span></div>';
+    });
+    html += '</div>';
+    html += '<div class="seg"><div class="seg-h"><b>② 본 스토리</b><span>' + minutes(c.mainSec) + '분</span></div>';
+    mainItems.forEach(function (it) {
+      html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' +
+        mmss(it.sec) + '</span></div>';
+    });
+    html += '</div>';
+    var box = $('coursePreview');
+    if (box) box.innerHTML = html;
+    setText('variantNote', '오늘의 조합 ' + (c.variant + 1) + '번');
+    renderQueue();
+  }
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function renderQueue() {
+    var box = $('queueList');
+    if (!box) return;
+    var html = '';
+    S.queue.forEach(function (it, i) {
+      var cls = i < S.index ? 'q past' : (i === S.index ? 'q now' : 'q');
+      var mark = i < S.index ? '✓' : (i === S.index ? (S.paused ? '⏸' : (S.playing ? '▶' : '•')) : '');
+      html += '<div class="' + cls + '" data-i="' + i + '"><span class="qd">' + mmss(it.sec) +
+        '</span><span class="qt">' + esc(it.t) + '</span><span class="qm">' + mark + '</span></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function updateNowPlaying() {
+    var it = S.queue[S.index];
+    if (!it) return;
+    setText('npTitle', it.t);
+    setText('npMeta', (it.ch || '') + ' · ' + mmss(it.sec));
+    setText('npOrder', (S.index + 1) + ' / ' + S.queue.length);
+    setText('cTitle', it.t);
+    setText('cOrder', (S.index + 1) + ' / ' + S.queue.length + ' · 남은 ' +
+      Math.max(0, S.queue.length - S.index - 1) + '곡');
+    setText('cPlay', S.paused ? '▶️' : '⏸');
+    setText('btnPause', S.paused ? '▶️ 다시 재생' : '⏸ 일시정지');
+    if (global.document) global.document.body.classList.toggle('is-paused', !!S.paused);
+    renderQueue();
+  }
+
+  function tickClock() {
+    var d = new Date();
+    setText('cClock', pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()));
+  }
+  function startClock() {
+    if (S.clockTimer) return;
+    tickClock();
+    S.clockTimer = global.setInterval(tickClock, 1000) || null;
+  }
+  function stopClock() {
+    if (S.clockTimer) { global.clearInterval(S.clockTimer); S.clockTimer = null; }
+  }
+
+  function setScreen(name) {
+    S.screen = name;
+    show('screenHome', name === 'home');
+    show('screenPlayer', name === 'player');
+    if (name === 'home') {
+      stopClock();
+      setCurtain(false);
+      hideFinish();
+    }
+  }
+
+  /* ───────────── 유튜브 플레이어 ───────────── */
+  function ensureYT(cb) {
+    if (player) { cb(); return; }
+    if (S.ytFailed) { cb(); return; }
+    if (global.YT && global.YT.Player) { createPlayer(cb); return; }
+
+    var settled = false;
+    global.onYouTubeIframeAPIReady = function () { settled = true; createPlayer(cb); };
+    var tag = global.document.createElement('script');
+    tag.src = YT_API_SRC;
+    tag.async = true;
+    tag.onerror = function () { if (settled) return; S.ytFailed = true; showPlayHint(true); cb(); };
+    (global.document.head || global.document.body).appendChild(tag);
+    global.setTimeout(function () {
+      if (settled || player) return;
+      if (!(global.YT && global.YT.Player)) { S.ytFailed = true; showPlayHint(true); cb(); }
+    }, 12000);
+  }
+
+  function createPlayer(cb) {
+    var host = $('ytFrame');
+    if (!host) return;
+    try {
+      player = new global.YT.Player(host, {
+        width: '100%',
+        height: '100%',
+        videoId: '',
+        playerVars: {
+          autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1,
+          controls: 1, fs: 1, iv_load_policy: 3
+        },
+        events: {
+          onReady: function () {
+            S.ytReady = true;
+            if (S.pendingPlay) { S.pendingPlay = false; playCurrent(); }
+            if (typeof cb === 'function') cb();
+          },
+          onStateChange: function (e) {
+            var st = e && e.data;
+            if (st === 0) { onEnded(); return; }
+            if (st === 1) { S.playing = true; S.paused = false; updateNowPlaying(); acquireWakeLock(); }
+            if (st === 2) { S.playing = false; S.paused = true; updateNowPlaying(); releaseWakeLock(); }
+          },
+          onError: function () {
+            /* 영상 하나가 막혀도 코스가 멈추지 않게 다음으로 넘어갑니다.
+               마지막 영상이 막힌 경우에는 코스 끝 화면을 띄워 멈추지 않게 합니다. */
+            global.setTimeout(function () {
+              if (S.index >= S.queue.length - 1) {
+                S.playing = false; S.paused = false;
+                releaseWakeLock(); updateNowPlaying(); showFinish();
+              } else next(true);
+            }, 800);
+          }
+        }
+      });
+    } catch (err) {
+      S.ytFailed = true;
+      showPlayHint(true);
+      if (typeof cb === 'function') cb();
+    }
+  }
+
+  function showPlayHint(on) {
+    show('playHint', !!on);
+  }
+
+  function loadCurrent(autoplay) {
+    var it = S.queue[S.index];
+    if (!it) return;
+    updateNowPlaying();
+    if (!player) {
+      S.pendingPlay = true;
+      ensureYT(function () {
+        if (player) { S.pendingPlay = false; loadCurrent(autoplay); }
+        else showPlayHint(true);
+      });
+      return;
+    }
+    try {
+      if (autoplay === false) player.cueVideoById(it.v);
+      else player.loadVideoById(it.v);
+    } catch (e) { /* 아래 playCurrent 에서 다시 시도 */ }
+    if (autoplay !== false) playCurrent();
+  }
+
+  function playCurrent() {
+    if (!player) return;
+    try {
+      if (typeof player.playVideo === 'function') player.playVideo();
+    } catch (e) {}
+    S.playing = true;
+    S.paused = false;
+    showPlayHint(false);
+    updateNowPlaying();
+    acquireWakeLock();
+  }
+
+  function togglePause() {
+    if (!player) { loadCurrent(true); return; }
+    try {
+      if (S.paused) { player.playVideo(); S.paused = false; S.playing = true; acquireWakeLock(); }
+      else { player.pauseVideo(); S.paused = true; S.playing = false; releaseWakeLock(); }
+    } catch (e) {}
+    updateNowPlaying();
+  }
+
+  function onEnded() {
+    if (S.index < S.queue.length - 1) {
+      S.index += 1;
+      loadCurrent(true);
+      updateNowPlaying();
+      return;
+    }
+    S.playing = false;
+    S.paused = false;
+    releaseWakeLock();
+    updateNowPlaying();
+    showFinish();
+  }
+
+  function next(force) {
+    if (!S.queue.length) return;
+    if (S.index < S.queue.length - 1) {
+      S.index += 1;
+      loadCurrent(true);
+      updateNowPlaying();
+      return;
+    }
+    if (force) return;
+    S.playing = false;
+    releaseWakeLock();
+    showFinish();
+  }
+
+  function prev() {
+    if (!S.queue.length) return;
+    if (S.index > 0) { S.index -= 1; loadCurrent(true); updateNowPlaying(); }
+    else { loadCurrent(true); }
+  }
+
+  /* ───────────── 코스 시작/전환/이어듣기 ───────────── */
+  function start(course) {
+    var c = course || S.course || buildCourse(todayStr(), S.variant);
+    S.course = c;
+    S.queue = c.items.slice();
+    S.index = 0;
+    S.finished = false;
+    hideFinish();
+    setScreen('player');
+    setCurtain(false);
+    updateNowPlaying();
+    loadCurrent(true);
+    /* 유튜브가 첫 프레임을 그릴 시간을 조금 준 뒤 안내를 띄웁니다. */
+    global.setTimeout(function () { if (!S.playing) showPlayHint(true); }, 2500);
+  }
+
+  function changeCourse(opts) {
+    opts = opts || {};
+    S.variant = (S.variant || 0) + 1;
+    var c = buildCourse(todayStr(), S.variant);
+    S.course = c;
+    if (opts.keepScreen === 'home' || S.screen === 'home') {
+      renderHome();
+      if (opts.autoplay) start(c);
+      return c;
+    }
+    start(c);
+    return c;
+  }
+
+  function extendCourse() {
+    S.variant = (S.variant || 0) + 1;
+    var c = buildCourse(todayStr(), S.variant);
+    var atEnd = S.index >= S.queue.length - 1;
+    var startAt = S.queue.length;
+    S.queue = S.queue.concat(c.items);
+    S.course = c;
+    S.finished = false;
+    hideFinish();
+    renderQueue();
+    setText('npOrder', (S.index + 1) + ' / ' + S.queue.length);
+    if (atEnd || !S.playing) {
+      S.index = startAt;
+      loadCurrent(true);
+    }
+    updateNowPlaying();
+    return c;
+  }
+
+  function goHome() {
+    try { if (player && player.stopVideo) player.stopVideo(); } catch (e) {}
+    S.playing = false;
+    S.paused = false;
+    releaseWakeLock();
+    if (S.course) renderHome();
+    setScreen('home');
+  }
+
+  function showFinish() {
+    S.finished = true;
+    setText('fSub', '오늘 코스 ' + S.queue.length + '개 영상을 다 들었어요.');
+    show('finish', true);
+    setCurtain(false);
+  }
+  function hideFinish() { show('finish', false); }
+
+  /* ───────────── 커튼 모드 ───────────── */
+  function setCurtain(on) {
+    S.curtain = !!on;
+    var el = $('curtain');
+    if (el) el.classList.toggle('open', S.curtain);
+    if (global.document) global.document.body.classList.toggle('curtain-on', S.curtain);
+    if (S.curtain) { startClock(); updateNowPlaying(); }
+    else { stopClock(); }
+  }
+
+  /* ───────────── 화면 꺼짐 방지 (Wake Lock) ───────────── */
+  function wakeSupported() {
+    return !!(global.navigator && global.navigator.wakeLock && typeof global.navigator.wakeLock.request === 'function');
+  }
+  function acquireWakeLock() {
+    if (S.wakeLock) return;
+    if (!wakeSupported()) { S.wakeLockSupported = false; return; }
+    S.wakeLockSupported = true;
+    try {
+      var p = global.navigator.wakeLock.request('screen');
+      if (p && typeof p.then === 'function') {
+        p.then(function (sentinel) {
+          S.wakeLock = sentinel;
+          if (sentinel && typeof sentinel.addEventListener === 'function') {
+            sentinel.addEventListener('release', function () { S.wakeLock = null; });
+          }
+        }).catch(function () { S.wakeLock = null; });
+      }
+    } catch (e) { S.wakeLock = null; }
+  }
+  function releaseWakeLock() {
+    if (!S.wakeLock) return;
+    try { S.wakeLock.release(); } catch (e) {}
+    S.wakeLock = null;
+  }
+  function onVisibility() {
+    if (!global.document) return;
+    if (global.document.visibilityState !== 'visible') return;
+    if (!S.playing || S.paused) return;
+    /* 화면이 다시 보이면 잠금을 새로 걸어 둡니다(숨는 동안 브라우저가 풀어 놓기 때문). */
+    releaseWakeLock();
+    acquireWakeLock();
+  }
+
+  /* ───────────── 이벤트 연결 ───────────── */
+  var wired = false;
+  function wire() {
+    if (wired) return;
+    wired = true;
+    var d = global.document;
+    function on(id, fn) {
+      var el = $(id);
+      if (el) el.addEventListener('click', function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); fn(ev); });
+    }
+    on('btnStart', function () { start(); });
+    on('btnOtherHome', function () { changeCourse({ keepScreen: 'home' }); });
+    on('btnHome', goHome);
+    on('btnPause', togglePause);
+    on('btnNext', function () { next(false); });
+    on('btnPrev', prev);
+    on('btnCurtain', function () { setCurtain(true); });
+    on('btnVideo', function () { setCurtain(false); });
+    on('cPlay', togglePause);
+    on('cNext', function () { next(false); });
+    on('cPrev', prev);
+    on('btnOther', function () { changeCourse({}); });
+    on('btnMore', function () { extendCourse(); });
+    on('btnMoreFinish', function () { extendCourse(); });
+    on('btnOtherFinish', function () { changeCourse({}); });
+    on('btnHomeFinish', goHome);
+    on('playHint', function () { if (player) playCurrent(); else loadCurrent(true); });
+    var ql = $('queueList');
+    if (ql) ql.addEventListener('click', function (ev) {
+      var row = ev.target && ev.target.closest ? ev.target.closest('[data-i]') : null;
+      if (!row) return;
+      var i = parseInt(row.getAttribute('data-i'), 10);
+      if (!isNaN(i) && i >= 0 && i < S.queue.length) {
+        S.index = i; loadCurrent(true); updateNowPlaying();
+      }
+    });
+    if (d && d.addEventListener) d.addEventListener('visibilitychange', onVisibility);
+  }
+
+  function boot() {
+    wire();
+    S.variant = 0;
+    S.course = buildCourse(todayStr(), S.variant);
+    renderHome();
+    setScreen('home');
+    tickClock();
+    /* 첫 화면에서 미리 플레이어를 준비해 두면, 시작 버튼을 누른 그 순간에
+       바로 재생을 걸 수 있어 태블릿에서도 소리와 함께 자동 재생됩니다. */
+    ensureYT();
+  }
+
+  /* 테스트/다른 화면에서 쓰는 공개 API */
+  var App = {
+    version: '1.0.0',
+    data: DATA,
+    state: S,
+    todayStr: todayStr,
+    buildCourse: buildCourse,
+    hashSeed: hashSeed,
+    start: start,
+    next: next,
+    prev: prev,
+    togglePause: togglePause,
+    changeCourse: changeCourse,
+    extendCourse: extendCourse,
+    goHome: goHome,
+    setCurtain: setCurtain,
+    onEnded: onEnded,
+    renderHome: renderHome,
+    mmss: mmss,
+    getPlayer: function () { return player; },
+    _internals: { S: S }
+  };
+  global.RadioApp = App;
+
+  if (global.document) {
+    if (global.document.readyState === 'loading') {
+      global.document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  }
+})(window);

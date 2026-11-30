@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="../gate.js"></script>
+<script src="../pwa-install.js?v=1"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a33">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="유니혀니 영어 라디오">
+<meta name="application-name" content="유니혀니 영어 라디오">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+<title>유니혀니 영어 라디오</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;min-height:100%}
+body{
+  margin:0;min-height:100dvh;color:#2c2a3d;font-size:17px;
+  font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:linear-gradient(168deg,#fff7ec 0%,#eef4ff 52%,#f2fbf6 100%) fixed;
+  -webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-x:hidden;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+.wrap{max-width:620px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+
+/* ── 머리글 ── */
+.hd{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.hd-ico{width:54px;height:54px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:1.7rem;
+  background:linear-gradient(140deg,#ffd479,#ff9e6b);box-shadow:0 8px 18px rgba(255,150,90,.32)}
+.hd h1{margin:0;font-size:1.22rem;font-weight:900;letter-spacing:-.6px;color:#3a3350}
+.hd p{margin:3px 0 0;font-size:.8rem;font-weight:700;color:#8f8aa5}
+
+/* ── 오늘의 코스 카드 ── */
+.card{background:#fff;border-radius:24px;padding:16px 16px 6px;box-shadow:0 12px 26px rgba(110,100,150,.14)}
+.today-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.today-top b{font-size:.98rem;font-weight:900;color:#4a3a22}
+.today-top span{font-size:.74rem;font-weight:800;color:#a49db8}
+.total{margin:4px 0 10px;font-size:.82rem;font-weight:800;color:#e07a1f}
+.seg{border-top:1px dashed #eee6f6;padding:9px 0 3px}
+.seg:first-of-type{border-top:0}
+.seg-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.seg-h b{font-size:.86rem;font-weight:900;color:#5c4b78}
+.seg-h span{font-size:.73rem;font-weight:800;color:#a49db8}
+.row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.row .rt{flex:1;min-width:0;font-size:.87rem;font-weight:700;color:#4d4a5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rv{flex:none;font-size:.75rem;font-weight:800;color:#b3aebe;font-variant-numeric:tabular-nums}
+
+/* ── 시작 버튼 ── */
+.start{display:block;width:100%;margin:16px 0 10px;padding:22px 16px;border-radius:26px;
+  font-size:1.16rem;font-weight:900;letter-spacing:-.4px;color:#3a2400;
+  background:linear-gradient(140deg,#ffe08a,#ffb04d 55%,#ff8f5a);
+  box-shadow:0 14px 26px rgba(255,150,70,.36)}
+.start:active{transform:scale(.985)}
+.ghost{display:block;width:100%;padding:14px;border-radius:18px;font-size:.95rem;font-weight:900;color:#6a5b9a;
+  background:#fff;box-shadow:inset 0 0 0 2px #e9e2fa}
+.hint{margin:12px 0 0;text-align:center;font-size:.76rem;font-weight:700;color:#a49db8;line-height:1.5}
+
+/* ── 재생 화면 ── */
+.pbar{display:flex;align-items:center;gap:10px;padding:2px 0 12px}
+.pbar .ic{width:44px;height:44px;flex:none;border-radius:15px;background:#fff;font-size:1.15rem;
+  box-shadow:0 4px 12px rgba(120,110,160,.16);display:grid;place-items:center}
+.pbar-t{flex:1;min-width:0}
+.pbar-t b{display:block;font-size:1rem;font-weight:900;color:#3a3350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar-t span{display:block;margin-top:2px;font-size:.75rem;font-weight:700;color:#9a94ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order{flex:none;font-size:.78rem;font-weight:900;color:#8c6cf0;background:#f0ebff;border-radius:999px;padding:5px 11px}
+
+.player{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#0b0f1e;
+  box-shadow:0 12px 26px rgba(60,50,110,.22)}
+.player iframe,.player #ytFrame{position:absolute;inset:0;width:100%;height:100%;border:0}
+.playhint{position:absolute;inset:0;display:grid;place-items:center;width:100%;
+  font-size:1rem;font-weight:900;color:#fff;background:rgba(11,15,30,.55)}
+
+.ctrl{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.cbtn{flex:1;padding:15px 8px;border-radius:18px;font-size:1.05rem;font-weight:900;color:#4b4368;background:#fff;
+  box-shadow:0 6px 14px rgba(120,110,160,.14)}
+.cbtn.main{flex:1.6;background:linear-gradient(140deg,#8c6cf0,#e06fa8);color:#fff;font-size:.98rem}
+.cbtn:active{transform:scale(.97)}
+.ctrl2{display:flex;gap:8px;margin:8px 0 14px}
+.wbtn{flex:1;padding:13px 6px;border-radius:16px;font-size:.86rem;font-weight:900;color:#5b4f86;
+  background:#fff;box-shadow:inset 0 0 0 2px #ece6fb;line-height:1.25}
+.wbtn:active{transform:scale(.97)}
+.qhead{margin:6px 0 6px;font-size:.78rem;font-weight:900;color:#9a94ae}
+.queue{background:#fff;border-radius:18px;padding:6px 12px;box-shadow:0 8px 18px rgba(120,110,160,.1)}
+.q{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f3effa}
+.q:first-child{border-top:0}
+.q .qd{flex:none;font-size:.72rem;font-weight:800;color:#b7b2c6;font-variant-numeric:tabular-nums}
+.q .qt{flex:1;min-width:0;font-size:.85rem;font-weight:700;color:#4d4a5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .qm{flex:none;font-size:.8rem;color:#8c6cf0}
+.q.now .qt{color:#5b3fb0;font-weight:900}
+.q.past .qt{color:#c3bfd0}
+.q.past .qm{color:#b7e3c6}
+
+/* ── 커튼 모드 ── */
+#curtain{position:fixed;inset:0;z-index:900;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:calc(26px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 80% at 50% 0%,#1b2350 0%,#0b0f1e 62%,#05070f 100%);color:#eef0ff}
+#curtain.open{display:flex}
+.c-clock{font-size:clamp(3.2rem,16vw,6rem);font-weight:200;letter-spacing:-.03em;line-height:1;
+  font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 34px rgba(120,150,255,.35)}
+.c-now{text-align:center;max-width:560px}
+.c-lab{display:block;font-size:.78rem;font-weight:800;letter-spacing:.14em;color:#8891c6;text-transform:uppercase}
+.c-now b{display:block;margin:10px 0 6px;font-size:clamp(1.05rem,4.6vw,1.5rem);font-weight:900;line-height:1.35;
+  color:#fff;word-break:keep-all}
+.c-order{font-size:.85rem;font-weight:800;color:#8e97cf}
+.c-ctrl{display:flex;align-items:center;gap:26px}
+.c-ctrl button{width:74px;height:74px;border-radius:50%;font-size:1.7rem;color:#eef0ff;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+.c-ctrl button:nth-child(2){width:92px;height:92px;font-size:2rem;background:rgba(140,108,240,.28);
+  box-shadow:inset 0 0 0 1.5px rgba(180,160,255,.5)}
+.c-ctrl button:active{transform:scale(.94)}
+.c-video{width:100%;max-width:420px;padding:17px;border-radius:22px;font-size:1rem;font-weight:900;color:#0b0f1e;
+  background:linear-gradient(140deg,#ffe4a3,#ffc169);box-shadow:0 12px 26px rgba(255,190,110,.22)}
+.c-hint{margin:14px 0 0;font-size:.74rem;font-weight:700;color:#6f78a8;text-align:center}
+body.curtain-on{overflow:hidden}
+
+/* ── 코스 끝 ── */
+#finish{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:rgba(8,11,24,.72);backdrop-filter:blur(3px)}
+.f-card{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:24px 20px;text-align:center;
+  box-shadow:0 20px 44px rgba(30,20,60,.4)}
+.f-ico{font-size:2.6rem;line-height:1}
+.f-card h2{margin:8px 0 6px;font-size:1.2rem;font-weight:900;color:#3a3350}
+.f-card p{margin:0 0 16px;font-size:.88rem;font-weight:700;color:#8f8aa5}
+.f-card button{display:block;width:100%;margin-top:9px;padding:15px;border-radius:18px;font-size:.98rem;font-weight:900}
+#btnMoreFinish{color:#fff;background:linear-gradient(140deg,#8c6cf0,#e06fa8)}
+#btnOtherFinish{color:#5b3fb0;background:#f0ebff}
+#btnHomeFinish{color:#6a5b9a;background:#fff;box-shadow:inset 0 0 0 2px #e9e2fa}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="hd-ico">🎧</div>
+    <div>
+      <h1>유니혀니 영어 라디오</h1>
+      <p>언제든 30분, 영어 이야기 흘려듣기</p>
+    </div>
+  </header>
+
+  <!-- ══════════ 첫 화면 ══════════ -->
+  <section id="screenHome">
+    <div class="card">
+      <div class="today-top"><b id="todayLabel">오늘의 코스</b><span id="variantNote"></span></div>
+      <p class="total" id="courseTotal"></p>
+      <div id="coursePreview"></div>
+    </div>
+    <button id="btnStart" class="start">🎧 영어 라디오 30분 시작</button>
+    <button id="btnOtherHome" class="ghost">🔀 다른 코스 바꾸기</button>
+    <p class="hint">홈 화면에 추가하면 앱처럼 열려요 · 듣는 동안 화면이 꺼지지 않아요</p>
+  </section>
+
+  <!-- ══════════ 재생 화면 ══════════ -->
+  <section id="screenPlayer" class="hidden">
+    <div class="pbar">
+      <button id="btnHome" class="ic" aria-label="처음으로">🏠</button>
+      <div class="pbar-t"><b id="npTitle"></b><span id="npMeta"></span></div>
+      <span id="npOrder" class="order">1 / 1</span>
+    </div>
+
+    <div class="player">
+      <div id="ytFrame"></div>
+      <button id="playHint" class="playhint hidden">▶️ 눌러서 재생</button>
+    </div>
+
+    <div class="ctrl">
+      <button id="btnPrev" class="cbtn" aria-label="이전 곡">⏮</button>
+      <button id="btnPause" class="cbtn main">⏸ 일시정지</button>
+      <button id="btnNext" class="cbtn" aria-label="다음 곡">⏭</button>
+    </div>
+    <div class="ctrl2">
+      <button id="btnCurtain" class="wbtn">🌙 커튼 모드</button>
+      <button id="btnOther" class="wbtn">🔀 다른 코스</button>
+      <button id="btnMore" class="wbtn">▶️ 이어서 더 듣기</button>
+    </div>
+
+    <div class="qhead">코스 순서</div>
+    <div id="queueList" class="queue"></div>
+  </section>
+</div>
+
+<!-- ══════════ 커튼 모드 ══════════ -->
+<div id="curtain">
+  <div class="c-clock" id="cClock">--:--:--</div>
+  <div class="c-now">
+    <span class="c-lab">지금 듣는 중</span>
+    <b id="cTitle"></b>
+    <span class="c-order" id="cOrder"></span>
+  </div>
+  <div class="c-ctrl">
+    <button id="cPrev" aria-label="이전 곡">⏮</button>
+    <button id="cPlay" aria-label="일시정지">⏸</button>
+    <button id="cNext" aria-label="다음 곡">⏭</button>
+  </div>
+  <div style="width:100%;display:flex;justify-content:center;flex-direction:column;align-items:center">
+    <button id="btnVideo" class="c-video">📺 영상 보기</button>
+    <p class="c-hint">어두운 화면에서도 소리는 그대로 나와요</p>
+  </div>
+</div>
+
+<!-- ══════════ 코스 끝 ══════════ -->
+<div id="finish" class="hidden">
+  <div class="f-card">
+    <div class="f-ico">🎉</div>
+    <h2>오늘 코스 끝!</h2>
+    <p id="fSub"></p>
+    <button id="btnMoreFinish">▶️ 이어서 더 듣기</button>
+    <button id="btnOtherFinish">🔀 다른 코스</button>
+    <button id="btnHomeFinish">🏠 처음으로</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
