@@ -1,12 +1,13 @@
-/* 유니혀니 영어 라디오 — /radio/ 폴더 전용 서비스 워커 (v2)
+/* 유니혀니 영어 라디오 — /radio/ 폴더 전용 서비스 워커 (v3 · 썸네일 UI 개편)
    · 이 워커의 범위는 /radio/ 안으로만 한정됩니다(다른 놀이터 폴더와 캐시를 섞지 않음).
    · 화면(HTML)과 앱 코드(app.js·data.js·manifest)는 항상 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘 같은 고정 파일만 캐시 우선이라 오프라인에서도 앱이 열립니다.
-   · 유튜브(iframe/oembed/썸네일) 등 바깥 요청은 절대 건드리지 않습니다. */
-const CACHE = 'uni-radio-v2';
+   · 유튜브(iframe/oembed/썸네일 i.ytimg.com) 등 바깥 요청은 절대 건드리지 않습니다.
+   · v2 → v3: 캐시 이름을 올려 이미 설치된 태블릿·폰에서도 새 화면(index.html·app.js?v=2)이 바로 뜨게 합니다. */
+const CACHE = 'uni-radio-v3';
 const CORE = [
   './index.html',
-  './app.js',
+  './app.js?v=2',
   './data.js',
   './manifest.json',
   './icon-192.png',
@@ -48,7 +49,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;   /* 유튜브 등 바깥 요청은 그대로 통과 */
+  if (url.origin !== location.origin) return;   /* 유튜브·썸네일 등 바깥 요청은 그대로 통과 */
   if (!url.pathname.includes('/radio/')) return;
 
   const isCode = /\.(?:html|js|json)$/.test(url.pathname) || url.pathname.endsWith('/');
