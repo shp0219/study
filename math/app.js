@@ -1,6 +1,10 @@
-/* 유니의 곱하기·나누기 놀이터 — 화면과 상호작용 (v3)
-   · 원리 체험 11종 + 단계별 퀴즈 + 힌트 그림(SVG) + 미니게임 2종 + 원리 영상 코너
-   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v1, v1·v2 상태와 호환)
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v4)
+   · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17단계 · 177문항
+   · 원리 체험 17종 + 퀴즈 3형식(객관식 · 중간 식 빈칸 · ⚡ 암산 도전) + 내장 숫자 키패드
+   · 빈칸 채점은 고정 배열 비교가 아니라 '수학적 동치' 검사(validateBlanks)입니다.
+     아이가 다른 순서로 갈라도 식이 참이면 정답으로 인정합니다.
+   · 오답이면 풀이(explain)를 보여주지 않고 힌트(그림)만 노출합니다.
+   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v1, v1~v3 상태와 호환)
    · ../gate.js(기기 승인) · ../pwa-install.js(설치 배너)가 없어도 그대로 동작합니다. */
 (function () {
   'use strict';
@@ -59,6 +63,19 @@
     for (var i = 0; i < n; i++) c.appendChild(h('i'));
     return c;
   }
+  /* 숫자를 읽었을 때의 받침에 맞춘 조사 (2·4·5·9는 모음으로 끝남) */
+  function lastD(n) { return Math.abs(Number(n)) % 10; }
+  function josa(n, kind) {
+    var v = (lastD(n) === 2 || lastD(n) === 4 || lastD(n) === 5 || lastD(n) === 9);
+    if (kind === 'eul') return v ? '를' : '을';
+    if (kind === 'i') return v ? '가' : '이';
+    if (kind === 'gwa') return v ? '와' : '과';
+    if (kind === 'ro') return v ? '로' : '으로';
+    return '';
+  }
+  function J(n, kind) { return String(n) + josa(n, kind); }
+  function cop(n) { return (lastD(n) === 2 || lastD(n) === 4 || lastD(n) === 5 || lastD(n) === 9) ? '예요' : '이에요'; }
+
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
@@ -70,7 +87,7 @@
   /* ───────────── 저장(localStorage) ───────────── */
   function blankGames() {
     return {
-      balloon: { best: { mul: 0, div: 0, mix: 0 }, plays: 0, lastScore: 0, lastStars: 0 },
+      balloon: { best: { add: 0, sub: 0, mul: 0, div: 0, mix: 0 }, plays: 0, lastScore: 0, lastStars: 0 },
       match: { bestMoves: 0, bestTime: 0, plays: 0 }
     };
   }
@@ -124,7 +141,7 @@
       if (g.balloon && typeof g.balloon === 'object') {
         var b = g.balloon;
         if (b.best && typeof b.best === 'object') {
-          ['mul', 'div', 'mix'].forEach(function (k) {
+          ['add', 'sub', 'mul', 'div', 'mix'].forEach(function (k) {
             var v = Math.floor(Number(b.best[k]) || 0);
             if (v > 0) s.games.balloon.best[k] = Math.min(v, 9999);
           });
@@ -152,7 +169,7 @@
   var state = loadState();
 
   /* ───────────── 화면 상태 ───────────── */
-  var view = { screen: 'home', stepId: null, tab: 'principle' };
+  var view = { screen: 'home', stepId: null, tab: 'principle', filter: 'all' };
   var quiz = null;                 /* { qi, score, tries, records, locked } */
   var principleState = {};         /* 단계별 체험기 조절값 기억 */
   var GAME = null;
@@ -175,6 +192,21 @@
   function stepStar(id) { return state.starsByStep[id] ? 1 : 0; }
 
   /* ───────────── 첫 화면 ───────────── */
+  var FILTER_LABEL = { all: '전체', add: '➕ 더하기', sub: '➖ 빼기', mul: '✖️ 곱하기', div: '➗ 나누기' };
+
+  function modeStepCount(mode) {
+    var n = 0;
+    for (var i = 0; i < D.steps.length; i++) { if (D.steps[i].mode === mode) n++; }
+    return n;
+  }
+  function doneCount(mode) {
+    var n = 0;
+    for (var i = 0; i < D.steps.length; i++) {
+      if (D.steps[i].mode === mode && state.done[D.steps[i].id]) n++;
+    }
+    return n;
+  }
+
   function renderHome() {
     $('starCount').textContent = String(state.stars);
 
@@ -184,7 +216,7 @@
       var st = D.stepsById[r.stepId];
       var len = st.questions.length;
       $('resumeIcon').textContent = r.tab === 'quiz' ? '✏️' : '🧩';
-      $('resumeTitle').textContent = '이어서 하기 · ' + st.title;
+      $('resumeTitle').textContent = '이어서 하기 · ' + st.emoji + ' ' + st.title;
       $('resumeSub').textContent = r.tab === 'quiz'
         ? '문제 ' + Math.min(r.qi + 1, len) + '/' + len + ' · 지금 ' + r.score + '문제 맞혔어요'
         : '원리 체험부터 다시 볼 수 있어요';
@@ -197,12 +229,56 @@
     var gs = $('funGameSub');
     if (gs) {
       var bb = state.games.balloon.best;
-      var bestAll = Math.max(bb.mul || 0, bb.div || 0, bb.mix || 0);
+      var bestAll = 0;
+      for (var gi = 0; gi < GAME_MODES.length; gi++) { bestAll = Math.max(bestAll, bb[GAME_MODES[gi]] || 0); }
       gs.textContent = bestAll > 0 ? '최고 ' + bestAll + '점 · 짝꿍 카드' : '풍선 팡팡 · 짝꿍 카드';
     }
 
-    buildStepList($('mulSteps'), 'mul');
-    buildStepList($('divSteps'), 'div');
+    renderFilters();
+    renderSections();
+    var foot = $('homeFoot');
+    if (foot) foot.textContent = '단계를 끝내면 별 ★을 하나씩 받아요 · 모두 ' + D.steps.length + '개';
+  }
+
+  function renderFilters() {
+    var box = $('filters');
+    if (!box) return;
+    box.innerHTML = '';
+    var ids = ['all'];
+    for (var i = 0; i < D.modes.length; i++) ids.push(D.modes[i].id);
+    for (var j = 0; j < ids.length; j++) {
+      (function (id) {
+        var on = (view.filter || 'all') === id;
+        var b = mkBtn(FILTER_LABEL[id] || id, 'fchip' + (on ? ' on' : '') + (on && id !== 'all' ? ' ' + id : ''), function () {
+          view.filter = id;
+          renderHome();
+          try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+        });
+        b.setAttribute('data-filter', id);
+        box.appendChild(b);
+      })(ids[j]);
+    }
+  }
+
+  function renderSections() {
+    var box = $('sections');
+    if (!box) return;
+    box.innerHTML = '';
+    var f = view.filter || 'all';
+    for (var i = 0; i < D.modes.length; i++) {
+      var m = D.modes[i];
+      if (f !== 'all' && f !== m.id) continue;
+      var head = h('div', 'mode-h');
+      head.appendChild(h('b', '', m.icon + ' ' + m.title));
+      head.appendChild(h('span', '', modeStepCount(m.id) + '단계 · 원리 + 퀴즈'));
+      head.appendChild(h('span', 'mline'));
+      head.appendChild(h('span', '', '★ ' + doneCount(m.id) + '/' + modeStepCount(m.id)));
+      box.appendChild(head);
+      var steps = h('div', 'steps');
+      steps.setAttribute('data-mode', m.id);
+      box.appendChild(steps);
+      buildStepList(steps, m.id);
+    }
   }
 
   function buildStepList(box, mode) {
@@ -210,7 +286,9 @@
     for (var i = 0; i < D.steps.length; i++) {
       var st = D.steps[i];
       if (st.mode !== mode) continue;
-      var cls = 'step' + (mode === 'div' ? ' div' : '') + (st.badge && st.badge.indexOf('심화') === 0 ? ' deep' : '') + (state.done[st.id] ? ' is-done' : '');
+      var cls = 'step ' + st.mode
+        + (st.badge && st.badge.indexOf('심화') === 0 ? ' deep' : '')
+        + (state.done[st.id] ? ' is-done' : '');
       var b = h('button', cls);
       b.type = 'button';
       b.setAttribute('data-step', st.id);
@@ -245,13 +323,9 @@
     }
     view.stepId = id;
     view.tab = tab || 'principle';
-    quiz = {
-      qi: resumeData ? Math.min(resumeData.qi, st.questions.length - 1) : 0,
-      score: resumeData ? resumeData.score : 0,
-      tries: {},
-      records: {},
-      locked: false
-    };
+    quiz = blankQuiz();
+    quiz.qi = resumeData ? Math.min(resumeData.qi, st.questions.length - 1) : 0;
+    quiz.score = resumeData ? resumeData.score : 0;
     renderStage();
     setScreen('stage');
   }
@@ -1000,7 +1074,334 @@
     });
   }
 
+  /* ───────────── 12. 10 가르기·모으기 (더하기 1) ───────────── */
+  function renderTenSplit(step, box) {
+    widget(step, box, { a: 3, hide: false }, function (card, s, draw) {
+      var b = 10 - s.a;
+      var vis = h('div', 'pvisual');
+      var frame = h('div', 'tenframe');
+      for (var i = 0; i < 10; i++) {
+        if (i < s.a) frame.appendChild(h('i', 'a'));
+        else if (s.hide) frame.appendChild(h('i', 'q', '?'));
+        else frame.appendChild(h('i', 'b'));
+      }
+      vis.appendChild(frame);
+      var eq = h('div', 'eq');
+      eq.appendChild(h('span', '', String(s.a)));
+      eq.appendChild(h('span', 'op', '+'));
+      eq.appendChild(h('span', s.hide ? 'purple' : 'blue', s.hide ? '?' : String(b)));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', 'res', '10'));
+      vis.appendChild(eq);
+      vis.appendChild(h('div', 'msg' + (s.hide ? ' wait' : ''),
+        s.hide ? '가려진 쪽은 몇 개일까요? 짝꿍을 생각해 보세요' : s.a + '과 ' + b + '를 모으면 10이에요'));
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(numline('앞 수', s.a, function (v) { s.a = v; }, 1, 9, draw));
+      ctrl.appendChild(mkBtn(s.hide ? '👀 다시 보기' : '🙈 짝꿍 가리기', 'mini primary', function () {
+        s.hide = !s.hide; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var chips = h('div', 'pctrl');
+      for (var k = 1; k <= 9; k++) {
+        (function (v) {
+          chips.appendChild(chip(String(v), s.a === v, function () { s.a = v; draw(); }));
+        })(k);
+      }
+      card.appendChild(chips);
+    });
+  }
+
+  /* ───────────── 13. 10 만들기 덧셈 (더하기 2) ───────────── */
+  var MAKETEN_PRESETS = [[17, 8], [24, 9], [38, 7], [46, 8], [55, 6], [67, 5], [29, 7], [58, 9]];
+  function renderMakeTen(step, box) {
+    widget(step, box, { p: 0, a: 17, b: 8, open: false }, function (card, s, draw) {
+      var need = 10 - (s.a % 10);
+      if (s.b < need) s.b = need;
+      var rest = s.b - need, ten = s.a + need, ans = s.a + s.b;
+
+      var vis = h('div', 'pvisual');
+      var bars = h('div', 'bar2');
+      var seg1 = h('div', 'seg b'); seg1.textContent = s.a + ' + ' + need; bars.appendChild(seg1);
+      var seg2 = h('div', 'seg m'); seg2.textContent = '= ' + ten; bars.appendChild(seg2);
+      var seg3 = h('div', 'seg o'); seg3.textContent = '+ ' + rest; bars.appendChild(seg3);
+      var seg4 = h('div', 'seg'); seg4.textContent = '= ' + (s.open ? ans : '?'); bars.appendChild(seg4);
+      vis.appendChild(bars);
+      vis.appendChild(h('div', 'totalbox', J(s.b, 'eul') + ' ' + J(need, 'gwa') + ' ' + J(rest, 'ro') + ' 갈라 10을 만들어요'));
+
+      var eq = h('div', 'eq small');
+      eq.appendChild(h('span', '', s.a + ' + ' + s.b));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', '', s.a + ' + ' + need));
+      eq.appendChild(h('span', 'op', '+'));
+      eq.appendChild(h('span', 'orange', String(rest)));
+      eq.appendChild(h('span', 'op', '→'));
+      eq.appendChild(h('span', 'blue', ten + ' + ' + rest));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', s.open ? 'res' : 'purple', s.open ? String(ans) : '?'));
+      vis.appendChild(eq);
+      vis.appendChild(h('div', 'msg' + (s.open ? '' : ' wait'),
+        s.open ? '10을 만들고 나머지를 더하면 ' + ans + cop(ans) + '!' : '10을 만든 뒤 나머지를 더하면 얼마일까요?'));
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(mkBtn(s.open ? '🔄 다시 가리기' : '➕ 답 확인하기', 'mini primary', function () {
+        s.open = !s.open; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var ctrl2 = h('div', 'pctrl');
+      ctrl2.appendChild(numline('앞 수', s.a, function (v) {
+        s.a = (v % 10 === 0) ? (v + (v >= s.a ? 1 : -1)) : v;
+      }, 11, 49, draw));
+      ctrl2.appendChild(numline('더하는 수', s.b, function (v) { s.b = v; }, 1, 9, draw));
+      card.appendChild(ctrl2);
+
+      var chips = h('div', 'pctrl');
+      for (var i = 0; i < MAKETEN_PRESETS.length; i++) {
+        (function (idx, pr) {
+          chips.appendChild(chip(pr[0] + '+' + pr[1], s.a === pr[0] && s.b === pr[1], function () {
+            s.a = pr[0]; s.b = pr[1]; s.open = false; draw();
+          }));
+        })(i, MAKETEN_PRESETS[i]);
+      }
+      card.appendChild(chips);
+    });
+  }
+
+  /* ───────────── 14. 큰 수 두 가지 가르기 (더하기 3) ───────────── */
+  var TWOWAY_PRESETS = [38, 47, 68, 24, 53, 76];
+  function renderTwoWay(step, box) {
+    widget(step, box, { n: 38, method: '1', open: false }, function (card, s, draw) {
+      var n = s.n, a = 100 + n, b = n, ans = a + b;
+      var tens = Math.floor(n / 10) * 10, ones = n % 10;
+      var vis = h('div', 'pvisual');
+
+      var m1 = h('div', 'methodcard' + (s.method === '1' ? ' on' : ''));
+      var h1 = h('div', 'mh');
+      h1.appendChild(h('em', '', '방법 ①'));
+      h1.appendChild(document.createTextNode('자릿수끼리 가르기'));
+      m1.appendChild(h1);
+      m1.appendChild(h('div', 'ml', (a - ones) + ' + ' + tens + ' = ' + (a - ones + tens) + '   ·   ' + ones + ' + ' + ones + ' = ' + (ones * 2)));
+      m1.appendChild(h('div', 'ml', (a - ones + tens) + ' + ' + (ones * 2) + ' = ' + (s.method === '1' && s.open ? String(ans) : '?')));
+      vis.appendChild(m1);
+
+      var m2 = h('div', 'methodcard' + (s.method === '2' ? ' on' : ''));
+      var h2 = h('div', 'mh');
+      h2.appendChild(h('em', '', '방법 ②'));
+      h2.appendChild(document.createTextNode('100 떼고 묶기'));
+      m2.appendChild(h2);
+      m2.appendChild(h('div', 'ml', '100 + (' + b + ' + ' + b + ') = 100 + ' + (b * 2)));
+      m2.appendChild(h('div', 'ml', '100 + ' + (b * 2) + ' = ' + (s.method === '2' && s.open ? String(ans) : '?')));
+      vis.appendChild(m2);
+
+      var eq = h('div', 'eq');
+      eq.appendChild(h('span', '', a + ' + ' + b));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', s.open ? 'res' : 'purple', s.open ? String(ans) : '?'));
+      vis.appendChild(eq);
+      vis.appendChild(h('div', 'msg' + (s.open ? '' : ' wait'),
+        s.open ? '두 방법 모두 ' + J(ans, 'ro') + ' 같아요!' : '방법을 바꿔 보며 답을 확인해 보세요'));
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(chip('① 자릿수 가르기', s.method === '1', function () { s.method = '1'; s.open = false; draw(); }));
+      ctrl.appendChild(chip('② 100 떼고 묶기', s.method === '2', function () { s.method = '2'; s.open = false; draw(); }));
+      ctrl.appendChild(mkBtn(s.open ? '🔄 다시 가리기' : '➕ 답 확인하기', 'mini primary', function () {
+        s.open = !s.open; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var ctrl2 = h('div', 'pctrl');
+      ctrl2.appendChild(numline('끝 두 자리', s.n, function (v) {
+        s.n = (v % 10 === 0) ? (v + (v >= s.n ? 1 : -1)) : v;
+      }, 11, 89, draw));
+      card.appendChild(ctrl2);
+
+      var chips = h('div', 'pctrl');
+      for (var i = 0; i < TWOWAY_PRESETS.length; i++) {
+        (function (v) {
+          chips.appendChild(chip(String(100 + v) + '+' + v, s.n === v, function () { s.n = v; s.open = false; draw(); }));
+        })(TWOWAY_PRESETS[i]);
+      }
+      card.appendChild(chips);
+    });
+  }
+
+  /* ───────────── 15. 10에서 빼기 (빼기 1) ───────────── */
+  function renderTenSub(step, box) {
+    widget(step, box, { n: 13, b: 5, stage: 0 }, function (card, s, draw) {
+      var first = s.n - 10;
+      if (s.b <= first) s.b = first + 1;
+      var rest = s.b - first, ans = s.n - s.b;
+
+      var vis = h('div', 'pvisual');
+      var dots = h('div', 'ones');
+      dots.style.maxWidth = '100%';
+      for (var i = 0; i < s.n; i++) {
+        var d = h('i');
+        if (i >= 10) d.style.background = '#ff8f7a';
+        dots.appendChild(d);
+      }
+      vis.appendChild(dots);
+      vis.appendChild(h('div', 'totalbox', s.n + ' = 10 + ' + first));
+
+      var eq = h('div', 'eq small');
+      eq.appendChild(h('span', '', s.n + ' - ' + s.b));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', 'blue', s.n + ' - ' + first));
+      eq.appendChild(h('span', 'op', '-'));
+      eq.appendChild(h('span', 'orange', String(rest)));
+      eq.appendChild(h('span', 'op', '→'));
+      eq.appendChild(h('span', 'blue', '10'));
+      eq.appendChild(h('span', 'op', '-'));
+      eq.appendChild(h('span', 'orange', String(rest)));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', (s.stage >= 2 ? 'res' : 'purple'), s.stage >= 2 ? String(ans) : '?'));
+      vis.appendChild(eq);
+
+      var lines = h('div', 'stepsline');
+      var b1 = h('div', 'stepbox' + (s.stage >= 1 ? ' on' : ''));
+      b1.appendChild(h('span', 'n', '1'));
+      b1.appendChild(h('span', '', '10 만들기 : ' + s.n + ' - ' + first + ' = 10'));
+      var b2 = h('div', 'stepbox' + (s.stage >= 2 ? ' on' : ''));
+      b2.appendChild(h('span', 'n', '2'));
+      b2.appendChild(h('span', '', '남은 만큼 빼기 : 10 - ' + rest + ' = ' + (s.stage >= 2 ? ans : '?')));
+      lines.appendChild(b1); lines.appendChild(b2);
+      vis.appendChild(lines);
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(mkBtn(s.stage < 2 ? '다음 단계 →' : '🔄 처음부터', 'mini primary', function () {
+        s.stage = s.stage < 2 ? s.stage + 1 : 0; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var ctrl2 = h('div', 'pctrl');
+      ctrl2.appendChild(numline('앞 수', s.n, function (v) { s.n = v; s.stage = 0; }, 11, 19, draw));
+      ctrl2.appendChild(numline('빼는 수', s.b, function (v) { s.b = v; s.stage = 0; }, 2, 9, draw));
+      card.appendChild(ctrl2);
+    });
+  }
+
+  /* ───────────── 16. 두 가지 빼기 비법 (빼기 2) ───────────── */
+  var ENDMATCH_PRESETS = [[41, 23], [41, 25], [75, 38], [86, 37], [52, 27], [84, 57]];
+  function renderEndMatch(step, box) {
+    widget(step, box, { p: 0, a: 41, b: 23, method: '-', open: false }, function (card, s, draw) {
+      var a = s.a, b = s.b, ans = a - b;
+      var target = Math.floor(b / 10) * 10 + (a % 10), rest = b - target, mid1 = a - target;
+      var round = Math.ceil(b / 10) * 10, back = round - b, mid2 = a - round;
+
+      var vis = h('div', 'pvisual');
+      var m1 = h('div', 'methodcard' + (s.method === '-' ? ' on' : ''));
+      var h1 = h('div', 'mh');
+      h1.appendChild(h('em', '', '① 끝자리 맞추기'));
+      m1.appendChild(h1);
+      m1.appendChild(h('div', 'ml', a + ' - ' + target + ' = ' + mid1));
+      m1.appendChild(h('div', 'ml', mid1 + ' - ' + rest + ' = ' + (s.method === '-' && s.open ? String(ans) : '?')));
+      vis.appendChild(m1);
+
+      var m2 = h('div', 'methodcard' + (s.method === '+' ? ' on' : ''));
+      var h2 = h('div', 'mh');
+      h2.appendChild(h('em', '', '② 크게 빼고 돌려주기'));
+      m2.appendChild(h2);
+      m2.appendChild(h('div', 'ml', a + ' - ' + round + ' = ' + mid2));
+      m2.appendChild(h('div', 'ml', mid2 + ' + ' + back + ' = ' + (s.method === '+' && s.open ? String(ans) : '?')));
+      vis.appendChild(m2);
+
+      var eq = h('div', 'eq');
+      eq.appendChild(h('span', '', a + ' - ' + b));
+      eq.appendChild(h('span', 'op', '='));
+      eq.appendChild(h('span', s.open ? 'res' : 'purple', s.open ? String(ans) : '?'));
+      vis.appendChild(eq);
+      vis.appendChild(h('div', 'msg' + (s.open ? '' : ' wait'),
+        s.open ? '두 방법 모두 ' + ans + cop(ans) + '!' : '편한 방법을 골라 두 번에 나눠 빼 보세요'));
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(chip('① 끝자리 맞추기', s.method === '-', function () { s.method = '-'; s.open = false; draw(); }));
+      ctrl.appendChild(chip('② 크게 빼고 돌려주기', s.method === '+', function () { s.method = '+'; s.open = false; draw(); }));
+      ctrl.appendChild(mkBtn(s.open ? '🔄 다시 가리기' : '➕ 답 확인하기', 'mini primary', function () {
+        s.open = !s.open; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var chips = h('div', 'pctrl');
+      for (var i = 0; i < ENDMATCH_PRESETS.length; i++) {
+        (function (pr) {
+          chips.appendChild(chip(pr[0] + '-' + pr[1], s.a === pr[0] && s.b === pr[1], function () {
+            s.a = pr[0]; s.b = pr[1]; s.open = false; draw();
+          }));
+        })(ENDMATCH_PRESETS[i]);
+      }
+      card.appendChild(chips);
+    });
+  }
+
+  /* ───────────── 17. 0이 많은 수 암산법 (빼기 3) ───────────── */
+  var MINUSONE_PRESETS = [[10000, 4384], [1000, 346], [10000, 2736], [1000, 708], [10000, 8642], [1000, 159]];
+  function renderMinusOne(step, box) {
+    widget(step, box, { p: 0, a: 10000, b: 4384, flip: false }, function (card, s, draw) {
+      var a = s.a, b = s.b, ans = a - b;
+
+      var vis = h('div', 'pvisual');
+      var col = h('div', 'vcol');
+      var r1 = h('div', 'vrow');
+      r1.appendChild(h('span', '', String(a)));
+      r1.appendChild(h('span', 'vv', '- ' + b));
+      col.appendChild(r1);
+      if (s.flip) {
+        var r2 = h('div', 'vrow q');
+        r2.appendChild(h('span', '', '똑같이 1씩 빼면'));
+        r2.appendChild(h('span', 'vv', '↓'));
+        col.appendChild(r2);
+        var r3 = h('div', 'vrow');
+        r3.appendChild(h('span', '', String(a - 1)));
+        r3.appendChild(h('span', 'vv', '- ' + (b - 1)));
+        col.appendChild(r3);
+      }
+      vis.appendChild(col);
+
+      var eq = h('div', 'eq');
+      eq.appendChild(h('span', '', String(a) + ' - ' + b));
+      eq.appendChild(h('span', 'op', '='));
+      if (s.flip) {
+        eq.appendChild(h('span', 'blue', (a - 1) + ' - ' + (b - 1)));
+        eq.appendChild(h('span', 'op', '='));
+      }
+      eq.appendChild(h('span', s.flip ? 'res' : 'purple', s.flip ? String(ans) : '?'));
+      vis.appendChild(eq);
+      vis.appendChild(h('div', 'msg' + (s.flip ? '' : ' wait'),
+        s.flip ? '받아내림 없이 ' + ans + cop(ans) + '!' : '1씩 빼면 0으로 시작하지 않아 계산이 쉬워져요'));
+      card.appendChild(vis);
+
+      var ctrl = h('div', 'pctrl');
+      ctrl.appendChild(mkBtn(s.flip ? '🔄 원래 수로' : '➖ 1씩 빼기', 'mini primary', function () {
+        s.flip = !s.flip; draw();
+      }));
+      card.appendChild(ctrl);
+
+      var chips = h('div', 'pctrl');
+      for (var i = 0; i < MINUSONE_PRESETS.length; i++) {
+        (function (pr) {
+          chips.appendChild(chip(String(pr[0]) + '-' + pr[1], s.a === pr[0] && s.b === pr[1], function () {
+            s.a = pr[0]; s.b = pr[1]; s.flip = false; draw();
+          }));
+        })(MINUSONE_PRESETS[i]);
+      }
+      card.appendChild(chips);
+    });
+  }
+
   var PRINCIPLE = {
+    tensplit: renderTenSplit,
+    maketen: renderMakeTen,
+    twoway: renderTwoWay,
+    tensub: renderTenSub,
+    endmatch: renderEndMatch,
+    minusone: renderMinusOne,
     bundles: renderBundles,
     five: renderFive,
     beyond: renderBeyond,
@@ -1073,11 +1474,11 @@
     sTxt(s, x, y, '?', size || 22, COL.orange, 'middle', '900');
   }
   function pillRow(s, y, text, color, bg, size) {
-    /* 글자 길이에 맞춰 알약 폭을 잡고, 320 폭을 넘으면 글자를 줄인다. */
+    /* 글자 길이에 맞춰 알약 폭을 잡고, 320 폭을 넘으면 글자를 줄인다(한글은 1글자≈1em). */
     var fs = size || 15;
-    var need = Math.ceil(String(text).length * fs * 0.96 + 26);
-    while (need > 304 && fs > 11) { fs -= 1; need = Math.ceil(String(text).length * fs * 0.96 + 26); }
-    var w = Math.min(304, Math.max(150, need));
+    var need = Math.ceil(String(text).length * fs * 1.02 + 24);
+    while (need > 312 && fs > 10) { fs -= 1; need = Math.ceil(String(text).length * fs * 1.02 + 24); }
+    var w = Math.min(312, Math.max(150, need));
     sBox(s, (320 - w) / 2, y, w, 30, 15, bg || COL.orangeBg, color || COL.orangeLine, 2);
     sTxt(s, 160, y + 20, text, fs, color || COL.orange, 'middle', '900');
   }
@@ -1090,7 +1491,7 @@
     var gw = cols * 20 + 14, gh = grows * 20 + 14;
     var perRow = Math.max(1, Math.min(groups, Math.floor(304 / (gw + 8))));
     var rows = Math.ceil(groups / perRow);
-    var H = rows * (gh + 10) + 8 + 52;
+    var H = rows * (gh + 10) + 8 + 38;
     var fill = v.emoji === 'apple' ? '#ef5f5f' : COL.blue;
     for (var g = 0; g < groups; g++) {
       var r = Math.floor(g / perRow), c = g % perRow;
@@ -1104,7 +1505,7 @@
       }
       sTxt(s, bx + gw / 2, by + gh + 13, String(per), 11, COL.soft, 'middle', '900');
     }
-    pillRow(s, H - 36, '모두 몇 개일까요?  (묶음마다 ' + per + '개)');
+    pillRow(s, H - 34, '모두 몇 개일까요?  (묶음마다 ' + per + '개)');
     return H;
   }
 
@@ -1171,7 +1572,7 @@
     var tB = Math.floor(b / 10) * 10, oB = b % 10;
     var cells = [[tA, tB, COL.blue, COL.blueBg, COL.blueLine], [tA, oB, COL.orange, COL.orangeBg, COL.orangeLine],
                  [oA, tB, COL.orange, COL.orangeBg, COL.orangeLine], [oA, oB, COL.mint, COL.mintBg, COL.mintLine]];
-    var H = 166, cw = 142, chh = 40;
+    var H = 148, cw = 142, chh = 40;
     for (var i = 0; i < 4; i++) {
       var r = Math.floor(i / 2), c = i % 2;
       var x = 12 + c * (cw + 8), y = 8 + r * (chh + 8);
@@ -1223,7 +1624,7 @@
     sBox(s, 96, 98, 128, 44, 14, COL.white, COL.purpleLine, 2);
     sTxt(s, 160, 112, '둘을 더하면', 10, COL.soft, 'middle', '900');
     sTxt(s, 160, 133, '?', 22, COL.purple, 'middle', '900');
-    sTxt(s, 160, 158, b + ' = 10 + ' + k + ' 로 갈라요', 10, COL.soft, 'middle', '900');
+    sTxt(s, 160, 158, 'b = 10 + ' + k + ' 로 갈라요', 10, COL.soft, 'middle', '900');
     return H;
   }
 
@@ -1378,11 +1779,116 @@
     return H;
   }
 
+  /* 10 가르기 : 10칸 중 앞 a칸만 채우고 나머지는 ? */
+  function vhTenPair(s, v) {
+    var a = v.a || 3, H = 118;
+    var w = 52, gap = 6, perRow = 5;
+    var x0 = (320 - (perRow * w + (perRow - 1) * gap)) / 2;
+    for (var i = 0; i < 10; i++) {
+      var r = Math.floor(i / perRow), c = i % perRow;
+      var x = x0 + c * (w + gap), y = 6 + r * 32;
+      var on = i < a;
+      sBox(s, x, y, w, 26, 8, on ? COL.orangeBg : COL.white, on ? COL.orangeLine : COL.line, 1.8);
+      sTxt(s, x + w / 2, y + 18, on ? '●' : '?', on ? 10 : 14, on ? COL.orange : COL.soft, 'middle', '900');
+    }
+    pillRow(s, H - 32, '10 = ' + a + ' + ?');
+    return H;
+  }
+
+  /* 10 만들기 : b를 need와 rest로 갈라 10을 만든 뒤 더하기 */
+  function vhMaketen(s, v) {
+    var a = v.a, b = v.b, need = 10 - (a % 10), rest = b - need, ten = a + need;
+    var H = 100;
+    sBox(s, 10, 6, 50, 34, 9, COL.white, COL.line, 2);
+    sTxt(s, 35, 29, String(b), 15, COL.ink, 'middle', '900');
+    sTxt(s, 72, 29, '→', 13, COL.soft, 'middle', '900');
+    sBox(s, 88, 6, 66, 34, 9, COL.orangeBg, COL.orangeLine, 2);
+    sTxt(s, 121, 29, String(need), 15, COL.orange, 'middle', '900');
+    sTxt(s, 162, 29, '+', 13, COL.soft, 'middle', '900');
+    sBox(s, 178, 6, 66, 34, 9, COL.blueBg, COL.blueLine, 2);
+    sTxt(s, 211, 29, String(rest), 15, COL.blue, 'middle', '900');
+    sTxt(s, 160, 60, b + '을 ' + need + '과 ' + rest + '로 갈라요', 10, COL.soft, 'middle', '900');
+    sTxt(s, 160, 86, a + ' + ' + need + ' = ' + ten + '  →  ' + ten + ' + ' + rest + ' = ?', 12, COL.purple, 'middle', '900');
+    return H;
+  }
+
+  /* 큰 수 두 가지 가르기 : 방법 ①과 ②를 나란히 */
+  function vhTwoWay(s, v) {
+    var a = v.a, b = v.b, tens = Math.floor(b / 10) * 10, ones = b % 10;
+    var m1 = a - ones + tens;
+    var H = 164;
+    sBox(s, 6, 4, 308, 72, 12, COL.blueBg, COL.blueLine, 1.8);
+    sTxt(s, 18, 24, '① 자릿수 가르기', 11, COL.blue, 'start', '900');
+    sTxt(s, 18, 46, (a - ones) + ' + ' + tens + ' = ' + m1 + '   ·   ' + ones + ' + ' + ones + ' = ' + (ones * 2), 12, COL.blue, 'start', '900');
+    sTxt(s, 18, 66, m1 + ' + ' + (ones * 2) + ' = ?', 13, COL.blue, 'start', '900');
+    sBox(s, 6, 84, 308, 72, 12, COL.orangeBg, COL.orangeLine, 1.8);
+    sTxt(s, 18, 104, '② 100 떼고 묶기', 11, COL.orange, 'start', '900');
+    sTxt(s, 18, 126, '100 + (' + b + ' + ' + b + ') = 100 + ' + (b * 2), 12, COL.orange, 'start', '900');
+    sTxt(s, 18, 146, '100 + ' + (b * 2) + ' = ?', 13, COL.orange, 'start', '900');
+    return H;
+  }
+
+  /* 10에서 빼기 : n개 점 → n - first = 10 → 10 - rest = ? */
+  function vhTensub(s, v) {
+    var n = v.n, b = v.b, first = n - 10, rest = b - first;
+    var H = 128, sp = 16;
+    for (var i = 0; i < n; i++) {
+      var r = Math.floor(i / 10), c = i % 10;
+      sDot(s, 26 + c * sp, 14 + r * 17, 5.2, i < 10 ? COL.blue : COL.orange);
+    }
+    sTxt(s, 160, 58, n + ' = 10 + ' + first, 11, COL.soft, 'middle', '900');
+    sTxt(s, 160, 82, n + ' - ' + first + ' = 10', 13, COL.blue, 'middle', '900');
+    sTxt(s, 160, 108, '10 - ' + rest + ' = ?', 16, COL.purple, 'middle', '900');
+    return H;
+  }
+
+  /* 두 가지 빼기 비법 : ① 끝자리 맞추기 / ② 크게 빼고 돌려주기 */
+  function vhEndMatch(s, v) {
+    var a = v.a, b = v.b;
+    var target = Math.floor(b / 10) * 10 + (a % 10), rest = b - target, mid1 = a - target;
+    var round = Math.ceil(b / 10) * 10, back = round - b, mid2 = a - round;
+    var H = 170;
+    sBox(s, 6, 4, 308, 76, 12, COL.blueBg, COL.blueLine, 1.8);
+    sTxt(s, 18, 24, '① 끝자리 맞추기', 11, COL.blue, 'start', '900');
+    sTxt(s, 18, 46, a + ' - ' + target + ' = ' + mid1, 13, COL.blue, 'start', '900');
+    sTxt(s, 18, 68, mid1 + ' - ' + rest + ' = ?', 13, COL.blue, 'start', '900');
+    sBox(s, 6, 88, 308, 76, 12, COL.orangeBg, COL.orangeLine, 1.8);
+    sTxt(s, 18, 108, '② 크게 빼고 돌려주기', 11, COL.orange, 'start', '900');
+    sTxt(s, 18, 130, a + ' - ' + round + ' = ' + mid2, 13, COL.orange, 'start', '900');
+    sTxt(s, 18, 152, mid2 + ' + ' + back + ' = ?', 13, COL.orange, 'start', '900');
+    return H;
+  }
+
+  /* 0이 많은 수 : 두 수에서 똑같이 1씩 빼기 */
+  function vhBigSub(s, v) {
+    var a = v.a, b = v.b, H = 152;
+    sBox(s, 36, 6, 112, 34, 9, COL.white, COL.line, 2);
+    sTxt(s, 92, 29, String(a), 13, COL.ink, 'middle', '900');
+    sTxt(s, 160, 29, '-', 14, COL.soft, 'middle', '900');
+    sBox(s, 172, 6, 112, 34, 9, COL.white, COL.line, 2);
+    sTxt(s, 228, 29, String(b), 13, COL.ink, 'middle', '900');
+    sTxt(s, 160, 58, '↓ 똑같이 1씩 빼기', 10, COL.soft, 'middle', '900');
+    sBox(s, 36, 66, 112, 34, 9, COL.blueBg, COL.blueLine, 2);
+    sTxt(s, 92, 89, String(a - 1), 13, COL.blue, 'middle', '900');
+    sTxt(s, 160, 89, '-', 14, COL.soft, 'middle', '900');
+    sBox(s, 172, 66, 112, 34, 9, COL.orangeBg, COL.orangeLine, 2);
+    sTxt(s, 228, 89, String(b - 1), 13, COL.orange, 'middle', '900');
+    sBox(s, 96, 110, 128, 36, 12, COL.white, COL.purpleLine, 2);
+    sTxt(s, 160, 134, '?', 20, COL.purple, 'middle', '900');
+    return H;
+  }
+
   function buildHintVisual(v) {
     if (!v || !v.t) return null;
     var s = makeSvg();
     var H = 100;
     switch (v.t) {
+      case 'tenpair': H = vhTenPair(s, v); break;
+      case 'maketen': H = vhMaketen(s, v); break;
+      case 'twoway': H = vhTwoWay(s, v); break;
+      case 'tensub': H = vhTensub(s, v); break;
+      case 'endmatch': H = vhEndMatch(s, v); break;
+      case 'bigsub': H = vhBigSub(s, v); break;
       case 'bundles': H = vhBundles(s, v); break;
       case 'hands': H = vhHands(s, v); break;
       case 'dots': H = vhDots(s, v); break;
@@ -1406,14 +1912,268 @@
     return wrap;
   }
 
-  /* ───────────── 퀴즈 ───────────── */
+  /* ───────────── 퀴즈 (객관식 · 빈칸 · 암산 도전) ───────────── */
+  function blankQuiz() {
+    return { qi: 0, score: 0, tries: {}, records: {}, locked: false, entries: {}, signs: {}, active: null, replace: false, manual: false };
+  }
+  function currentQ() {
+    var st = D.stepsById[view.stepId];
+    if (!st || !quiz) return null;
+    return st.questions[quiz.qi] || null;
+  }
+  function entriesFor(qi) {
+    if (!quiz) return {};
+    if (!quiz.entries[qi]) quiz.entries[qi] = {};
+    return quiz.entries[qi];
+  }
+  function signOf(q) {
+    if (!quiz || !q || !q.sign) return '-';
+    return quiz.signs[quiz.qi] === '+' ? '+' : '-';
+  }
+  function answerDigits(q, i) {
+    var a = (q.answers && q.answers[i] !== undefined) ? q.answers[i] : 1;
+    return String(a).length;
+  }
+  function maxLenFor(q, i) {
+    /* 한 빈칸은 그 답의 자릿수보다 한 자리까지 더 쓸 수 있다.
+       (기본 풀이와 다른 갈래로 풀어도 입력할 수 있게) 가득 찬 빈칸에 숫자를 누르면 새로 쓴다. */
+    return Math.max(1, Math.min(6, answerDigits(q, i) + 1));
+  }
+
+  /* 빈칸·기호 사인은 통째로 다시 그리지 않고 글자와 상태만 바꾼다(포커스 유지) */
+  function refreshBlanks() {
+    var panel = $('panelQuiz');
+    if (!panel) return;
+    var q = currentQ();
+    if (!q) return;
+    var ent = entriesFor(quiz.qi);
+    var nodes = panel.querySelectorAll('.blank');
+    for (var i = 0; i < nodes.length; i++) {
+      var idx = Number(nodes[i].getAttribute('data-b'));
+      var big = String(nodes[i].className).indexOf('big') >= 0;
+      nodes[i].textContent = ent[idx] ? String(ent[idx]) : (big ? '?' : '□');
+      var cls = 'blank' + (big ? ' big' : '');
+      if (quiz.locked) cls += ' ok';
+      else {
+        if (!ent[idx]) cls += ' q';
+        if (quiz.active === idx) cls += ' on';
+      }
+      nodes[i].className = cls;
+    }
+    var ops = panel.querySelectorAll('.opsign');
+    for (var j = 0; j < ops.length; j++) ops[j].textContent = signOf(q) === '+' ? '＋' : '−';
+  }
+
+  function makeBlank(q, i, big) {
+    var ent = entriesFor(quiz.qi);
+    var b = h('button', 'blank' + (big ? ' big' : ''));
+    b.type = 'button';
+    b.setAttribute('data-b', String(i));
+    b.textContent = ent[i] ? String(ent[i]) : (big ? '?' : '□');
+    if (!ent[i]) b.classList.add('q');
+    if (quiz.locked) b.classList.add('ok');
+    else if (quiz.active === i) b.classList.add('on');
+    b.addEventListener('click', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (quiz.locked) return;
+      quiz.active = i;
+      /* 빈칸을 눌러 고른 뒤 숫자를 누르면 그 빈칸은 새로 쓴다.
+         직접 고른 빈칸은 다 쓰고 나서도 저절로 다음 칸으로 넘기지 않는다(두 자리 다른 풀이 입력). */
+      quiz.replace = true;
+      quiz.manual = true;
+      refreshBlanks();
+    });
+    return b;
+  }
+
+  function makeSign(q) {
+    var b = h('button', 'opsign', signOf(q) === '+' ? '＋' : '−');
+    b.type = 'button';
+    b.setAttribute('data-op', 'sign');
+    b.setAttribute('aria-label', '＋ 와 − 기호 바꾸기');
+    b.addEventListener('click', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (quiz.locked) return;
+      quiz.signs[quiz.qi] = signOf(q) === '-' ? '+' : '-';
+      refreshBlanks();
+    });
+    return b;
+  }
+
+  function makeKeypad() {
+    var pad = h('div', 'keypad' + (quiz.locked ? ' lock' : ''));
+    pad.id = 'keypad';
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+    for (var i = 0; i < keys.length; i++) {
+      (function (k) {
+        var cls = 'kkey' + (k === 'del' ? ' del' : (k === 'ok' ? ' ok' : ''));
+        var b = mkBtn(k === 'del' ? '⌫ 지우기' : (k === 'ok' ? '확인' : k), cls, function () { pressKey(k); });
+        b.setAttribute('data-key', k);
+        pad.appendChild(b);
+      })(keys[i]);
+    }
+    return pad;
+  }
+
+  function firstEmpty(q) {
+    var ent = entriesFor(quiz.qi);
+    for (var i = 0; i < q.answers.length; i++) { if (!ent[i]) return i; }
+    return q.answers.length - 1;
+  }
+
+  function pressKey(k) {
+    var q = currentQ();
+    if (!q || quiz.locked) return;
+    var type = q.type || 'mc';
+    if (type === 'mc') return;
+    var ent = entriesFor(quiz.qi);
+    if (k === 'ok') { submitAnswer(); return; }
+    var i = (quiz.active === null || quiz.active === undefined) ? firstEmpty(q) : quiz.active;
+    if (ent[i] === undefined) ent[i] = '';
+    if (k === 'del') {
+      quiz.replace = false;
+      if (ent[i]) ent[i] = ent[i].slice(0, -1);
+      else if (i > 0) { quiz.active = i - 1; if (ent[i - 1]) ent[i - 1] = ent[i - 1].slice(0, -1); }
+      refreshBlanks();
+      return;
+    }
+    if (!/^[0-9]$/.test(k)) return;
+    if (quiz.replace) ent[i] = '';
+    quiz.replace = false;
+    if (ent[i].length >= maxLenFor(q, i)) ent[i] = '';
+    ent[i] = ent[i] + k;
+    quiz.active = i;
+    if (type === 'fill' && !quiz.manual && ent[i].length >= answerDigits(q, i) && i < q.answers.length - 1) {
+      quiz.active = i + 1;
+      quiz.replace = String(ent[i + 1] || '').length >= answerDigits(q, i + 1);
+    }
+    refreshBlanks();
+  }
+
+  function fbEl() {
+    var panel = $('panelQuiz');
+    return panel ? panel.querySelector('.fb') : null;
+  }
+  function softFb(msg) {
+    var fb = fbEl();
+    if (!fb) return;
+    fb.className = 'fb soft';
+    fb.textContent = msg;
+    fb.classList.remove('hidden');
+  }
+
+  function vOf(x, vals) { return (x && typeof x === 'object') ? vals[x.b] : x; }
+
+  /* 빈칸 채점 — 수학적 동치 검사. 아이가 다른 순서로 갈라도 식이 참이면 정답. */
+  function validateBlanks(q, vals, sign) {
+    for (var i = 0; i < vals.length; i++) {
+      var v = vals[i];
+      if (typeof v !== 'number' || !isFinite(v) || v < 0 || Math.floor(v) !== v || v > 999999) return false;
+    }
+    var list = (sign === '+' && q.checksAlt) ? q.checksAlt : (q.checks || []);
+    if (!list.length) return true;
+    for (var k = 0; k < list.length; k++) {
+      var c = list[k], L, R, j;
+      if (c.t === 'sum') {
+        L = 0;
+        for (j = 0; j < c.terms.length; j++) L += vOf(c.terms[j], vals);
+        R = vOf(c.value, vals);
+      } else if (c.t === 'diff') {
+        L = vOf(c.a, vals);
+        for (j = 0; j < c.terms.length; j++) L -= vOf(c.terms[j], vals);
+        R = vOf(c.value, vals);
+      } else if (c.t === 'prod') {
+        L = 0;
+        for (j = 0; j < c.pairs.length; j++) L += vOf(c.pairs[j][0], vals) * vOf(c.pairs[j][1], vals);
+        R = vOf(c.value, vals);
+      } else if (c.t === 'eq') {
+        L = vOf(c.x, vals);
+        R = vOf(c.value, vals);
+      } else if (c.t === 'rem') {
+        var qq = vOf(c.q, vals), rr = vOf(c.r, vals), by = vOf(c.by, vals), tot = vOf(c.total, vals);
+        if (!(qq * by + rr === tot && rr >= 0 && rr < by)) return false;
+        continue;
+      } else {
+        return false;
+      }
+      if (!(Number(L) === Number(R))) return false;
+    }
+    return true;
+  }
+
+  function submitAnswer() {
+    var st = D.stepsById[view.stepId];
+    var q = st && st.questions[quiz.qi];
+    if (!q || quiz.locked) return;
+    var type = q.type || 'mc';
+    if (type === 'mc') return;
+    var ent = entriesFor(quiz.qi);
+    var n = (q.answers || [1]).length;
+    var vals = [];
+    for (var i = 0; i < n; i++) {
+      if (ent[i] === undefined || ent[i] === '') { softFb('빈칸을 모두 채워 볼까요?'); return; }
+      vals.push(Number(ent[i]));
+    }
+    var ok;
+    if (type === 'input') ok = Number(ent[0]) === Number(q.answer);
+    else ok = validateBlanks(q, vals, signOf(q));
+    if (ok) markCorrect(q, st);
+    else markWrong(q);
+  }
+
+  function markCorrect(q, step) {
+    quiz.locked = true;
+    if (!quiz.tries[quiz.qi]) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
+    else { quiz.records[quiz.qi] = 'retry'; }
+    var panel = $('panelQuiz');
+    refreshBlanks();
+    var pad = panel.querySelector('.keypad');
+    if (pad) pad.classList.add('lock');
+    var fb = panel.querySelector('.fb');
+    if (fb) {
+      fb.className = 'fb good';
+      fb.innerHTML = '<b>' + (quiz.records[quiz.qi] === 'ok' ? '🎉 정답이에요! 멋져요!' : '👏 다시 찾았네요! 좋아요!') + '</b>' + escapeText(q.explain);
+    }
+    var next = panel.querySelector('.nextbtn');
+    if (next) {
+      next.classList.remove('hidden');
+      next.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
+      try {
+        if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } catch (e) { /* 스크롤 미지원 환경 */ }
+    }
+    rememberProgress();
+  }
+
+  function markWrong(q) {
+    quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
+    var panel = $('panelQuiz');
+    var fb = panel.querySelector('.fb');
+    if (fb) {
+      fb.className = 'fb bad';
+      fb.innerHTML = '<b>아쉬워요, 괜찮아요! 힌트를 보고 다시 해 봐요 💛</b>';
+      fb.classList.remove('hidden');
+    }
+    var hintBox = panel.querySelector('.hintbox');
+    var hintBtn = panel.querySelector('.hintbtn');
+    if (hintBox) hintBox.classList.remove('hidden');
+    if (hintBtn) hintBtn.textContent = '💡 힌트 닫기';
+    refreshBlanks();
+  }
+
+  function toggleHint(box, btn) {
+    box.classList.toggle('hidden');
+    btn.textContent = box.classList.contains('hidden') ? '💡 원리 힌트' : '💡 힌트 닫기';
+  }
+
   function renderQuiz(step) {
     var panel = $('panelQuiz');
     panel.innerHTML = '';
-    if (!quiz) quiz = { qi: 0, score: 0, tries: {}, records: {}, locked: false };
+    if (!quiz) quiz = blankQuiz();
     if (quiz.qi >= step.questions.length) quiz.qi = step.questions.length - 1;
 
     var q = step.questions[quiz.qi];
+    var type = q.type || 'mc';
     var answered = !!quiz.records[quiz.qi];
     quiz.locked = answered;
 
@@ -1430,61 +2190,99 @@
     panel.appendChild(top);
 
     var card = h('div', 'card');
+    if (type === 'input') card.appendChild(h('span', 'qbadge', q.badge || '⚡ 암산 도전'));
     card.appendChild(h('p', 'qtext', q.q));
 
-    /* 힌트 상자 : 글자 설명 + 그림 */
     var hintBox = h('div', 'hintbox hidden');
     hintBox.appendChild(h('span', 'htx', q.hint));
     var vis = buildHintVisual(q.visualHint);
     if (vis) hintBox.appendChild(vis);
     hintBox.appendChild(h('div', 'hlab', '그림을 보며 직접 세어 보세요'));
 
-    var hintBtn = mkBtn('💡 원리 힌트', 'hintbtn', function () {
-      hintBox.classList.toggle('hidden');
-      hintBtn.textContent = hintBox.classList.contains('hidden') ? '💡 원리 힌트' : '💡 힌트 닫기';
-    });
-    card.appendChild(hintBtn);
-    card.appendChild(hintBox);
-
-    var choices = h('div', 'choices');
-    var long = q.choices.some(function (c) { return String(c).length > 8; });
-    if (long) choices.className = 'choices one';
-
-    var fb = h('div', 'fb hidden');
-    var nextBtn = mkBtn('다음 문제 →', 'nextbtn hidden', function () {
-      goNext(step);
-    });
-
-    for (var c = 0; c < q.choices.length; c++) {
-      (function (value) {
-        var b = h('button', 'choice', value);
-        b.type = 'button';
-        b.setAttribute('data-choice', String(value));
-        if (answered) {
-          b.disabled = true;
-          if (String(value) === String(q.answer)) b.classList.add('right');
+    if (type === 'mc') {
+      var hintBtn0 = mkBtn('💡 원리 힌트', 'hintbtn', function () { toggleHint(hintBox, hintBtn0); });
+      card.appendChild(hintBtn0);
+      card.appendChild(hintBox);
+      var choices = h('div', 'choices');
+      var long = q.choices.some(function (c) { return String(c).length > 8; });
+      if (long) choices.className = 'choices one';
+      var fb0 = h('div', 'fb hidden');
+      var next0 = mkBtn('다음 문제 →', 'nextbtn hidden', function () { goNext(step); });
+      for (var c = 0; c < q.choices.length; c++) {
+        (function (value) {
+          var b = h('button', 'choice', value);
+          b.type = 'button';
+          b.setAttribute('data-choice', String(value));
+          if (answered) {
+            b.disabled = true;
+            if (String(value) === String(q.answer)) b.classList.add('right');
+          }
+          b.addEventListener('click', function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            answerChoice(step, q, value, b, choices, fb0, next0, hintBox, hintBtn0);
+          });
+          choices.appendChild(b);
+        })(q.choices[c]);
+      }
+      card.appendChild(choices);
+      card.appendChild(fb0);
+      card.appendChild(next0);
+      if (answered) {
+        fb0.className = 'fb good';
+        fb0.innerHTML = '<b>🎉 ' + (quiz.records[quiz.qi] === 'ok' ? '정답이에요!' : '다시 찾았네요!') + '</b>' + escapeText(q.explain);
+        next0.classList.remove('hidden');
+        next0.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
+      }
+    } else {
+      if (q.note) card.appendChild(h('p', 'fnote', q.note));
+      var frows = h('div', 'frows');
+      if (type === 'input') {
+        var bigRow = h('div', 'frow');
+        bigRow.appendChild(makeBlank(q, 0, true));
+        frows.appendChild(bigRow);
+      } else {
+        for (var r = 0; r < q.rows.length; r++) {
+          var line = h('div', 'frow');
+          var toks = q.rows[r];
+          for (var t = 0; t < toks.length; t++) {
+            var tok = toks[t];
+            if (tok && typeof tok === 'object') {
+              if (tok.op !== undefined) line.appendChild(makeSign(q));
+              else line.appendChild(makeBlank(q, tok.b, false));
+            } else {
+              line.appendChild(h('span', 'fx', String(tok)));
+            }
+          }
+          frows.appendChild(line);
         }
-        b.addEventListener('click', function (ev) {
-          if (ev && ev.preventDefault) ev.preventDefault();
-          answer(step, q, value, b, choices, fb, nextBtn, hintBox, hintBtn);
-        });
-        choices.appendChild(b);
-      })(q.choices[c]);
+      }
+      card.appendChild(frows);
+      card.appendChild(makeKeypad());
+      var fb1 = h('div', 'fb hidden');
+      card.appendChild(fb1);
+      var hintBtn1 = mkBtn('💡 원리 힌트', 'hintbtn', function () { toggleHint(hintBox, hintBtn1); });
+      hintBtn1.style.marginTop = '10px';
+      card.appendChild(hintBtn1);
+      card.appendChild(hintBox);
+      var next1 = mkBtn('다음 문제 →', 'nextbtn hidden', function () { goNext(step); });
+      card.appendChild(next1);
+      card.appendChild(h('p', 'ktip', '숫자를 누르면 빈칸에 들어가요 · ⌫ 로 지우고 확인을 눌러요'));
+      if (answered) {
+        fb1.className = 'fb good';
+        fb1.innerHTML = '<b>🎉 ' + (quiz.records[quiz.qi] === 'ok' ? '정답이에요!' : '다시 찾았네요!') + '</b>' + escapeText(q.explain);
+        fb1.classList.remove('hidden');
+        next1.classList.remove('hidden');
+        next1.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
+      }
     }
-    card.appendChild(choices);
-    card.appendChild(fb);
-    card.appendChild(nextBtn);
     panel.appendChild(card);
-
-    if (answered) {
-      fb.className = 'fb good';
-      fb.innerHTML = '<b>🎉 ' + (quiz.records[quiz.qi] === 'ok' ? '정답이에요!' : '다시 찾았네요!') + '</b>' + escapeText(q.explain);
-      nextBtn.classList.remove('hidden');
-      nextBtn.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
-    }
+    if (!answered && type !== 'mc') quiz.active = firstEmpty(q);
+    if (type === 'mc') quiz.active = null;
+    quiz.manual = false;
+    refreshBlanks();
   }
 
-  function answer(step, q, value, btn, choices, fb, nextBtn, hintBox, hintBtn) {
+  function answerChoice(step, q, value, btn, choices, fb, nextBtn, hintBox, hintBtn) {
     if (quiz.locked) return;
     var correct = String(value) === String(q.answer);
 
@@ -1493,17 +2291,10 @@
       btn.classList.add('right');
       var kids = choices.querySelectorAll('.choice');
       for (var i = 0; i < kids.length; i++) kids[i].disabled = true;
-
-      if (!quiz.tries[quiz.qi]) {
-        quiz.score++;
-        quiz.records[quiz.qi] = 'ok';
-        fb.className = 'fb good';
-        fb.innerHTML = '<b>🎉 정답이에요! 멋져요!</b>' + escapeText(q.explain);
-      } else {
-        quiz.records[quiz.qi] = 'retry';
-        fb.className = 'fb good';
-        fb.innerHTML = '<b>👏 다시 찾았네요! 좋아요!</b>' + escapeText(q.explain);
-      }
+      if (!quiz.tries[quiz.qi]) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
+      else { quiz.records[quiz.qi] = 'retry'; }
+      fb.className = 'fb good';
+      fb.innerHTML = '<b>' + (quiz.records[quiz.qi] === 'ok' ? '🎉 정답이에요! 멋져요!' : '👏 다시 찾았네요! 좋아요!') + '</b>' + escapeText(q.explain);
       fb.classList.remove('hidden');
       nextBtn.classList.remove('hidden');
       nextBtn.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
@@ -1512,8 +2303,7 @@
       quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
       btn.classList.add('wrong');
       btn.disabled = true;
-      /* 틀렸을 때는 정답 풀이(explain)를 보여주지 않고 원리 힌트(그림)만 연다.
-         풀이는 정답을 맞힌 뒤에만 보여 줘서 스스로 다시 생각해 볼 수 있게 한다. */
+      /* 틀렸을 때는 정답 풀이(explain)를 보여주지 않고 원리 힌트(그림)만 연다. */
       fb.className = 'fb bad';
       fb.innerHTML = '<b>아쉬워요, 괜찮아요! 힌트를 보고 다시 해 봐요 💛</b>';
       fb.classList.remove('hidden');
@@ -1532,6 +2322,7 @@
     if (quiz.qi < step.questions.length - 1) {
       quiz.qi++;
       quiz.locked = false;
+      quiz.active = null;
       renderQuiz(step);
       rememberProgress();
       try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
@@ -1597,20 +2388,25 @@
     if (GAME.hold) { clearTimeout(GAME.hold); GAME.hold = null; }
   }
 
+  var GAME_LBL = { add: '➕ 더하기', sub: '➖ 빼기', mul: '✖️ 곱하기', div: '➗ 나누기', mix: '🎲 사칙연산 섞어서' };
+  var GAME_KIND_LBL = { add: '➕ 더하기', sub: '➖ 빼기', mul: '✖️ 곱하기', div: '➗ 나누기' };
+  var GAME_MODES = ['add', 'sub', 'mul', 'div', 'mix'];
+
   function renderGameList() {
     if (GAME) { stopGameTimers(); GAME = null; }
     $('gamePlay').classList.add('hidden');
     $('gamePlay').innerHTML = '';
     $('gameList').classList.remove('hidden');
     $('gameTitle').textContent = '🎮 게임 놀이터';
-    $('gameSub').textContent = '곱하기·나누기를 게임으로 익혀요';
+    $('gameSub').textContent = '사칙연산을 게임으로 익혀요';
     $('gameStar').textContent = String(state.stars);
 
     var box = $('gameList');
     box.innerHTML = '';
 
     var bb = state.games.balloon.best;
-    var bestAll = Math.max(bb.mul || 0, bb.div || 0, bb.mix || 0);
+    var bestAll = 0;
+    for (var bi = 0; bi < GAME_MODES.length; bi++) bestAll = Math.max(bestAll, bb[GAME_MODES[bi]] || 0);
 
     var c1 = h('button', 'gcard');
     c1.type = 'button';
@@ -1623,14 +2419,7 @@
     c1.appendChild(h('span', 'gbest', bestAll > 0 ? '최고 ' + bestAll + '점' : '도전!'));
     c1.addEventListener('click', function () { startBalloon('mix'); });
     box.appendChild(c1);
-
-    /* 모드 선택 */
-    var modeRow = h('div', 'pctrl');
-    modeRow.style.marginTop = '0';
-    modeRow.appendChild(chip('🍎 곱하기', true, function () { startBalloon('mul'); }));
-    modeRow.appendChild(chip('🍪 나누기', false, function () { startBalloon('div'); }));
-    modeRow.appendChild(chip('🎲 섞어서', false, function () { startBalloon('mix'); }));
-    box.appendChild(modeRow);
+    box.appendChild(gameModeRow(startBalloon, 'balloon'));
 
     var c2 = h('button', 'gcard');
     c2.type = 'button';
@@ -1641,15 +2430,60 @@
     t2.appendChild(h('span', '', '식 카드와 답 카드를 짝지어요 · 6쌍'));
     c2.appendChild(t2);
     c2.appendChild(h('span', 'gbest', state.games.match.bestMoves > 0 ? '최고 ' + state.games.match.bestMoves + '번' : '도전!'));
-    c2.addEventListener('click', function () { startMatch(); });
+    c2.addEventListener('click', function () { startMatch('mix'); });
     box.appendChild(c2);
+    box.appendChild(gameModeRow(startMatch, 'match'));
 
-    box.appendChild(h('p', 'gtip', '점수와 최고 기록은 이 기기에 저장돼요.'));
+    box.appendChild(h('p', 'gtip', '모드를 골라서 시작해요 · 점수와 최고 기록은 이 기기에 저장돼요.'));
+  }
+
+  function gameModeRow(start, tag) {
+    var row = h('div', 'pctrl');
+    row.style.marginTop = '-4px';
+    row.setAttribute('data-gamemode', tag);
+    for (var i = 0; i < GAME_MODES.length; i++) {
+      (function (mode) {
+        var b = chip(GAME_LBL[mode], false, function () { start(mode); });
+        b.setAttribute('data-mode', mode);
+        row.appendChild(b);
+      })(GAME_MODES[i]);
+    }
+    return row;
+  }
+
+  function pickKind(mode) {
+    if (mode !== 'mix') return mode;
+    return ['add', 'sub', 'mul', 'div'][Math.floor(Math.random() * 4)];
+  }
+  function makeQuestion(kind) {
+    var a, b, ans, expr;
+    if (kind === 'add') {
+      a = 11 + Math.floor(Math.random() * 68);
+      b = 2 + Math.floor(Math.random() * 7);
+      ans = a + b;
+      expr = a + ' + ' + b + ' = ?';
+    } else if (kind === 'sub') {
+      a = 21 + Math.floor(Math.random() * 68);
+      b = 2 + Math.floor(Math.random() * 7);
+      ans = a - b;
+      expr = a + ' - ' + b + ' = ?';
+    } else if (kind === 'mul') {
+      a = 2 + Math.floor(Math.random() * 8);
+      b = 2 + Math.floor(Math.random() * 8);
+      ans = a * b;
+      expr = a + ' × ' + b + ' = ?';
+    } else {
+      b = 2 + Math.floor(Math.random() * 8);
+      ans = 2 + Math.floor(Math.random() * 8);
+      a = b * ans;
+      expr = a + ' ÷ ' + b + ' = ?';
+    }
+    return { a: a, b: b, answer: ans, expr: expr, kind: kind };
   }
 
   /* ── 풍선 팡팡 ── */
   function pickWrong(ans, a, b) {
-    var cand = [ans + a, ans - a, ans + b, ans - b, ans + 10, ans - 10, ans + 1, ans - 1];
+    var cand = [ans + a, ans - a, ans + b, ans - b, ans + 10, ans - 10, ans + 1, ans - 1, ans + 2];
     var out = [];
     for (var i = 0; i < cand.length && out.length < 3; i++) {
       var v = cand[i];
@@ -1663,21 +2497,10 @@
   function makeBalloonQuestions(mode, n) {
     var qs = [];
     for (var i = 0; i < n; i++) {
-      var kind = mode === 'mix' ? (Math.random() < 0.5 ? 'mul' : 'div') : mode;
-      var a, b, expr, ans;
-      if (kind === 'mul') {
-        a = 2 + Math.floor(Math.random() * 8);
-        b = 2 + Math.floor(Math.random() * 8);
-        expr = a + ' × ' + b + ' = ?';
-        ans = a * b;
-      } else {
-        b = 2 + Math.floor(Math.random() * 8);
-        ans = 2 + Math.floor(Math.random() * 8);
-        a = b * ans;
-        expr = a + ' ÷ ' + b + ' = ?';
-      }
-      var wrong = pickWrong(ans, a, b);
-      qs.push({ expr: expr, answer: ans, choices: shuffle([ans].concat(wrong)), kind: kind });
+      var kind = pickKind(mode);
+      var base = makeQuestion(kind);
+      var wrong = pickWrong(base.answer, base.a, base.b);
+      qs.push({ expr: base.expr, answer: base.answer, choices: shuffle([base.answer].concat(wrong)), kind: kind });
     }
     return qs;
   }
@@ -1692,7 +2515,7 @@
     $('gameList').classList.add('hidden');
     $('gamePlay').classList.remove('hidden');
     $('gameTitle').textContent = '🎈 풍선 팡팡';
-    $('gameSub').textContent = mode === 'mul' ? '곱하기 10문제' : mode === 'div' ? '나누기 10문제' : '곱하기·나누기 섞어서 10문제';
+    $('gameSub').textContent = GAME_LBL[mode] + ' 10문제';
     renderBalloon();
     startBalloonTimer();
   }
@@ -1738,7 +2561,7 @@
     box.appendChild(tw);
 
     var card = h('div', 'gq');
-    card.appendChild(h('div', 'gqq', (q.kind === 'mul' ? '🍎 곱하기' : '🍪 나누기') + ' · 문제 ' + (g.qi + 1)));
+    card.appendChild(h('div', 'gqq', (GAME_KIND_LBL[q.kind] || '') + ' · 문제 ' + (g.qi + 1)));
     card.appendChild(h('div', 'gqe', q.expr));
     box.appendChild(card);
 
@@ -1761,8 +2584,7 @@
     fb.id = 'gFb';
     box.appendChild(fb);
 
-    var tip = h('p', 'gtip', '12초 안에 풍선을 눌러요. 연속으로 맞히면 콤보 보너스!');
-    box.appendChild(tip);
+    box.appendChild(h('p', 'gtip', '12초 안에 풍선을 눌러요. 연속으로 맞히면 콤보 보너스!'));
   }
 
   function answerBalloon(value) {
@@ -1784,7 +2606,7 @@
       g.combo++;
       if (g.combo > g.bestCombo) g.bestCombo = g.combo;
       g.score += 10 + Math.min(g.combo - 1, 5) * 2;
-      if (fb) { fb.className = 'gfb good'; fb.textContent = g.combo >= 3 ? ('🎈 콤보 ' + g.combo + '! +' + (10 + Math.min(g.combo - 1, 5) * 2) + '점') : '🎈 정답! +' + (10 + Math.min(g.combo - 1, 5) * 2) + '점'; }
+      if (fb) { fb.className = 'gfb good'; fb.textContent = g.combo >= 3 ? ('🎈 콤보 ' + g.combo + '! +' + (10 + Math.min(g.combo - 1, 5) * 2) + '점') : '🎈 정답! +10점'; }
     } else {
       g.combo = 0;
       if (fb) { fb.className = 'gfb bad'; fb.textContent = '아쉬워요! 정답은 ' + q.answer + '예요'; }
@@ -1837,18 +2659,22 @@
   }
 
   /* ── 짝꿍 카드 맞추기 ── */
-  function startMatch() {
-    stopGameTimers();
-    var used = {};
-    var pairs = [];
-    while (pairs.length < 6) {
-      var a = 2 + Math.floor(Math.random() * 8);
-      var b = 2 + Math.floor(Math.random() * 8);
-      var p = a * b;
-      if (used[p]) continue;
-      used[p] = true;
-      pairs.push({ key: p, expr: a + ' × ' + b, ans: p });
+  function makeMatchPairs(mode) {
+    var pairs = [], used = {}, guard = 0;
+    while (pairs.length < 6 && guard++ < 600) {
+      var kind = pickKind(mode);
+      var base = makeQuestion(kind);
+      if (used[base.answer]) continue;
+      used[base.answer] = true;
+      pairs.push({ key: base.answer, expr: base.expr.replace(' = ?', ''), ans: base.answer });
     }
+    return pairs;
+  }
+
+  function startMatch(mode) {
+    stopGameTimers();
+    mode = mode || 'mix';
+    var pairs = makeMatchPairs(mode);
     var deck = [];
     for (var i = 0; i < pairs.length; i++) {
       deck.push({ key: pairs[i].key, text: pairs[i].expr, kind: 'expr' });
@@ -1856,13 +2682,13 @@
     }
     shuffle(deck);
     GAME = {
-      kind: 'match', deck: deck, up: [], done2: {}, matched: 0,
-      moves: 0, secs: 0, answered: false, finished: false, hold: null, tick: null
+      kind: 'match', mode: mode, deck: deck, up: [], done2: {}, matched: 0,
+      moves: 0, secs: 0, finished: false, hold: null, tick: null
     };
     $('gameList').classList.add('hidden');
     $('gamePlay').classList.remove('hidden');
     $('gameTitle').textContent = '🃏 짝꿍 카드';
-    $('gameSub').textContent = '식과 답을 짝지어요';
+    $('gameSub').textContent = GAME_LBL[mode] + ' · 식과 답을 짝지어요';
     renderMatch();
     GAME.tick = setInterval(function () {
       if (!GAME || GAME.kind !== 'match' || GAME.finished) return;
@@ -1969,7 +2795,7 @@
     card.appendChild(h('h2', '', '짝꿍 카드 완성!'));
     card.appendChild(h('p', '', starLine + '  ' + g.moves + '번 만에 6쌍을 모두 맞혔어요'));
     card.appendChild(h('div', 'sc', g.moves + '번 · ' + g.secs + '초' + (newBest ? ' · 🏆 최고 기록!' : ' · 최고 ' + m.bestMoves + '번')));
-    card.appendChild(mkBtn('🔁 한 번 더 하기', 'go', function () { startMatch(); }));
+    card.appendChild(mkBtn('🔁 한 번 더 하기', 'go', function () { startMatch(g.mode); }));
     card.appendChild(mkBtn('🎮 다른 게임 고르기', 'again', function () { renderGameList(); }));
     card.appendChild(mkBtn('🏠 놀이터로 돌아가기', 'home', function () { setScreen('home'); }));
     box.appendChild(card);
@@ -2071,6 +2897,16 @@
     if (ev && ev.key === 'Escape' && !$('videoModal').classList.contains('hidden')) closeVideo();
   });
 
+  /* 숫자 키패드를 대신할 물리 키보드 입력(태블릿 키보드·테스트용) */
+  document.addEventListener('keydown', function (ev) {
+    if (!ev || !quiz || view.screen !== 'stage' || view.tab !== 'quiz') return;
+    var q = currentQ();
+    if (!q || (q.type || 'mc') === 'mc' || quiz.locked) return;
+    if (/^[0-9]$/.test(ev.key)) { pressKey(ev.key); if (ev.preventDefault) ev.preventDefault(); }
+    else if (ev.key === 'Backspace') { pressKey('del'); if (ev.preventDefault) ev.preventDefault(); }
+    else if (ev.key === 'Enter') { pressKey('ok'); if (ev.preventDefault) ev.preventDefault(); }
+  });
+
   /* ───────────── 시작 ───────────── */
   renderHome();
   setScreen('home');
@@ -2081,6 +2917,7 @@
     data: D,
     getState: function () { return JSON.parse(JSON.stringify(state)); },
     openStep: openStep,
+    currentStep: function () { return view.stepId; },
     stepStar: stepStar,
     totalStars: function () { return state.stars; },
     showScreen: setScreen,
@@ -2091,6 +2928,27 @@
     flipCard: flipMatchCard,
     openVideo: openVideo,
     closeVideo: closeVideo,
+    pressKey: pressKey,
+    submit: submitAnswer,
+    entries: function () { return quiz ? JSON.parse(JSON.stringify(entriesFor(quiz.qi))) : {}; },
+    sign: function () { var q = currentQ(); return q ? signOf(q) : '-'; },
+    toggleSign: function () {
+      var q = currentQ();
+      if (!q || !q.sign) return '-';
+      quiz.signs[quiz.qi] = signOf(q) === '-' ? '+' : '-';
+      refreshBlanks();
+      return signOf(q);
+    },
+    question: function () {
+      var q = currentQ();
+      if (!q) return null;
+      return { type: q.type || 'mc', qi: quiz.qi, q: q.q, sign: q.sign ? signOf(q) : null, answers: q.answers || null };
+    },
+    validate: function (qi, vals, sign) {
+      var st = D.stepsById[view.stepId];
+      var q = st && st.questions[qi];
+      return q ? validateBlanks(q, vals, sign || '-') : false;
+    },
     hintVisual: function (stepId, qi) {
       var st = D.stepsById[stepId];
       if (!st) return null;
@@ -2099,8 +2957,19 @@
     game: function () {
       if (!GAME) return null;
       var g = { kind: GAME.kind, qi: GAME.qi, score: GAME.score, combo: GAME.combo, moves: GAME.moves, secs: GAME.secs, finished: !!GAME.finished || !!GAME.done };
-      if (GAME.kind === 'balloon') { g.answer = GAME.qs[GAME.qi] ? GAME.qs[GAME.qi].answer : null; g.total = GAME.qs.length; }
-      if (GAME.kind === 'match') { g.matched = GAME.matched; g.deck = GAME.deck.map(function (c) { return c.text; }); }
+      if (GAME.kind === 'balloon') {
+        g.answer = GAME.qs[GAME.qi] ? GAME.qs[GAME.qi].answer : null;
+        g.total = GAME.qs.length;
+        g.mode = GAME.mode;
+        g.kinds = GAME.qs.map(function (x) { return x.kind; });
+        g.exprs = GAME.qs.map(function (x) { return x.expr; });
+      }
+      if (GAME.kind === 'match') {
+        g.matched = GAME.matched;
+        g.mode = GAME.mode;
+        g.deck = GAME.deck.map(function (c) { return c.text; });
+        g.deckKind = GAME.deck.map(function (c) { return c.kind; });
+      }
       return g;
     },
     flushTimers: function () {

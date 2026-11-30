@@ -11,15 +11,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="곱하기·나누기">
-<meta name="application-name" content="곱하기·나누기">
+<meta name="apple-mobile-web-app-title" content="수학 놀이터">
+<meta name="application-name" content="수학 놀이터">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>유니의 곱하기·나누기 놀이터</title>
+<title>유니혀니의 수학 놀이터</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;min-height:100%}
@@ -37,11 +37,11 @@ body.in-stage .hd{display:none}
 
 /* ── 머리글 ── */
 .hd{display:flex;align-items:center;gap:11px;margin:2px 0 14px}
-.hd-ico{width:52px;height:52px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:1.6rem;
+.hd-ico{width:52px;height:52px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:1.5rem;
   background:linear-gradient(140deg,#ffd97a,#ff9e6b);box-shadow:0 8px 18px rgba(255,150,90,.32)}
 .hd-t{flex:1;min-width:0}
-.hd h1{margin:0;font-size:1.1rem;font-weight:900;letter-spacing:-.5px;color:#3a3350;line-height:1.25}
-.hd p{margin:3px 0 0;font-size:.76rem;font-weight:700;color:#8f8aa5;line-height:1.35}
+.hd h1{margin:0;font-size:1.08rem;font-weight:900;letter-spacing:-.5px;color:#3a3350;line-height:1.25}
+.hd p{margin:3px 0 0;font-size:.74rem;font-weight:700;color:#8f8aa5;line-height:1.35}
 .starpill{flex:none;display:flex;align-items:center;gap:3px;padding:8px 11px;border-radius:999px;background:#fff;
   box-shadow:0 6px 14px rgba(120,110,160,.14);font-size:.9rem;font-weight:900;color:#e08c0a}
 
@@ -57,12 +57,12 @@ body.in-stage .hd{display:none}
 .resume .rgo{flex:none;font-size:.8rem;font-weight:900;color:#b4630a;background:#fff;border-radius:999px;padding:7px 11px}
 
 .tipcard{display:flex;gap:9px;align-items:flex-start;background:#fffdf6;border-radius:18px;padding:11px 13px;
-  box-shadow:inset 0 0 0 1.5px #f6ecd4;margin:0 0 14px}
+  box-shadow:inset 0 0 0 1.5px #f6ecd4;margin:0 0 12px}
 .tipcard .ti{flex:none;font-size:1rem;line-height:1.3}
 .tipcard p{margin:0;font-size:.8rem;font-weight:700;color:#8a7554;line-height:1.5}
 
 /* ── 게임·영상 바로가기 ── */
-.funrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 18px}
+.funrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}
 .funcard{display:block;width:100%;text-align:left;background:#fff;border-radius:20px;padding:12px 12px 13px;
   box-shadow:0 10px 22px rgba(120,110,160,.13);min-height:104px}
 .funcard:active{transform:scale(.99)}
@@ -72,17 +72,30 @@ body.in-stage .hd{display:none}
 .funcard.game{background:linear-gradient(150deg,#fff2f7,#f2ecff)}
 .funcard.video{background:linear-gradient(150deg,#eef7ff,#eafaf3)}
 
+/* ── 사칙연산 필터 ── */
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.fchip{min-height:44px;padding:0 12px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #ece6fb;
+  font-size:.82rem;font-weight:900;color:#6a5b9a}
+.fchip.on{background:linear-gradient(140deg,#ffe08a,#ffb04d);box-shadow:0 6px 14px rgba(255,170,70,.28);color:#5a3a00}
+.fchip.on.sub{background:linear-gradient(140deg,#ffc9c0,#ff8f7a);color:#5c1400}
+.fchip.on.mul{background:linear-gradient(140deg,#bcd9ff,#7fb0ff);color:#0d3560}
+.fchip.on.div{background:linear-gradient(140deg,#c7ecd9,#6fd3a8);color:#0b4430}
+
 /* ── 단계 목록 ── */
-.mode-h{display:flex;align-items:baseline;gap:7px;margin:0 2px 9px}
+.mode-h{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 2px 9px}
 .mode-h b{font-size:1rem;font-weight:900;color:#4a4166}
 .mode-h span{font-size:.76rem;font-weight:700;color:#a49db8}
-.steps{display:grid;gap:9px;margin-bottom:20px}
+.mode-h .mline{flex:1;min-width:20px;height:2px;border-radius:2px;background:#eee7f9}
+.steps{display:grid;gap:9px;margin-bottom:18px}
 .step{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#fff;border-radius:20px;
   padding:11px 12px;box-shadow:0 8px 18px rgba(120,110,160,.11);min-height:66px}
 .step:active{transform:scale(.99)}
 .snum{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:1.02rem;font-weight:900;
   color:#4a2b00;background:linear-gradient(140deg,#ffe08a,#ffb04d)}
-.step.div .snum{background:linear-gradient(140deg,#b6ecff,#7fc2ff);color:#12405f}
+.step.add .snum{background:linear-gradient(140deg,#ffe08a,#ffb04d);color:#4a2b00}
+.step.sub .snum{background:linear-gradient(140deg,#ffc9c0,#ff8f7a);color:#5c1400}
+.step.mul .snum{background:linear-gradient(140deg,#bcd9ff,#7fb0ff);color:#0d3560}
+.step.div .snum{background:linear-gradient(140deg,#c7ecd9,#6fd3a8);color:#0b4430}
 .step.deep .snum{background:linear-gradient(140deg,#d9c8ff,#a98cf5);color:#2e1a63}
 .step.is-done .snum{background:linear-gradient(140deg,#9be7c4,#4fc99b);color:#08402c}
 .sinfo{flex:1;min-width:0}
@@ -225,6 +238,32 @@ body.in-stage .hd{display:none}
 .msg{width:100%;text-align:center;font-size:.82rem;font-weight:900;color:#1f9d78;background:#eafaf3;border-radius:12px;padding:7px 10px}
 .msg.wait{color:#b06a00;background:#fff6e5}
 
+/* 10 가르기 · 두 갈래 막대 · 세로 셈 */
+.tenframe{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%;max-width:250px;margin:0 auto}
+.tenframe i{display:block;height:22px;border-radius:8px;background:#eee6f7}
+.tenframe i.a{background:linear-gradient(140deg,#ffd479,#ff9e6b)}
+.tenframe i.b{background:linear-gradient(140deg,#bcd9ff,#7fb0ff)}
+.tenframe i.q{background:#fff;box-shadow:inset 0 0 0 2px #d9cffb;color:#b3aac9;
+  display:grid;place-items:center;font-size:.8rem;font-weight:900}
+.bar2{display:flex;width:100%;gap:4px;align-items:stretch}
+.bar2 .seg{flex:1;min-width:0;border-radius:12px;padding:7px 4px;text-align:center;font-size:.8rem;font-weight:900;
+  background:#fff;box-shadow:inset 0 0 0 2px #ece6fb;color:#4a3f6b;word-break:keep-all}
+.bar2 .seg.b{box-shadow:inset 0 0 0 2px #bcd9ff;color:#2f7bdd;background:#eaf3ff}
+.bar2 .seg.o{box-shadow:inset 0 0 0 2px #ffd2b0;color:#e07a1f;background:#fff3e2}
+.bar2 .seg.m{box-shadow:inset 0 0 0 2px #c7ecd9;color:#1f9d78;background:#eafaf3}
+.vcol{display:flex;flex-direction:column;gap:6px;width:100%}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:13px;
+  background:#fff;box-shadow:inset 0 0 0 1.5px #ece6fb;font-size:.92rem;font-weight:900;color:#4a3f6b}
+.vrow .vv{font-variant-numeric:tabular-nums;font-size:1.05rem;color:#e0620f}
+.vrow.q{background:#f7f4ff;box-shadow:inset 0 0 0 2px #d9cffb;color:#7b72a0}
+.vrow.q .vv{color:#a99df0}
+.methodcard{width:100%;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px #ece6fb;padding:9px 10px}
+.methodcard + .methodcard{margin-top:0}
+.methodcard .mh{display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:900;color:#7b72a0;margin-bottom:5px}
+.methodcard .mh em{font-style:normal;padding:2px 7px;border-radius:999px;background:#f0ebff;color:#543d9e;font-size:.68rem}
+.methodcard .ml{font-size:.82rem;font-weight:900;color:#4a3f6b;line-height:1.7;font-variant-numeric:tabular-nums}
+.methodcard.on{box-shadow:inset 0 0 0 2.5px #ffb04d;background:#fffaf0}
+
 /* ── 힌트 그림(SVG) ── */
 .hintbox{margin-top:10px;background:#fffaf0;border-radius:16px;padding:11px 13px;font-size:.86rem;font-weight:700;
   color:#7a5b1f;line-height:1.6;box-shadow:inset 0 0 0 1.5px #f6e8c9}
@@ -241,7 +280,9 @@ body.in-stage .hd{display:none}
 .dot.on{background:#ffb04d;width:18px;border-radius:5px}
 .dot.ok{background:#4fc99b}
 .qmeta{font-size:.76rem;font-weight:900;color:#a29bb8;white-space:nowrap}
-.qtext{margin:2px 0 12px;font-size:1.12rem;font-weight:900;color:#3b3355;line-height:1.45}
+.qtext{margin:2px 0 10px;font-size:1.1rem;font-weight:900;color:#3b3355;line-height:1.45}
+.qbadge{display:inline-block;margin:0 0 8px;padding:5px 11px;border-radius:999px;
+  background:linear-gradient(140deg,#e8dcff,#c9b4ff);color:#4b2c9c;font-size:.72rem;font-weight:900}
 .hintbtn{min-height:44px;padding:0 15px;border-radius:999px;background:#fff6e0;color:#b06a00;font-size:.88rem;font-weight:900;
   box-shadow:inset 0 0 0 1.6px #ffe0a8}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
@@ -257,10 +298,37 @@ body.in-stage .hd{display:none}
 .fb{margin-top:12px;border-radius:16px;padding:11px 13px;font-size:.86rem;font-weight:800;line-height:1.6}
 .fb.good{background:#e9fbf3;color:#12795a}
 .fb.bad{background:#fff6f8;color:#a63a55}
+.fb.soft{background:#fff9ec;color:#a4761f}
 .fb b{display:block;margin-bottom:3px;font-size:.92rem}
 .nextbtn{width:100%;margin-top:12px;min-height:56px;border-radius:18px;font-size:1rem;font-weight:900;color:#fff;
   background:linear-gradient(140deg,#7fc4ff,#6f8cff);box-shadow:0 10px 20px rgba(110,140,255,.3)}
 .nextbtn:active{transform:scale(.99)}
+
+/* ── 빈칸 채우기 · 내장 숫자 키패드 ── */
+.fnote{margin:0 0 9px;font-size:.74rem;font-weight:900;color:#8f8aa5;background:#f6f3ff;border-radius:12px;padding:7px 10px;line-height:1.5}
+.frows{background:#fbfaff;border-radius:18px;padding:11px 10px;box-shadow:inset 0 0 0 1.5px #efe9fb}
+.frow{display:block;font-size:clamp(.92rem,4vw,1.1rem);font-weight:900;color:#4a3f6b;line-height:2.35;
+  font-variant-numeric:tabular-nums;word-break:keep-all}
+.frow .fx{color:#8f8aa5;font-weight:900}
+.blank{display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:46px;padding:0 8px;margin:0 3px;
+  border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px #d9cffb;font-size:1.06rem;font-weight:900;color:#4a3f6b;
+  font-variant-numeric:tabular-nums;vertical-align:middle}
+.blank.q{color:#c3bade;font-size:1.1rem}
+.blank.on{box-shadow:inset 0 0 0 2.5px #ffb04d;background:#fffaf0;color:#b4630a}
+.blank.ok{box-shadow:inset 0 0 0 2.5px #4fc99b;background:#e9fbf3;color:#12795a}
+.blank.big{min-width:120px;height:56px;font-size:1.4rem}
+.opsign{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:46px;padding:0 8px;margin:0 3px;
+  border-radius:12px;background:#fff6e0;box-shadow:inset 0 0 0 2px #ffd9a0;font-size:1.16rem;font-weight:900;color:#b4630a;
+  vertical-align:middle}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kkey{min-height:54px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #ece6fb;
+  font-size:1.2rem;font-weight:900;color:#4a3f6b;font-variant-numeric:tabular-nums}
+.kkey:active{transform:scale(.97)}
+.kkey.del{background:#fff5f7;box-shadow:inset 0 0 0 2px #ffd3de;color:#bb3c58;font-size:.92rem}
+.kkey.ok{background:linear-gradient(140deg,#9be7c4,#4fc99b);color:#08402c;box-shadow:0 8px 16px rgba(79,201,155,.26);font-size:1.02rem}
+.keypad.lock{opacity:.55}
+.keypad.lock .kkey{pointer-events:none}
+.ktip{margin:8px 2px 0;font-size:.7rem;font-weight:700;color:#a49db8;text-align:center;line-height:1.5}
 
 /* ── 단계 완료 ── */
 .done{background:#fff;border-radius:26px;padding:22px 16px;text-align:center;box-shadow:0 14px 30px rgba(110,100,150,.16)}
@@ -353,8 +421,8 @@ body.in-stage .hd{display:none}
   <header class="hd">
     <div class="hd-ico">🧮</div>
     <div class="hd-t">
-      <h1>유니의 곱하기·나누기 놀이터</h1>
-      <p>원리부터 차근차근, 누르면서 배워요</p>
+      <h1>유니혀니의 수학 놀이터</h1>
+      <p>더하기·빼기·곱하기·나누기를 원리부터</p>
     </div>
     <div class="starpill" id="starPill" aria-label="모은 별">★ <span id="starCount">0</span></div>
   </header>
@@ -369,7 +437,7 @@ body.in-stage .hd{display:none}
 
     <div class="tipcard">
       <span class="ti">💡</span>
-      <p>답을 외우기 전에 <b>원리 체험</b>을 먼저 눌러 보세요. 눈으로 보면 곱하기와 나누기가 훨씬 쉬워져요.</p>
+      <p>답을 외우기 전에 <b>원리 체험</b>을 먼저 눌러 보세요. 빈칸은 눌러서 채우고, 뒤쪽 문제는 <b>⚡ 암산 도전</b>이에요.</p>
     </div>
 
     <div class="funrow">
@@ -385,13 +453,10 @@ body.in-stage .hd{display:none}
       </button>
     </div>
 
-    <div class="mode-h"><b>🍎 곱하기 놀이터</b><span>7단계 · 원리 + 퀴즈</span></div>
-    <div class="steps" id="mulSteps"></div>
+    <div class="filters" id="filters"></div>
+    <div id="sections"></div>
 
-    <div class="mode-h"><b>🍪 나누기 놀이터</b><span>4단계 · 원리 + 퀴즈</span></div>
-    <div class="steps" id="divSteps"></div>
-
-    <p class="foot">단계를 끝내면 별 ★을 하나씩 받아요 · 모두 11개</p>
+    <p class="foot" id="homeFoot">단계를 끝내면 별 ★을 하나씩 받아요</p>
   </section>
 
   <!-- ══════════ 단계 화면 ══════════ -->
@@ -416,7 +481,7 @@ body.in-stage .hd{display:none}
   <section id="screenGame" class="hidden">
     <div class="sbar">
       <button id="btnGameBack" class="iconbtn" type="button" aria-label="놀이터로 돌아가기">🏠</button>
-      <div class="stitle"><b id="gameTitle">🎮 게임 놀이터</b><span id="gameSub">곱하기·나누기를 게임으로 익혀요</span></div>
+      <div class="stitle"><b id="gameTitle">🎮 게임 놀이터</b><span id="gameSub">사칙연산을 게임으로 익혀요</span></div>
       <div class="starpill" style="padding:7px 10px">★ <span id="gameStar">0</span></div>
     </div>
     <div id="gameList" class="glist"></div>
@@ -447,8 +512,8 @@ body.in-stage .hd{display:none}
   </div>
 </div>
 
-<script src="data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {
