@@ -136,7 +136,7 @@
     var warmItems = c.items.filter(function (it) { return it.seg === 'warm'; });
     var mainItems = c.items.filter(function (it) { return it.seg === 'main'; });
     html += '<div class="seg"><div class="seg-h"><b>① 워밍업</b><span>' + minutes(c.warmSec) + '분 · ' +
-      warmItems.length + '권</span></div>';
+      warmItems.length + '편</span></div>';
     warmItems.forEach(function (it) {
       html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' +
         mmss(it.sec) + '</span></div>';
