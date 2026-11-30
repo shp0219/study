@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="유니의 곱하기·나누기 놀이터">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffdf87"/>
+      <stop offset="0.5" stop-color="#ffa96b"/>
+      <stop offset="1" stop-color="#ff8fb1"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#a8422a" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
+  <circle cx="424" cy="84" r="170" fill="#ffffff" opacity="0.13"/>
+  <circle cx="78" cy="452" r="118" fill="#ffffff" opacity="0.1"/>
+  <path d="M0 336c92 34 170 20 248-18 78-38 156-48 264 6v188H0z" fill="url(#sheen)"/>
+
+  <!-- 곱하기 × -->
+  <g filter="url(#soft)" stroke="#ffffff" stroke-linecap="round" fill="none">
+    <path d="M139 134 L271 266" stroke-width="40"/>
+    <path d="M271 134 L139 266" stroke-width="40"/>
+    <!-- 나누기 ÷ (가로줄) -->
+    <path d="M252 352 L388 352" stroke-width="38"/>
+  </g>
+  <g fill="#ffffff" filter="url(#soft)">
+    <circle cx="320" cy="300" r="21"/>
+    <circle cx="320" cy="404" r="21"/>
+  </g>
+
+  <!-- 산뜻한 파스텔 장식 -->
+  <g fill="#ffffff" opacity="0.88">
+    <circle cx="416" cy="318" r="11"/>
+    <circle cx="446" cy="352" r="7"/>
+    <circle cx="100" cy="404" r="10"/>
+    <circle cx="72" cy="368" r="6"/>
+    <circle cx="404" cy="132" r="6"/>
+  </g>
+  <g fill="#2f7bdd" opacity="0.5">
+    <circle cx="428" cy="196" r="11"/>
+  </g>
+  <g fill="#1f9d78" opacity="0.5">
+    <circle cx="86" cy="216" r="13"/>
+  </g>
+</svg>
