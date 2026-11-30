@@ -941,8 +941,10 @@
       quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
       btn.classList.add('wrong');
       btn.disabled = true;
+      /* 틀렸을 때는 정답 풀이(explain)를 보여주지 않고 원리 힌트만 연다.
+         풀이는 정답을 맞힌 뒤에만 보여 줘서 스스로 다시 생각해 볼 수 있게 한다. */
       fb.className = 'fb bad';
-      fb.innerHTML = '<b>아쉬워요, 괜찮아요! 다시 해 봐요 💛</b>' + escapeText(q.explain);
+      fb.innerHTML = '<b>아쉬워요, 괜찮아요! 힌트를 보고 다시 해 봐요 💛</b>';
       fb.classList.remove('hidden');
       hintBox.classList.remove('hidden');
       hintBtn.textContent = '💡 힌트 닫기';
