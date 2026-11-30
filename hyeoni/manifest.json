@@ -1,0 +1,35 @@
+{
+  "name": "혀니의 공부 놀이터",
+  "short_name": "혀니 놀이터",
+  "description": "1~100 수 세기부터 전자시계, 자음·모음과 글자 합체까지, 누르면 한국어 소리로 알려 주는 6살 공부 놀이",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./index.html?pwa=1",
+  "start_url": "./index.html?pwa=1",
+  "scope": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff8ee",
+  "theme_color": "#ffb04d",
+  "categories": ["education", "kids"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
