@@ -1,14 +1,15 @@
-/* 유니혀니 영어 라디오 — /radio/ 폴더 전용 서비스 워커 (v3 · 썸네일 UI 개편)
+/* 유니혀니 영어 라디오 — /radio/ 폴더 전용 서비스 워커 (v4 · 전체화면/가로로 크게 + 스토리 20편)
    · 이 워커의 범위는 /radio/ 안으로만 한정됩니다(다른 놀이터 폴더와 캐시를 섞지 않음).
    · 화면(HTML)과 앱 코드(app.js·data.js·manifest)는 항상 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘 같은 고정 파일만 캐시 우선이라 오프라인에서도 앱이 열립니다.
    · 유튜브(iframe/oembed/썸네일 i.ytimg.com) 등 바깥 요청은 절대 건드리지 않습니다.
-   · v2 → v3: 캐시 이름을 올려 이미 설치된 태블릿·폰에서도 새 화면(index.html·app.js?v=2)이 바로 뜨게 합니다. */
-const CACHE = 'uni-radio-v3';
+   · v3 → v4: 캐시 이름을 올리고 CORE 를 버스팅된 경로(app.js?v=3·data.js?v=2)로 맞춰,
+     이미 설치된 태블릿·폰에서도 새 화면과 새 영상 목록(95편)이 바로 뜨게 합니다. */
+const CACHE = 'uni-radio-v4';
 const CORE = [
   './index.html',
-  './app.js?v=2',
-  './data.js',
+  './app.js?v=3',
+  './data.js?v=2',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

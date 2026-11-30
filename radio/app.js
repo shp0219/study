@@ -1,9 +1,10 @@
-/* 유니혀니 영어 라디오 · 앱 로직 (v2 · 썸네일 UI 개편)
+/* 유니혀니 영어 라디오 · 앱 로직 (v3 · 전체화면/가로로 크게 + 스토리 20편)
    ─ 날짜 시드로 매일 다른 30분 코스를 만들고, 유튜브 IFrame API 로 이어서 재생합니다.
    ─ 화면 맨 위에 큰 썸네일 그리드(전체 / 동요·워밍업 / 짧은 이야기 / 본 스토리)를 두고,
      그림을 누르면 그 영상부터 바로 재생되며 같은 그룹의 다음 영상으로 자연스럽게 이어집니다.
    ─ 재생 중인 영상은 카드에 ▶ 재생 중 배지 + 보라 테두리로 표시합니다.
    ─ 커튼 모드(어두운 흘려듣기 화면) ↔ 영상 보기 전환, Wake Lock 으로 화면 꺼짐 방지.
+   ─ '가로로 크게'(CSS 90도 고정 오버레이) · '화면 꽉 채우기'(전체화면 요청, 안 되면 오버레이).
    ─ 기기 승인 잠금은 ../gate.js 가 담당합니다(이 파일은 관여하지 않음). */
 (function (global) {
   'use strict';
@@ -167,7 +168,10 @@
     /* 새 UI 상태 */
     filter: 'all',
     queueLabel: '오늘의 코스',
-    previewOpen: false
+    previewOpen: false,
+    /* 전체화면 · 가로로 크게 */
+    fsPseudo: false,   /* CSS 고정 오버레이(fs-on) 사용 중 */
+    fsLand: false      /* CSS 90도 회전(fs-land) 사용 중 */
   };
   var player = null;
   var YT_API_SRC = 'https://www.youtube.com/iframe_api';
@@ -384,6 +388,10 @@
     S.screen = name;
     show('screenHome', name === 'home');
     show('screenPlayer', name === 'player');
+    if (name !== 'player') {
+      /* 재생 화면을 벗어나면 전체화면/가로 오버레이를 먼저 걷어 홈 화면이 가려지지 않게 합니다. */
+      exitFs();
+    }
     if (name === 'home') {
       stopClock();
       setCurtain(false);
@@ -671,6 +679,8 @@
 
   function showFinish() {
     S.finished = true;
+    /* 코스 끝 화면이 전체화면·가로 오버레이 뒤에 가려지지 않게 먼저 걷어냅니다. */
+    exitFs();
     setText('fSub', S.queue.length + '개 영상을 다 들었어요. 더 들을까요?');
     show('finish', true);
     setCurtain(false);
@@ -685,6 +695,92 @@
     if (global.document) global.document.body.classList.toggle('curtain-on', S.curtain);
     if (S.curtain) { startClock(); updateNowPlaying(); }
     else { stopClock(); }
+  }
+
+  /* ───────────── 화면 꽉 채우기 · 가로로 크게 (v4) ─────────────
+     · '가로로 크게'는 requestFullscreen() 도 screen.orientation.lock() 도 쓰지 않고,
+       CSS position:fixed 90도 회전 오버레이(body.fs-land) 하나만 띄웁니다.
+       (reading/index.html 과 같은 방식)
+     · resize / orientationchange 에서 회전 상태를 자동으로 켜거나 끄지 않습니다.
+       회전은 오직 사용자가 '가로로 크게' · '가로 회전/세로 복귀' · '작게 보기'를 눌렀을 때만 바뀝니다.
+       → 가로↔세로가 저절로 반복되는 일이 없습니다. */
+  function natFsEl() {
+    var d = global.document;
+    if (!d) return null;
+    return d.fullscreenElement || d.webkitFullscreenElement || null;
+  }
+  function isPortraitView() {
+    var w = global.innerWidth || 0, h = global.innerHeight || 0;
+    if (!w || !h) return true;
+    return h >= w;
+  }
+  function fsBtnLabel() {
+    setText('ytFsLand', S.fsLand ? '🔄 세로로 보기' : '🔄 가로로 크게');
+    setText('ytFsRot', S.fsLand ? '🔄 세로 복귀' : '🔄 가로 회전');
+    /* 이미 가로 화면(태블릿)에서는 돌릴 것이 없으므로 오버레이의 회전 버튼을 감춥니다. */
+    var rot = $('ytFsRot');
+    if (rot) rot.classList.toggle('hidden', !S.fsLand && !isPortraitView());
+  }
+  function setFsLand(on) {
+    S.fsLand = !!on;
+    if (global.document) global.document.body.classList.toggle('fs-land', S.fsLand);
+    fsBtnLabel();
+  }
+  function exitFs() {
+    if (!global.document) return;
+    S.fsPseudo = false;
+    setFsLand(false);
+    global.document.body.classList.remove('fs-on', 'fs-native');
+    var n = natFsEl();
+    if (n) {
+      try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); }
+      catch (e) {}
+    }
+  }
+  function enterFsLand() {
+    if (!global.document || S.screen !== 'player') return;
+    var n = natFsEl();
+    if (n) {
+      try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); }
+      catch (e) {}
+    }
+    global.document.body.classList.remove('fs-native');
+    S.fsPseudo = true;
+    global.document.body.classList.add('fs-on');
+    /* 폰·태블릿이 세로일 때만 90도 회전. 이미 가로 화면이면 회전 없이 꽉 채우기만. */
+    setFsLand(isPortraitView());
+  }
+  function toggleFsRot() {
+    if (S.fsLand) { setFsLand(false); return; }            /* 세로 복귀: 오버레이는 두고 회전만 해제 */
+    if (!isPortraitView()) return;                        /* 이미 가로 화면이면 돌리지 않음 */
+    if (!S.fsPseudo && !natFsEl()) { enterFsLand(); return; }
+    setFsLand(true);
+  }
+  function enterFs() {
+    /* ⛶ 화면 꽉 채우기: 회전 없이 지금 방향 그대로 전체화면만 */
+    if (!global.document || S.screen !== 'player') return;
+    if (S.fsPseudo || natFsEl()) return;
+    var host = global.document.querySelector('#screenPlayer .player');
+    if (!host) return;
+    var fn = host.requestFullscreen || host.webkitRequestFullscreen;
+    if (!fn) { S.fsPseudo = true; global.document.body.classList.add('fs-on'); return; }
+    var p = null;
+    try { p = fn.call(host); }
+    catch (e) { S.fsPseudo = true; global.document.body.classList.add('fs-on'); return; }
+    if (p && typeof p.then === 'function') {
+      p.then(function () { global.document.body.classList.add('fs-native'); })
+       .catch(function () { S.fsPseudo = true; global.document.body.classList.add('fs-on'); });   /* 기기가 거절하면 오버레이로 */
+    } else {
+      global.setTimeout(function () {
+        if (!global.document) return;
+        if (natFsEl()) global.document.body.classList.add('fs-native');
+        else { S.fsPseudo = true; global.document.body.classList.add('fs-on'); }
+      }, 160);
+    }
+  }
+  function toggleFs() {
+    if (S.fsPseudo || natFsEl()) exitFs();
+    else enterFs();
   }
 
   /* ───────────── 화면 꺼짐 방지 (Wake Lock) ───────────── */
@@ -740,6 +836,10 @@
     on('btnPrev', prev);
     on('btnCurtain', function () { setCurtain(true); });
     on('btnVideo', function () { setCurtain(false); });
+    on('ytFsLand', function () { enterFsLand(); });
+    on('ytFs', function () { toggleFs(); });
+    on('ytFsRot', function () { toggleFsRot(); });
+    on('ytFsClose', function () { exitFs(); });
     on('cPlay', togglePause);
     on('cNext', function () { next(false); });
     on('cPrev', prev);
@@ -776,6 +876,13 @@
         }
       });
       d.addEventListener('visibilitychange', onVisibility);
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+        d.addEventListener(ev, function () {
+          /* 들어가고 나가는 것만 반영합니다. 회전(fs-land)·오버레이(fs-on) 상태는 여기서 건드리지 않습니다. */
+          if (natFsEl()) { d.body.classList.add('fs-native'); return; }
+          d.body.classList.remove('fs-native');
+        });
+      });
     }
   }
 
@@ -787,6 +894,7 @@
     renderTabs();
     renderGrid();
     renderHome();
+    fsBtnLabel();
     setScreen('home');
     toggleCoursePreview(false);
     tickClock();
@@ -797,7 +905,7 @@
 
   /* 테스트/다른 화면에서 쓰는 공개 API */
   var App = {
-    version: '2.0.0',
+    version: '3.0.0',
     data: DATA,
     catalog: CATALOG,
     groups: GROUPS,
@@ -818,6 +926,13 @@
     setFilter: setFilter,
     goHome: goHome,
     setCurtain: setCurtain,
+    enterFsLand: enterFsLand,
+    enterFs: enterFs,
+    exitFs: exitFs,
+    toggleFs: toggleFs,
+    toggleFsRot: toggleFsRot,
+    isFsLand: function () { return !!S.fsLand; },
+    isPortraitView: isPortraitView,
     onEnded: onEnded,
     renderHome: renderHome,
     renderTabs: renderTabs,

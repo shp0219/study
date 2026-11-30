@@ -124,6 +124,34 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .playhint{position:absolute;inset:0;display:grid;place-items:center;width:100%;
   font-size:1rem;font-weight:900;color:#fff;background:rgba(11,15,30,.55)}
 
+/* ══════════ 가로로 크게 · 화면 꽉 채우기 (v4) ══════════ */
+/* ‘가로로 크게’는 requestFullscreen() 도 screen.orientation.lock() 도 쓰지 않습니다.
+   CSS position:fixed 90도 회전 오버레이 하나만 띄웁니다(100dvh × 100dvw, z-index 최상단). */
+.fsrow{display:flex;gap:8px;margin:10px 0 2px}
+.fsrow .fsbtn{flex:1 1 0;min-width:0;padding:13px 6px;border-radius:16px;
+  font-size:.88rem;font-weight:900;letter-spacing:-.4px;white-space:nowrap;
+  color:#1f6f43;background:#e9f9ee;box-shadow:inset 0 0 0 2px #b9e6c6,0 3px 10px rgba(120,110,160,.12)}
+.fsrow .fsbtn.land{color:#8a4a05;background:linear-gradient(135deg,#fff1d8,#ffdfae);
+  box-shadow:inset 0 0 0 2px #f3cd94,0 3px 10px rgba(200,160,90,.16)}
+.fsrow .fsbtn:active{transform:scale(.97)}
+.fsbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:6;display:none;gap:6px}
+.fsbtns .fsclose,.fsbtns .fsrot{display:flex;align-items:center;gap:5px;padding:9px 12px;border-radius:14px;
+  font-size:.85rem;font-weight:900;color:#fff;background:rgba(18,18,18,.74);
+  box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
+.fsbtns .fsclose:active,.fsbtns .fsrot:active{transform:scale(.95)}
+body.fs-on,body.fs-native,body.fs-land{overflow:hidden;overscroll-behavior:none}
+body.fs-on .fsbtns,body.fs-native .fsbtns,body.fs-land .fsbtns{display:flex}
+body.fs-on .player{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;
+  aspect-ratio:auto;border-radius:0;box-shadow:none;z-index:2147483002}
+.player:fullscreen,.player:-webkit-full-screen{width:100vw;height:100vh;height:100dvh;
+  max-width:none;aspect-ratio:auto;border-radius:0}
+body.fs-land .player{position:fixed;inset:auto;top:50%;left:50%;
+  width:100vh;width:100dvh;height:100vw;height:100dvw;
+  max-width:none;max-height:none;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#0b0f1e;
+  transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;
+  z-index:2147483647;overflow:hidden}
+body.fs-land .player #ytFrame,body.fs-on .player #ytFrame{position:absolute;inset:0;width:100%;height:100%}
+
 .ctrl{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
 .cbtn{flex:1;padding:15px 8px;border-radius:18px;font-size:1.03rem;font-weight:900;color:#4b4368;background:#fff;
   box-shadow:0 6px 14px rgba(120,110,160,.14)}
@@ -253,6 +281,15 @@ body.curtain-on{overflow:hidden}
     <div class="player">
       <div id="ytFrame"></div>
       <button id="playHint" class="playhint hidden">▶️ 눌러서 재생</button>
+      <div class="fsbtns">
+        <button class="fsrot" id="ytFsRot" type="button">🔄 가로 회전</button>
+        <button class="fsclose" id="ytFsClose" type="button" aria-label="작게 보기">✕ 작게 보기</button>
+      </div>
+    </div>
+
+    <div class="fsrow">
+      <button class="fsbtn land" id="ytFsLand" type="button">🔄 가로로 크게</button>
+      <button class="fsbtn" id="ytFs" type="button">⛶ 화면 꽉 채우기</button>
     </div>
 
     <div class="ctrl">
@@ -311,8 +348,8 @@ body.curtain-on{overflow:hidden}
   </div>
 </div>
 
-<script src="data.js"></script>
-<script src="app.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {
