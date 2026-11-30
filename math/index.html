@@ -57,9 +57,20 @@ body.in-stage .hd{display:none}
 .resume .rgo{flex:none;font-size:.8rem;font-weight:900;color:#b4630a;background:#fff;border-radius:999px;padding:7px 11px}
 
 .tipcard{display:flex;gap:9px;align-items:flex-start;background:#fffdf6;border-radius:18px;padding:11px 13px;
-  box-shadow:inset 0 0 0 1.5px #f6ecd4;margin:0 0 16px}
+  box-shadow:inset 0 0 0 1.5px #f6ecd4;margin:0 0 14px}
 .tipcard .ti{flex:none;font-size:1rem;line-height:1.3}
 .tipcard p{margin:0;font-size:.8rem;font-weight:700;color:#8a7554;line-height:1.5}
+
+/* ── 게임·영상 바로가기 ── */
+.funrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 18px}
+.funcard{display:block;width:100%;text-align:left;background:#fff;border-radius:20px;padding:12px 12px 13px;
+  box-shadow:0 10px 22px rgba(120,110,160,.13);min-height:104px}
+.funcard:active{transform:scale(.99)}
+.funcard .fi{display:block;font-size:1.5rem;line-height:1.1}
+.funcard b{display:block;margin-top:6px;font-size:.92rem;font-weight:900;color:#3f3859;line-height:1.25}
+.funcard .fs{display:block;margin-top:3px;font-size:.71rem;font-weight:700;color:#9a94ae;line-height:1.4}
+.funcard.game{background:linear-gradient(150deg,#fff2f7,#f2ecff)}
+.funcard.video{background:linear-gradient(150deg,#eef7ff,#eafaf3)}
 
 /* ── 단계 목록 ── */
 .mode-h{display:flex;align-items:baseline;gap:7px;margin:0 2px 9px}
@@ -72,14 +83,16 @@ body.in-stage .hd{display:none}
 .snum{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:1.02rem;font-weight:900;
   color:#4a2b00;background:linear-gradient(140deg,#ffe08a,#ffb04d)}
 .step.div .snum{background:linear-gradient(140deg,#b6ecff,#7fc2ff);color:#12405f}
+.step.deep .snum{background:linear-gradient(140deg,#d9c8ff,#a98cf5);color:#2e1a63}
 .step.is-done .snum{background:linear-gradient(140deg,#9be7c4,#4fc99b);color:#08402c}
 .sinfo{flex:1;min-width:0}
 .sinfo .st{display:block;font-size:.97rem;font-weight:900;color:#3f3859;line-height:1.3}
 .sinfo .ss{display:block;font-size:.75rem;font-weight:700;color:#9a94ae;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbadge{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:999px;background:#fff0d8;color:#c07a00;
   font-size:.62rem;font-weight:900;vertical-align:middle;white-space:nowrap}
+.step.deep .sbadge{background:#f0e8ff;color:#6b46c9}
 .sstar{flex:none;font-size:.9rem;color:#e3ddf0;letter-spacing:-1px}
-.sstar.on{color:#ffb02e}
+.star.on,.sstar.on{color:#ffb02e}
 .foot{margin:4px 2px 0;text-align:center;font-size:.72rem;font-weight:700;color:#a49db8;line-height:1.5}
 
 /* ── 단계 화면 ── */
@@ -95,7 +108,11 @@ body.in-stage .hd{display:none}
 
 /* ── 원리 체험 ── */
 .pcard{background:#fff;border-radius:24px;padding:14px;box-shadow:0 12px 26px rgba(110,100,150,.13)}
-.pintro{margin:0 0 12px;font-size:.85rem;font-weight:700;color:#6d668a;line-height:1.6}
+.pintro{margin:0 0 12px;font-size:.85rem;font-weight:700;color:#6d668a;line-height:1.65}
+.howto{margin:0 0 12px;padding:10px 12px;border-radius:16px;background:#f7f9ff;box-shadow:inset 0 0 0 1.5px #e4ebfb}
+.howto b{display:block;font-size:.76rem;font-weight:900;color:#5c6da8;margin-bottom:5px}
+.howto ol{margin:0;padding-left:18px}
+.howto li{font-size:.79rem;font-weight:700;color:#6d668a;line-height:1.6;margin:2px 0}
 .pvisual{background:linear-gradient(170deg,#fffaf0,#f1f7ff);border-radius:18px;padding:12px 10px;display:flex;
   flex-direction:column;gap:10px;align-items:center;overflow:hidden}
 .totalbox{align-self:stretch;text-align:center;background:#fff;border-radius:14px;padding:7px 10px;font-size:.9rem;
@@ -151,7 +168,7 @@ body.in-stage .hd{display:none}
 .tenrow{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;width:100%}
 .tens{display:grid;place-items:center;min-width:36px;min-height:36px;padding:0 6px;border-radius:11px;background:#eaf3ff;
   box-shadow:inset 0 0 0 1.5px #bcd9ff;font-size:.86rem;font-weight:900;color:#2f7bdd}
-.bignum{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.bignum{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;flex-wrap:wrap}
 .numcard{min-width:74px;padding:10px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #ffe0c2;
   text-align:center;font-size:1.5rem;font-weight:900;color:#5a3a00;font-variant-numeric:tabular-nums}
 .numcard .zero{color:#ff8f5a}
@@ -208,6 +225,15 @@ body.in-stage .hd{display:none}
 .msg{width:100%;text-align:center;font-size:.82rem;font-weight:900;color:#1f9d78;background:#eafaf3;border-radius:12px;padding:7px 10px}
 .msg.wait{color:#b06a00;background:#fff6e5}
 
+/* ── 힌트 그림(SVG) ── */
+.hintbox{margin-top:10px;background:#fffaf0;border-radius:16px;padding:11px 13px;font-size:.86rem;font-weight:700;
+  color:#7a5b1f;line-height:1.6;box-shadow:inset 0 0 0 1.5px #f6e8c9}
+.hintbox .htx{display:block}
+.hintbox .hvis{margin-top:9px;background:#fff;border-radius:13px;padding:6px 6px 4px;box-shadow:inset 0 0 0 1.5px #f2e6cc}
+.hintbox .hlab{margin-top:6px;font-size:.72rem;font-weight:900;color:#a4825c;text-align:center}
+.vsvg{display:block;width:100%;height:auto;max-width:100%}
+.vsvg text{font-family:inherit}
+
 /* ── 퀴즈 ── */
 .qtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
 .dots{display:flex;gap:5px;flex-wrap:wrap}
@@ -218,8 +244,6 @@ body.in-stage .hd{display:none}
 .qtext{margin:2px 0 12px;font-size:1.12rem;font-weight:900;color:#3b3355;line-height:1.45}
 .hintbtn{min-height:44px;padding:0 15px;border-radius:999px;background:#fff6e0;color:#b06a00;font-size:.88rem;font-weight:900;
   box-shadow:inset 0 0 0 1.6px #ffe0a8}
-.hintbox{margin-top:10px;background:#fffaf0;border-radius:16px;padding:11px 13px;font-size:.86rem;font-weight:700;
-  color:#7a5b1f;line-height:1.6;box-shadow:inset 0 0 0 1.5px #f6e8c9}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
 .choices.one{grid-template-columns:minmax(0,1fr)}
 .choice{min-height:62px;padding:8px 6px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px #ece6fb;
@@ -249,6 +273,79 @@ body.in-stage .hd{display:none}
 .done .go{color:#fff;background:linear-gradient(140deg,#ffd479,#ff9e6b);box-shadow:0 10px 20px rgba(255,150,90,.28)}
 .done .again{color:#5b4f86;background:#f4f0ff}
 .done .home{color:#6a5b9a;background:#fff;box-shadow:inset 0 0 0 2px #e9e2fa}
+
+/* ── 게임 놀이터 ── */
+.glist{display:grid;gap:10px}
+.gcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border-radius:22px;padding:13px;
+  box-shadow:0 12px 26px rgba(110,100,150,.13);min-height:84px}
+.gcard:active{transform:scale(.99)}
+.gcard .gi{flex:none;width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:1.5rem;
+  background:linear-gradient(140deg,#ffe3f0,#e5dbff)}
+.gcard .gt{flex:1;min-width:0}
+.gcard .gt b{display:block;font-size:.98rem;font-weight:900;color:#3f3859}
+.gcard .gt span{display:block;margin-top:2px;font-size:.74rem;font-weight:700;color:#9a94ae;line-height:1.4}
+.gcard .gbest{flex:none;font-size:.7rem;font-weight:900;color:#b4630a;background:#fff4e2;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.gtop{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gstat{display:flex;gap:6px;flex:1;min-width:0}
+.gstat span{flex:1;text-align:center;background:#fff;border-radius:14px;padding:7px 4px;font-size:.68rem;font-weight:900;
+  color:#8f8aa5;box-shadow:0 6px 14px rgba(120,110,160,.10);white-space:nowrap;overflow:hidden}
+.gstat span b{display:block;font-size:1rem;color:#3f3859;margin-top:1px;font-variant-numeric:tabular-nums}
+.gstat span.combo b{color:#e0620f}
+.gtimer{height:10px;border-radius:999px;background:#eee7f9;overflow:hidden;margin:0 2px 12px}
+.gtimer i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#7fc4ff,#6f8cff);transition:width .2s linear}
+.gtimer.low i{background:linear-gradient(90deg,#ffb04d,#ff6b6b)}
+.gq{background:#fff;border-radius:22px;padding:16px 12px;text-align:center;box-shadow:0 12px 26px rgba(110,100,150,.13)}
+.gq .gqq{font-size:.78rem;font-weight:900;color:#a29bb8}
+.gq .gqe{margin-top:8px;font-size:1.9rem;font-weight:900;color:#3b3355;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.balloons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.balloon{position:relative;min-height:78px;border-radius:24px;font-size:1.7rem;font-weight:900;color:#fff;
+  font-variant-numeric:tabular-nums;box-shadow:0 8px 18px rgba(120,110,160,.18);transition:transform .12s}
+.balloon:active{transform:scale(.96)}
+.balloon::before{content:'';position:absolute;left:14%;top:12%;width:26%;height:20%;border-radius:50%;background:rgba(255,255,255,.38);pointer-events:none}
+.balloon.b1{background:linear-gradient(150deg,#ff9fb2,#ff6f8e)}
+.balloon.b2{background:linear-gradient(150deg,#9fd2ff,#5f9df5)}
+.balloon.b3{background:linear-gradient(150deg,#ffd479,#ffa94d)}
+.balloon.b4{background:linear-gradient(150deg,#a8e6c4,#4fc99b)}
+.balloon:disabled{opacity:.45}
+.gfb{margin-top:12px;border-radius:16px;padding:9px 12px;font-size:.86rem;font-weight:900;text-align:center}
+.gfb.good{background:#e9fbf3;color:#12795a}
+.gfb.bad{background:#fff1f4;color:#a63a55}
+.cardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
+.mcard{position:relative;min-height:74px;border-radius:16px;background:#fff;font-size:1rem;font-weight:900;
+  color:#4a3f6b;box-shadow:inset 0 0 0 2px #ece6fb;display:grid;place-items:center;padding:4px;line-height:1.2;
+  font-variant-numeric:tabular-nums;word-break:break-all}
+.cardgrid.exp .mcard{font-size:.86rem}
+.mcard.back{background:linear-gradient(150deg,#ded0ff,#b8a0ff);color:#fff;box-shadow:0 6px 14px rgba(140,110,220,.22);font-size:1.3rem}
+.mcard.up{background:#fff7e6;box-shadow:inset 0 0 0 2.5px #ffb04d;color:#b4630a}
+.mcard.done{background:#e9fbf3;box-shadow:inset 0 0 0 2.5px #4fc99b;color:#12795a;opacity:.85}
+.gtip{margin:10px 2px 0;font-size:.74rem;font-weight:700;color:#a49db8;text-align:center;line-height:1.5}
+
+/* ── 원리 영상 ── */
+.vlist{display:grid;gap:10px}
+.vcard{display:flex;gap:10px;width:100%;text-align:left;background:#fff;border-radius:18px;padding:9px;
+  box-shadow:0 10px 22px rgba(120,110,160,.12);min-height:78px;align-items:center}
+.vcard:active{transform:scale(.99)}
+.vthumbwrap{position:relative;flex:none;width:98px;height:58px;border-radius:12px;overflow:hidden;background:linear-gradient(140deg,#e3d9ff,#c2aaff);display:block}
+.vthumb{width:100%;height:100%;object-fit:cover;display:block}
+.vthumbwrap .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.95rem;text-shadow:0 1px 5px rgba(40,20,80,.45);pointer-events:none}
+.vinfo{flex:1;min-width:0}
+.vinfo b{display:block;font-size:.84rem;font-weight:900;color:#3f3859;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vinfo .vsub{display:block;margin-top:3px;font-size:.7rem;font-weight:700;color:#9a94ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtag{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;background:#eef4ff;color:#4a72c0;
+  font-size:.62rem;font-weight:900}
+.vtag.easy{background:#eafaf3;color:#1f9d78}
+.vtag.hard{background:#f4ecff;color:#6b46c9}
+.vmodal{position:fixed;inset:0;background:rgba(30,25,50,.62);display:flex;align-items:center;justify-content:center;
+  padding:16px;z-index:60}
+.vbox{width:100%;max-width:560px;background:#fff;border-radius:22px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.vbox .vhead{display:flex;align-items:flex-start;gap:8px;margin-bottom:9px}
+.vbox .vhead b{flex:1;min-width:0;font-size:.9rem;font-weight:900;color:#3f3859;line-height:1.35}
+.vbox .vclose{flex:none;width:44px;height:44px;border-radius:14px;background:#f4f0ff;color:#6a5b9a;font-size:1rem;font-weight:900}
+.vframe{position:relative;width:100%;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vopen{display:block;margin-top:10px;text-align:center;min-height:48px;line-height:48px;border-radius:16px;
+  background:linear-gradient(140deg,#ffd479,#ff9e6b);color:#4a2b00;font-size:.9rem;font-weight:900;text-decoration:none}
 </style>
 </head>
 <body>
@@ -275,13 +372,26 @@ body.in-stage .hd{display:none}
       <p>답을 외우기 전에 <b>원리 체험</b>을 먼저 눌러 보세요. 눈으로 보면 곱하기와 나누기가 훨씬 쉬워져요.</p>
     </div>
 
-    <div class="mode-h"><b>🍎 곱하기 놀이터</b><span>6단계 · 원리 + 퀴즈</span></div>
+    <div class="funrow">
+      <button id="funGame" class="funcard game" type="button">
+        <span class="fi">🎮</span>
+        <b>게임 놀이터</b>
+        <span class="fs" id="funGameSub">풍선 팡팡 · 짝꿍 카드</span>
+      </button>
+      <button id="funVideo" class="funcard video" type="button">
+        <span class="fi">📺</span>
+        <b>원리 영상</b>
+        <span class="fs">쉬운 설명 영상 모음</span>
+      </button>
+    </div>
+
+    <div class="mode-h"><b>🍎 곱하기 놀이터</b><span>7단계 · 원리 + 퀴즈</span></div>
     <div class="steps" id="mulSteps"></div>
 
     <div class="mode-h"><b>🍪 나누기 놀이터</b><span>4단계 · 원리 + 퀴즈</span></div>
     <div class="steps" id="divSteps"></div>
 
-    <p class="foot">단계를 끝내면 별 ★을 하나씩 받아요 · 모두 10개</p>
+    <p class="foot">단계를 끝내면 별 ★을 하나씩 받아요 · 모두 11개</p>
   </section>
 
   <!-- ══════════ 단계 화면 ══════════ -->
@@ -301,10 +411,44 @@ body.in-stage .hd{display:none}
     <div id="panelQuiz" class="hidden"></div>
     <div id="panelDone" class="hidden"></div>
   </section>
+
+  <!-- ══════════ 게임 놀이터 ══════════ -->
+  <section id="screenGame" class="hidden">
+    <div class="sbar">
+      <button id="btnGameBack" class="iconbtn" type="button" aria-label="놀이터로 돌아가기">🏠</button>
+      <div class="stitle"><b id="gameTitle">🎮 게임 놀이터</b><span id="gameSub">곱하기·나누기를 게임으로 익혀요</span></div>
+      <div class="starpill" style="padding:7px 10px">★ <span id="gameStar">0</span></div>
+    </div>
+    <div id="gameList" class="glist"></div>
+    <div id="gamePlay" class="hidden"></div>
+  </section>
+
+  <!-- ══════════ 원리 영상 ══════════ -->
+  <section id="screenVideo" class="hidden">
+    <div class="sbar">
+      <button id="btnVideoBack" class="iconbtn" type="button" aria-label="놀이터로 돌아가기">🏠</button>
+      <div class="stitle"><b id="videoTitle">📺 원리 영상</b><span id="videoSub">짧고 쉬운 한국어 설명 영상</span></div>
+    </div>
+    <p class="pintro">영상을 먼저 보고 놀이터에서 직접 눌러 보면 훨씬 잘 기억돼요. 카드를 누르면 여기서 바로 재생돼요.</p>
+    <div id="videoList" class="vlist"></div>
+    <p class="gtip">영상은 유튜브에 있어요. 인터넷이 필요해요.</p>
+  </section>
 </div>
 
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<!-- 영상 재생 창 -->
+<div id="videoModal" class="vmodal hidden" role="dialog" aria-modal="true" aria-label="원리 영상 재생">
+  <div class="vbox">
+    <div class="vhead">
+      <b id="videoModalTitle"></b>
+      <button id="videoClose" class="vclose" type="button" aria-label="영상 닫기">✕</button>
+    </div>
+    <div class="vframe"><iframe id="videoFrame" title="원리 영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    <a id="videoOpen" class="vopen" href="https://www.youtube.com/" target="_blank" rel="noopener">유튜브 앱에서 보기</a>
+  </div>
+</div>
+
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {
