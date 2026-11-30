@@ -1,8 +1,8 @@
-/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v5)
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v6)
    · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17단계 · 177문항
    · 원리 체험 17종 + 퀴즈 3형식(객관식 · 중간 식 빈칸 · ⚡ 암산 도전) + 내장 숫자 키패드
-   · v5 추가 : 6·7·8·9단 손가락 구구단(양손 SVG) 체험 · 퀴즈 힌트 그림,
-              구구단 표(2~9단) & 단별 집중 연습(9문제 · 내장 키패드 · 기록 저장)
+   · v5 추가 : 구구단 표(2~9단) & 단별 집중 연습(9문제 · 내장 키패드 · 기록 저장)
+   · v6 : 6·7·8·9단 손가락 구구단(양손 SVG) 제거 — 거꾸로 짝꿍 격자와 도트 힌트로만 설명
    · 빈칸 채점은 고정 배열 비교가 아니라 '수학적 동치' 검사(validateBlanks)입니다.
      아이가 다른 순서로 갈라도 식이 참이면 정답으로 인정합니다.
    · 오답이면 풀이(explain)를 보여주지 않고 힌트(그림)만 노출합니다.
@@ -583,72 +583,9 @@
     });
   }
 
-  /* ───────────── 4. 6·7·8·9단 거꾸로 짝꿍 + 손가락 구구단 ───────────── */
+  /* ───────────── 4. 6·7·8·9단 거꾸로 짝꿍 ───────────── */
   function renderFlip(step, box) {
-    widget(step, box, { a: 7, b: 5, flip: false, mode: 'grid', fa: 7, fb: 8, open: false }, function (card, s, draw) {
-      var modeRow = h('div', 'pctrl');
-      modeRow.appendChild(chip('🔄 격자 뒤집기', s.mode !== 'fingers', function () { s.mode = 'grid'; draw(); }));
-      modeRow.appendChild(chip('🖐️ 손가락 구구단', s.mode === 'fingers', function () { s.mode = 'fingers'; draw(); }));
-      card.appendChild(modeRow);
-
-      if (s.mode === 'fingers') {
-        var fa = Math.max(6, Math.min(9, Number(s.fa) || 7));
-        var fb = Math.max(6, Math.min(9, Number(s.fb) || 8));
-        var fp = fingerParts(fa, fb);
-
-        var fvis = h('div', 'pvisual');
-        var fwrap = h('div', 'hvis');
-        fwrap.appendChild(fingerSvg(fa, fb, s.open));
-        fvis.appendChild(fwrap);
-        fvis.appendChild(h('div', 'totalbox', fa + ' × ' + fb + ' = ' + (s.open ? String(fa * fb) : '?')));
-        fvis.appendChild(h('div', 'msg' + (s.open ? '' : ' wait'), s.open
-          ? fvpraise(fp, fa, fb)
-          : '두 손을 맞대고 접은 손가락과 펴진 손가락을 세어 보세요'));
-        card.appendChild(fvis);
-
-        var fctrl = h('div', 'pctrl');
-        fctrl.appendChild(mkBtn(s.open ? '🔄 다시 가리기' : '➕ 답 확인하기', 'mini primary', function () {
-          s.open = !s.open; draw();
-        }));
-        card.appendChild(fctrl);
-
-        var rowL = h('div', 'pctrl');
-        rowL.appendChild(h('span', 'rowlab', '왼손'));
-        for (var q1 = 6; q1 <= 9; q1++) {
-          (function (v) {
-            var b1 = chip(String(v), fa === v, function () { s.fa = v; s.open = false; draw(); });
-            b1.setAttribute('data-hand', 'L');
-            b1.setAttribute('data-v', String(v));
-            rowL.appendChild(b1);
-          })(q1);
-        }
-        card.appendChild(rowL);
-
-        var rowR = h('div', 'pctrl');
-        rowR.appendChild(h('span', 'rowlab', '오른손'));
-        for (var q2 = 6; q2 <= 9; q2++) {
-          (function (v) {
-            var b2 = chip(String(v), fb === v, function () { s.fb = v; s.open = false; draw(); });
-            b2.setAttribute('data-hand', 'R');
-            b2.setAttribute('data-v', String(v));
-            rowR.appendChild(b2);
-          })(q2);
-        }
-        card.appendChild(rowR);
-
-        var presetsF = [[7, 8], [6, 6], [8, 9], [7, 7], [9, 6]];
-        var fpre = h('div', 'pctrl');
-        for (var pf = 0; pf < presetsF.length; pf++) {
-          (function (pair) {
-            fpre.appendChild(chip(pair[0] + ' × ' + pair[1], fa === pair[0] && fb === pair[1], function () {
-              s.fa = pair[0]; s.fb = pair[1]; s.open = false; draw();
-            }));
-          })(presetsF[pf]);
-        }
-        card.appendChild(fpre);
-        return;
-      }
-
+    widget(step, box, { a: 7, b: 5, flip: false }, function (card, s, draw) {
       var rows = s.flip ? s.b : s.a;
       var cols = s.flip ? s.a : s.b;
 
@@ -1572,74 +1509,6 @@
     sTxt(s, 160, y + 20, text, fs, color || COL.orange, 'middle', '900');
   }
 
-  /* 손가락 구구단(6·7·8·9단) — 양손 그림
-     · 왼손은 (왼손 수 − 5)개, 오른손은 (오른손 수 − 5)개 손가락을 접는다.
-     · 접은 손가락 수의 합 × 10 = 십의 자리, 펴진 손가락끼리의 곱 = 일의 자리.
-     · 접힌 손가락은 주황, 펴진 손가락은 파랑으로 구분하고 마지막 답은 ? 로 가린다. */
-  function fingerParts(a, b) {
-    var fa = a - 5, fb = b - 5, oa = 10 - a, ob = 10 - b;
-    return { fa: fa, fb: fb, oa: oa, ob: ob, folded: fa + fb, tens: (fa + fb) * 10, small: oa * ob, sum: a * b };
-  }
-  function fvpraise(p, a, b) {
-    return '접은 손가락 ' + p.folded + '개로 ' + p.tens + ', 펴진 손가락 ' + p.oa + ' × ' + p.ob + ' = ' + p.small
-      + ' → ' + a + ' × ' + b + ' = ' + p.sum + (p.small >= 10 ? ' (받아올림!)' : '');
-  }
-  function fingerHand(s, x, folded, foldInner) {
-    var W = 120, py = 64, ph = 56;
-    sBox(s, x, py, W, ph, 20, '#fffaf2', '#f0dcc2', 2);
-    var fw = 16, gap = 4, startX = x + (W - (5 * fw + 4 * gap)) / 2;
-    for (var i = 0; i < 5; i++) {
-      var cx = startX + i * (fw + gap) + fw / 2;
-      var isFolded = foldInner ? (i >= 5 - folded) : (i < folded);
-      if (isFolded) sBox(s, cx - fw / 2, py + 3, fw, 26, 12, '#ffc46b', '#e07a1f', 2);
-      else sBox(s, cx - fw / 2, 22, fw, 48, 8, '#d8e8ff', '#7fb0ff', 2);
-    }
-  }
-  function vhFingers(s, v) {
-    var a = Math.max(6, Math.min(9, Number(v.a) || 7));
-    var b = Math.max(6, Math.min(9, Number(v.b) || 8));
-    var p = fingerParts(a, b);
-    var shown = v.open === true;
-    var H = 294;
-
-    sTxt(s, 66, 14, '왼손 · ' + a, 12, COL.ink, 'middle', '900');
-    sTxt(s, 254, 14, '오른손 · ' + b, 12, COL.ink, 'middle', '900');
-    fingerHand(s, 6, p.fa, true);      /* 왼손은 손바닥 안쪽(오른쪽)부터 접음 */
-    fingerHand(s, 194, p.fb, false);   /* 오른손은 손바닥 안쪽(왼쪽)부터 접음 */
-
-    sTxt(s, 160, 56, '손가락을', 9.5, COL.soft, 'middle', '900');
-    sTxt(s, 160, 70, '맞대면', 9.5, COL.soft, 'middle', '900');
-    sTxt(s, 160, 92, '십의 자리!', 9.5, COL.orange, 'middle', '900');
-
-    sTxt(s, 66, 136, '접은 ' + p.fa + '개 · 펴진 ' + p.oa + '개', 10, COL.blue, 'middle', '900');
-    sTxt(s, 254, 136, '접은 ' + p.fb + '개 · 펴진 ' + p.ob + '개', 10, COL.blue, 'middle', '900');
-
-    sBox(s, 8, 148, 148, 64, 12, COL.orangeBg, COL.orangeLine, 1.8);
-    sTxt(s, 82, 164, '접은 손가락', 10, COL.orange, 'middle', '900');
-    sTxt(s, 82, 184, p.fa + ' + ' + p.fb + ' = ' + p.folded + '개', 13, COL.ink, 'middle', '900');
-    sTxt(s, 82, 204, p.folded + ' × 10 = ' + p.tens, 13, COL.orange, 'middle', '900');
-
-    sBox(s, 164, 148, 148, 64, 12, COL.blueBg, COL.blueLine, 1.8);
-    sTxt(s, 238, 164, '펴진 손가락', 10, COL.blue, 'middle', '900');
-    sTxt(s, 238, 184, p.oa + ' × ' + p.ob + ' = ' + p.small, 13, COL.ink, 'middle', '900');
-    sTxt(s, 238, 204, '일의 자리 ' + (shown ? String(p.small) : '?'), 12, COL.blue, 'middle', '900');
-
-    sBox(s, 44, 220, 232, 44, 14, COL.white, COL.purpleLine, 2);
-    sTxt(s, 160, 248, p.tens + ' + ' + p.small + ' = ' + (shown ? String(p.sum) : '?'), 19, shown ? COL.mint : COL.purple, 'middle', '900');
-
-    sTxt(s, 160, 282, p.small >= 10
-      ? '펴진 손가락 곱이 10을 넘으면 십의 자리로 받아올림해요'
-      : '접은 손가락은 십의 자리, 펴진 손가락은 일의 자리', 10, COL.soft, 'middle', '700');
-    return H;
-  }
-  function fingerSvg(a, b, shown) {
-    var s = makeSvg();
-    var H = vhFingers(s, { a: a, b: b, open: !!shown });
-    finish(s, H);
-    s.setAttribute('aria-label', a + ' 곱하기 ' + b + ' 손가락 구구단 그림');
-    return s;
-  }
-
   /* 묶음 그림 (과일/도트) */
   function vhBundles(s, v) {
     var per = v.per || 3, groups = v.groups || 2;
@@ -2046,7 +1915,6 @@
       case 'tensub': H = vhTensub(s, v); break;
       case 'endmatch': H = vhEndMatch(s, v); break;
       case 'bigsub': H = vhBigSub(s, v); break;
-      case 'fingers': H = vhFingers(s, v); break;
       case 'bundles': H = vhBundles(s, v); break;
       case 'hands': H = vhHands(s, v); break;
       case 'dots': H = vhDots(s, v); break;
@@ -3513,7 +3381,7 @@
       if (GAME.kind === 'match' && GAME.up.length === 2) { GAME.up = []; renderMatch(); }
     },
     stopGame: function () { stopGameTimers(); GAME = null; },
-    /* v5 : 손가락 구구단 & 구구단 표/단별 연습 */
+    /* v5~v6 : 구구단 표 & 단별 연습 */
     showGugu: function (tab) {
       if (tab === 'table' || tab === 'drill') view.gtab = tab;
       setScreen('gugu');
@@ -3547,8 +3415,6 @@
         a: q ? q.a : null, b: q ? q.b : null, answer: q ? q.a * q.b : null
       };
     },
-    guguState: function () { return JSON.parse(JSON.stringify(state.gugudan)); },
-    fingerSvg: function (a, b, shown) { return fingerSvg(a, b, !!shown); },
-    fingerParts: fingerParts
+    guguState: function () { return JSON.parse(JSON.stringify(state.gugudan)); }
   };
 })();
