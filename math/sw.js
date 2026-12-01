@@ -1,13 +1,13 @@
-/* 유니혀니의 수학 놀이터 — /math/ 폴더 전용 서비스 워커 (v9)
+/* 유니혀니의 수학 놀이터 — /math/ 폴더 전용 서비스 워커 (v10)
    · 범위는 /math/ 안으로만 한정합니다(다른 놀이터 폴더의 캐시와 섞지 않음).
    · 화면과 앱 코드는 항상 네트워크 우선(network-first) → 새로 배포한 내용이 바로 반영됩니다.
    · 네트워크가 없을 때만 캐시로 대신 열어 줍니다.
-   · v9 : 포도 스토리·모험판(유니/혀니 프로필 분리) — 캐시 이름 uni-math-v9 */
-const CACHE = 'uni-math-v9';
+   · v10 : 홈 단순화·보물지도·바텀시트(UI/UX 개편) — 캐시 이름 uni-math-v10 */
+const CACHE = 'uni-math-v10';
 const CORE = [
   './index.html',
-  './app.js?v=9',
-  './data.js?v=9',
+  './app.js?v=10',
+  './data.js?v=10',
   './manifest.json',
   './icon.svg'
 ];

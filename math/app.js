@@ -16,6 +16,26 @@
    · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v2, v8 이하 v1 저장값은 유니 프로필로 이어 받음)
    · 구구단 연습 기록은 같은 키의 gugudan 필드에 따로 저장한다(별 17개 계산과 섞이지 않음).
    · ../gate.js(기기 승인) · ../pwa-install.js(설치 배너)가 없어도 그대로 동작합니다. */
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v10)
+   · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17유닛 · 177문항
+   · v10 (UI/UX 개편) : 화면 계층을 4단계로 재편했습니다.
+       1) 홈 — 캐릭터 알약(👧 유니 / 👦 혀니) + 총 별 · 초대형 CTA '🚀 오늘의 모험 이어하기!'
+               · 4대 연산 타일 2×2 (큰 이모지 + 짧은 이름 + 굵은 진행률 바 1/3)
+       2) 보물지도 — 굽이치는 점선 길 위에 둥근 스테이지 노드(큰 번호 · 별 3칸 · 2~4단어 제목)를 지그재그 배치.
+               잠금(Lock) 없이 모든 노드를 자유롭게 탭할 수 있고, 완료 노드는 별이 채워지며
+               지금 할 차례인 노드만 펄스로 강조합니다. 노드 탭 → 바텀시트 [📖 원리 보기] [✏️ 문제 풀기] [🎬 영상 보기].
+       3) 학습·퀴즈 — 상단 진행률 바 + 연속 콤보(3·5·10 보너스, 끊기면 부드럽게 리셋) · 40px+ 숫자 블록
+               정답: 짧은 콘페티 + 별 획득 애니메이션 + 경쾌한 효과음 / 오답: 벌점 없이 캐릭터 말풍선 힌트 + SVG 그림 힌트
+               세션 종료: 별(1~3)·콤보 요약 → [다시 하기] / [다음 유닛]
+       4) 하단 고정 네비게이션 4탭 (64px) — 🏠 홈 / ✖️ 구구단 / 🎮 게임 / 🎬 영상(28편 썸네일 그리드)
+   · v9까지 그대로 지킨 것
+       · data.js 17유닛 177문항 · 원리 체험 17종 · 원리 영상 28편(youtube-nocookie embed)
+       · 구구단 표(2~9단) & 단별 연습 — 정답이면 확인 없이 자동 다음 문제(guguArmAdvance)
+       · 손가락 구구단은 계속 없음(6·7·8·9단은 거꾸로 짝꿍 격자·도트 힌트로만)
+       · 빈칸 식 채우기 + 수학적 동치 검사(validateBlanks) + 내장 숫자 키패드(maxLenFor 완화)
+       · 유니/혀니 분리 저장(uni_math_state_v2) · 매 터치 이어하기(adventure)
+   · ../gate.js(기기 승인) · ../pwa-install.js(설치 배너)가 없어도 그대로 동작합니다. */
+
 (function () {
   'use strict';
 
@@ -304,6 +324,7 @@
     ROOT.active = id;
     view.stepId = null;
     view.tab = 'principle';
+    closeSheet();
     if (D.worldsById && D.worldsById[state.world]) view.filter = state.world;
     quiz = null;
     saveState();
@@ -314,27 +335,49 @@
   if (migratedFrom) saveState();
 
   /* ───────────── 화면 상태 ───────────── */
-  var view = { screen: 'home', stepId: null, tab: 'principle', filter: (D.worldsById && D.worldsById[state.world]) ? state.world : 'add', gtab: 'table' };
-  var quiz = null;                 /* { qi, score, tries, records, locked } */
+  /* ───────────── 화면 상태 (v10 : 홈 · 보물지도 · 학습 · 게임 · 영상 · 구구단) ───────────── */
+  var view = {
+    screen: 'home', stepId: null, tab: 'principle',
+    filter: (D.worldsById && D.worldsById[state.world]) ? state.world : 'add',
+    gtab: 'table', videoStep: null, sheetStep: null
+  };
+  var quiz = null;                 /* { qi, score, tries, records, locked, combo, bestCombo, bonus } */
   var principleState = {};         /* 단계별 체험기 조절값 기억 */
   var GAME = null;
   var GUGU = { dan: 2, cell: 0, mode: '2', drill: null, advance: null };
   var GUGU_ADVANCE_MS = 520;   /* 정답을 맞힌 뒤 자동으로 다음 문제로 넘어가기까지 */
-  var SCREENS = ['home', 'stage', 'game', 'video', 'gugu'];
+  var SCREENS = ['home', 'map', 'stage', 'game', 'video', 'gugu'];
+  var COMBO_BONUS_AT = [3, 5, 10];   /* 별 보너스를 주는 콤보 수 */
 
   function setScreen(name) {
     view.screen = name;
-    document.body.classList.toggle('in-stage', name === 'stage' || name === 'game' || name === 'video' || name === 'gugu');
+    document.body.classList.toggle('in-stage', name === 'map' || name === 'stage');
+    document.body.classList.toggle('no-nav', name === 'stage');   /* 학습·퀴즈에서는 네비바를 접어 오답 방지 */
     for (var i = 0; i < SCREENS.length; i++) {
       var key = SCREENS[i];
       var el = $('screen' + key.charAt(0).toUpperCase() + key.slice(1));
       if (el) el.classList.toggle('hidden', key !== name);
     }
+    renderNav(name);
     if (name === 'home') renderHome();
+    if (name === 'map') renderMap();
     if (name === 'game') renderGameList();
     if (name === 'video') renderVideoList();
     if (name === 'gugu') renderGugu();
     try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+  }
+
+  /* 하단 4탭 : 지금 화면만 켜고 나머지는 접는다 */
+  function renderNav(name) {
+    var nav = $('bottomNav');
+    if (!nav) return;
+    var btns = nav.querySelectorAll('.nav-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-nav');
+      var on = (k === name);
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-current', on ? 'page' : 'false');
+    }
   }
 
   function stepStar(id) { return state.starsByStep[id] ? 1 : 0; }
@@ -390,17 +433,57 @@
     el.appendChild(bub);
   }
 
-  /* ───────────── 첫 화면 ───────────── */
-  function renderHome() {
-    $('starCount').textContent = String(state.stars);
-    renderWho();
-    renderResume();
-    renderFilters();
-    renderSections();
-    renderWorldBanner();
+  /* ───────────── 첫 화면 (v10) ───────────── */
+  var OP_EMOJI = { add: '🌈', sub: '🏝️', mul: '⛰️', div: '🌊' };
+  var OP_NAME = { add: '더하기', sub: '빼기', mul: '곱하기', div: '나누기' };
+  /* 보물지도 노드에 쓰는 2~4단어 짧은 제목 (긴 유닛 제목은 노드에 넘침) */
+  var STEP_SHORT = {
+    add1: '10 가르기', add2: '10 만들기', add3: '큰 수 더하기',
+    sub1: '10에서 빼기', sub2: '빼기 비법', sub3: '큰 수 암산',
+    mul1: '묶음 원리', mul2: '5단 마스터', mul3: '2·10단', mul4: '6~9단',
+    mul5: '두 자리×한', mul6: '두 자리×두', mul7: '큰 수 곱하기',
+    div1: '똑같이 나누기', div2: '곱셈 짝꿍', div3: '나머지', div4: '두 자리÷한'
+  };
+  function stepShort(st) {
+    if (!st) return '';
+    return STEP_SHORT[st.id] || String(st.title || '').replace(' 놀이터', '');
+  }
+  function modeName(mode) { var w = worldById(mode); return w ? w.name : (OP_NAME[mode] || String(mode)); }
+  function modeEmoji(mode) { var w = worldById(mode); return w ? w.emoji : (OP_EMOJI[mode] || '🧮'); }
+  function modeUnits(mode) { return worldUnits(mode); }
+  function modeDone(mode) {
+    var list = modeUnits(mode), n = 0;
+    for (var i = 0; i < list.length; i++) { if (state.done[list[i].id]) n++; }
+    return n;
   }
 
-  /* 누구의 모험인가요 — 유니 / 혀니 (진행은 각자 따로 저장) */
+  /* 지금 추천하는 유닛 — 멈춘 모험이 있으면 그 자리에서, 없으면 아직 안 한 첫 유닛 */
+  function recommend() {
+    var ad = state.adventure;
+    if (ad && ad.stepId && D.stepsById[ad.stepId] && !state.done[ad.stepId]) {
+      return { step: D.stepsById[ad.stepId], qi: ad.qi, tab: ad.tab === 'quiz' ? 'quiz' : 'principle', resume: true };
+    }
+    var r = state.resume;
+    if (r && r.stepId && D.stepsById[r.stepId] && !state.done[r.stepId]) {
+      return { step: D.stepsById[r.stepId], qi: r.qi, tab: r.tab === 'quiz' ? 'quiz' : 'principle', resume: true };
+    }
+    for (var i = 0; i < D.steps.length; i++) {
+      if (!state.done[D.steps[i].id]) return { step: D.steps[i], qi: 0, tab: 'principle', resume: false };
+    }
+    return { step: D.steps[0], qi: 0, tab: 'principle', resume: false, allDone: true };
+  }
+
+  function renderHome() {
+    if ($('starCount')) $('starCount').textContent = String(state.stars);
+    if ($('footStars')) $('footStars').textContent = String(state.stars);
+    renderWho();
+    renderHello();
+    renderCta();
+    renderTiles();
+    renderNav('home');
+  }
+
+  /* 누구의 모험인가요 — 👧 유니 / 👦 혀니 (진행은 각자 따로 저장) */
   function renderWho() {
     var box = $('whoRow');
     if (!box) return;
@@ -409,137 +492,212 @@
       (function (id) {
         var info = PROFILE_INFO[id] || { name: id, emoji: '🙂' };
         var on = id === activeProfile;
-        var b = mkBtn('', 'who-btn' + (on ? ' on' : ''), function () { switchProfile(id); });
+        var b = mkBtn('', 'who-btn' + (on ? ' on' : ''), function () {
+          if (id === activeProfile) return;
+          sfx('tap');
+          switchProfile(id);
+        });
         b.setAttribute('data-profile', id);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.setAttribute('aria-label', info.name + ' 모험 (' + profileStars(id) + '별)');
-        b.appendChild(h('span', 'who-ico', info.emoji));
-        var tx = h('span', 'who-tx');
-        tx.appendChild(h('b', '', info.name));
-        tx.appendChild(h('span', '', '★ ' + profileStars(id)));
-        b.appendChild(tx);
+        b.appendChild(h('span', 'wi', id === 'hyeoni' ? '👦' : '👧'));
+        b.appendChild(h('span', 'wn', info.name));
         box.appendChild(b);
       })(PROFILE_IDS[i]);
     }
   }
 
-  /* ▶ 이어서 모험하기 — 멈춘 월드·유닛·문제 번호 그대로 */
-  function renderResume() {
-    var rc = $('resumeCard');
-    if (!rc) return;
-    var st = null, qi = 0, tab = 'principle', score = 0, w = null;
-    var ad = state.adventure;
-    if (ad && ad.stepId && D.stepsById[ad.stepId] && !state.done[ad.stepId]) {
-      st = D.stepsById[ad.stepId]; qi = ad.qi; tab = ad.tab; score = ad.score; w = worldById(ad.world) || worldOfStep(st);
-    } else if (state.resume && D.stepsById[state.resume.stepId] && !state.done[state.resume.stepId]) {
-      st = D.stepsById[state.resume.stepId]; qi = state.resume.qi; tab = state.resume.tab; score = state.resume.score; w = worldOfStep(st);
+  /* 인사·상태 한 줄 */
+  function renderHello() {
+    var el = $('helloLine');
+    if (!el) return;
+    var left = D.steps.length - state.stars;
+    el.textContent = left > 0
+      ? '안녕, ' + me().name + '! 별 ' + state.stars + '개 모았어요 · ' + left + '개 남았어요'
+      : '안녕, ' + me().name + '! 별 17개를 모두 모았어요 🎉';
+  }
+
+  /* 초대형 CTA : 지금 추천 유닛을 그대로 알려 주고 바로 시작 */
+  function renderCta() {
+    var btn = $('ctaAdventure');
+    if (!btn) return;
+    var r = recommend();
+    var st = r.step;
+    if (!st) return;
+    var w = worldOfStep(st);
+    btn.setAttribute('data-step', st.id);
+    btn.setAttribute('data-qi', String(r.qi || 0));
+    btn.setAttribute('data-tab', r.tab || 'principle');
+    btn.setAttribute('data-resume', r.resume ? '1' : '0');
+    btn.setAttribute('aria-label', '오늘의 모험 이어하기 · ' + st.no + '유닛 ' + st.title);
+    var sub = $('ctaSub');
+    if (!sub) return;
+    var where = (w ? w.emoji + ' ' + w.name + ' · ' : '') + st.no + '유닛 ' + stepShort(st);
+    if (r.resume) {
+      var len = st.questions.length;
+      sub.textContent = where + ' · ' + (r.tab === 'quiz'
+        ? '문제 ' + Math.min((r.qi || 0) + 1, len) + '/' + len + '부터'
+        : '원리부터 이어서');
+    } else {
+      sub.textContent = where + (r.allDone ? ' · 복습으로 다시!' : '부터 시작!');
     }
-    if (!st) { rc.classList.add('hidden'); return; }
-    var len = st.questions.length;
-    $('resumeIcon').textContent = '▶️';
-    $('resumeTitle').textContent = '▶ 이어서 모험하기 · ' + st.no + '유닛 ' + st.title;
-    $('resumeSub').textContent = (w ? w.emoji + ' ' + w.name + ' · ' : '') +
-      (tab === 'quiz' ? '문제 ' + Math.min(qi + 1, len) + '/' + len + '에서 멈췄어요' : '원리 체험부터');
-    $('resumeGo').textContent = '이어하기';
-    rc.setAttribute('data-step', st.id);
-    rc.setAttribute('data-qi', String(qi));
-    rc.setAttribute('data-tab', tab);
-    rc.classList.remove('hidden');
   }
 
-  /* 지금 고른 월드의 스토리 카드 — 입장 이야기 + 캐릭터 말풍선 */
-  function renderWorldBanner() {
-    var box = $('worldBanner');
-    if (!box) return;
-    box.innerHTML = '';
-    var w = worldById(view.filter) || worldById(state.world) || (D.worlds && D.worlds[0]);
-    if (!w) return;
-    var units = worldUnits(w.id), doneN = 0;
-    for (var i = 0; i < units.length; i++) { if (state.done[units[i].id]) doneN++; }
-    var card = h('div', 'world');
-    card.setAttribute('data-world', w.id);
-    var top = h('div', 'wtop');
-    top.appendChild(h('span', 'wemoji', w.emoji));
-    var tx = h('div', 'wtx');
-    tx.appendChild(h('b', '', w.name));
-    tx.appendChild(h('span', '', '유닛 ' + doneN + '/' + units.length + (state.cleared[w.id] ? ' · 완주 🌟' : '')));
-    top.appendChild(tx);
-    card.appendChild(top);
-    card.appendChild(h('p', 'wintro', w.intro));
-    var bub = h('div', 'bubble');
-    bub.setAttribute('data-world', w.id);
-    bub.appendChild(h('span', 'bwho', me().emoji + ' ' + me().name));
-    bub.appendChild(h('span', 'btx', charLine(w, 'enter')));
-    card.appendChild(bub);
-    box.appendChild(card);
-  }
-
-  /* 사칙연산 4탭 (v8 : 전체 탭 없이 한 번에 한 놀이터만) */
-  function renderFilters() {
-    var box = $('filters');
+  /* 4대 연산 큰 아이콘 타일 2×2 — 이모지 + 짧은 이름 + 굵은 진행률 바만 */
+  function renderTiles() {
+    var box = $('opTiles');
     if (!box) return;
     box.innerHTML = '';
     for (var i = 0; i < D.modes.length; i++) {
       (function (m) {
-        var on = (view.filter || 'add') === m.id;
-        var wd = worldById(m.id);
-        var label = wd ? (wd.emoji + ' ' + wd.name) : (m.icon + ' ' + String(m.title).replace(' 놀이터', ''));
-        var b = mkBtn(label, 'ftab ' + m.id + (on ? ' on' : ''), function () {
-          if (view.filter === m.id && view.screen === 'home') return;
-          view.filter = m.id;
-          state.world = m.id;
-          saveState();
-          renderHome();
-          try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+        var units = modeUnits(m.id), doneN = modeDone(m.id);
+        var total = units.length;
+        var pct = total ? Math.round((doneN / total) * 100) : 0;
+        var clear = total > 0 && doneN === total;
+        var b = mkBtn('', 'tile ' + m.id + (clear ? ' is-clear' : ''), function () {
+          sfx('tap'); vibrate(10);
+          openArea(m.id);
         });
-        b.setAttribute('data-filter', m.id);
+        b.setAttribute('data-mode', m.id);
+        b.setAttribute('aria-label', modeName(m.id) + ' · 유닛 ' + doneN + '/' + total + ' 완료');
+        b.appendChild(h('span', 'temoji', modeEmoji(m.id)));
+        b.appendChild(h('span', 'tname', OP_NAME[m.id] || String(m.title).replace(' 놀이터', '')));
+        var bar = h('span', 'tbar');
+        var fill = h('i');
+        fill.style.width = pct + '%';
+        bar.appendChild(fill);
+        b.appendChild(bar);
+        var cnt = h('span', 'tcount');
+        cnt.appendChild(h('b', '', doneN + '/' + total));
+        cnt.appendChild(h('span', '', clear ? '완주 🌟' : pct + '%'));
+        b.appendChild(cnt);
         box.appendChild(b);
       })(D.modes[i]);
     }
   }
 
-  function renderSections() {
-    var box = $('sections');
-    if (!box) return;
-    box.innerHTML = '';
-    var f = view.filter || 'add';
-    var mode = null;
-    for (var i = 0; i < D.modes.length; i++) { if (D.modes[i].id === f) mode = D.modes[i]; }
-    if (!mode) { mode = D.modes[0]; view.filter = mode.id; }
-    var steps = h('div', 'steps');
-    steps.setAttribute('data-mode', mode.id);
-    box.appendChild(steps);
-    buildStepList(steps, mode.id);
+  /* 연산 타일 → 그 영역의 보물지도 */
+  function openArea(mode) {
+    var m = String(mode || '');
+    if (!D.worldsById || !D.worldsById[m]) return;
+    view.filter = m;
+    view.videoStep = null;
+    state.world = m;
+    saveState();
+    setScreen('map');
   }
 
-  /* 단계 카드 : 번호(아이콘) · 제목 · 짧은 한 줄 · 별 (v8 단순화) */
-  function buildStepList(box, mode) {
-    box.innerHTML = '';
-    for (var i = 0; i < D.steps.length; i++) {
-      var st = D.steps[i];
-      if (st.mode !== mode) continue;
-      var done = !!state.done[st.id];
-      var cls = 'step ' + st.mode + (done ? ' is-done' : '');
-      var b = h('button', cls);
-      b.type = 'button';
-      b.setAttribute('data-step', st.id);
-      b.setAttribute('aria-label', st.no + '단계 ' + st.title + (done ? ' 완료' : ''));
-
-      b.appendChild(h('span', 'snum', st.emoji || String(st.no)));
-
-      var info = h('span', 'sinfo');
-      info.appendChild(h('span', 'st', st.no + '. ' + st.title));
-      info.appendChild(h('span', 'ss', st.sub));
-      b.appendChild(info);
-
-      b.appendChild(h('span', 'sstar' + (done ? ' on' : ''), done ? '★' : '☆'));
-
-      b.addEventListener('click', function (ev) {
-        if (ev && ev.preventDefault) ev.preventDefault();
-        openStep(this.getAttribute('data-step'));
-      });
-      box.appendChild(b);
+  /* ───────────── 보물지도 (지그재그 스테이지 맵 · 잠금 없음) ───────────── */
+  function renderMap() {
+    var mode = view.filter;
+    if (!D.worldsById || !D.worldsById[mode]) mode = (D.modes[0] || {}).id || 'add';
+    view.filter = mode;
+    var w = worldById(mode);
+    var units = modeUnits(mode);
+    var doneN = modeDone(mode);
+    if ($('mapTitle')) $('mapTitle').textContent = (w ? w.emoji + ' ' + w.name : OP_NAME[mode]) + ' 보물지도';
+    if ($('mapSub')) {
+      $('mapSub').textContent = '유닛 ' + doneN + '/' + units.length +
+        (state.cleared[mode] ? ' · 완주 🌟' : ' · 어느 유닛이든 바로 열 수 있어요');
     }
+    if ($('mapStar')) $('mapStar').textContent = String(state.stars);
+    if ($('mapIntro')) $('mapIntro').textContent = (w && w.intro) ? w.intro : '굽이치는 점선 길을 따라 한 칸씩!';
+
+    var box = $('stageMap');
+    if (!box) return;
+    box.innerHTML = '';
+    var nowId = currentNodeId(mode);
+    for (var i = 0; i < units.length; i++) {
+      (function (st, idx) {
+        if (idx > 0) {
+          /* 노드 사이를 잇는 굽이치는 점선 길 (왼→오, 오→왼 번갈아) */
+          var link = h('div', 'map-link');
+          var toRight = (idx % 2 === 1);
+          link.innerHTML = '<svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">' +
+            '<path d="' + (toRight ? 'M24,0 C24,22 76,20 76,42' : 'M76,0 C76,22 24,20 24,42') + '"/></svg>';
+          box.appendChild(link);
+        }
+        var row = h('div', 'map-row ' + (idx % 2 === 0 ? 'left' : 'right'));
+        var done = !!state.done[st.id];
+        var isNow = (st.id === nowId);
+        var nd = h('button', 'node ' + st.mode + (done ? ' is-done' : '') + (isNow ? ' is-now' : ''));
+        nd.type = 'button';
+        nd.setAttribute('data-step', st.id);
+        nd.setAttribute('data-done', done ? '1' : '0');
+        nd.setAttribute('aria-label', st.no + '유닛 ' + st.title + (done ? ' 완료' : '') + (isNow ? ' · 지금 할 차례' : ''));
+        nd.appendChild(h('span', 'nemo', st.emoji || modeEmoji(st.mode)));
+        nd.appendChild(h('span', 'nno', String(st.no)));
+        var stars = h('span', 'nstar');
+        stars.appendChild(h('span', done ? 'on' : '', done ? '★' : '☆'));
+        stars.appendChild(h('span', '', '☆'));
+        stars.appendChild(h('span', '', '☆'));
+        nd.appendChild(stars);
+        nd.appendChild(h('span', 'nname', stepShort(st)));
+        nd.addEventListener('click', function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          sfx('tap');
+          openSheet(st.id);
+        });
+        row.appendChild(nd);
+        box.appendChild(row);
+      })(units[i], i);
+    }
+
+    /* 지금 할 차례인 노드가 화면 가운데 오도록 자연스럽게 스크롤 */
+    var cur = box.querySelector('.node.is-now');
+    if (cur && cur.scrollIntoView) {
+      try { cur.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* 미지원 환경 */ }
+    }
+  }
+
+  /* 이 영역에서 '지금 할 차례'인 유닛
+     · 추천 유닛이 이 영역에 있으면 그것
+     · 아니면 이 영역에서 마지막으로 끝낸 유닛의 다음 칸 (없으면 첫 미완료, 다 했으면 마지막) */
+  function currentNodeId(mode) {
+    var units = modeUnits(mode), i, lastDone = -1;
+    var r = recommend();
+    if (r.step && (r.step.world || r.step.mode) === mode) return r.step.id;
+    for (i = 0; i < units.length; i++) { if (state.done[units[i].id]) lastDone = i; }
+    for (i = lastDone + 1; i < units.length; i++) { if (!state.done[units[i].id]) return units[i].id; }
+    for (i = 0; i < units.length; i++) { if (!state.done[units[i].id]) return units[i].id; }
+    return units.length ? units[units.length - 1].id : null;
+  }
+
+  /* ── 노드 탭 → 바텀시트 (원리 / 문제 / 영상) ── */
+  var sheetStepId = null;
+  function openSheet(id) {
+    var st = D.stepsById[id];
+    if (!st) return;
+    sheetStepId = id;
+    view.sheetStep = id;
+    var w = worldOfStep(st);
+    if ($('sheetTitle')) $('sheetTitle').textContent = st.emoji + ' ' + st.no + '유닛 · ' + st.title;
+    if ($('sheetSub')) $('sheetSub').textContent = (w ? w.emoji + ' ' + w.name + ' · ' : '') + st.sub;
+    if ($('sheetStars')) $('sheetStars').textContent = (state.done[st.id] ? '★' : '☆') + '☆☆';
+    if ($('sheetQuizSub')) $('sheetQuizSub').textContent = st.questions.length + '문제';
+    if ($('sheetVideoSub')) {
+      var vn = (st.videos || []).length;
+      $('sheetVideoSub').textContent = vn ? vn + '편 원리 영상' : '이 유닛 영상 없음';
+    }
+    var btns = [['sheetPrinciple', 'principle'], ['sheetQuiz', 'quiz'], ['sheetVideo', 'video']];
+    for (var i = 0; i < btns.length; i++) {
+      var el = $(btns[i][0]);
+      if (el) el.setAttribute('data-step', id);
+    }
+    var scrim = $('sheetScrim'), sheet = $('nodeSheet');
+    if (scrim) scrim.classList.remove('hidden');
+    if (sheet) { sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('sheet-open');
+  }
+  function closeSheet() {
+    var scrim = $('sheetScrim'), sheet = $('nodeSheet');
+    if (scrim) scrim.classList.add('hidden');
+    if (sheet) { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); }
+    document.body.classList.remove('sheet-open');
+  }
+  function isSheetOpen() {
+    var sheet = $('nodeSheet');
+    return !!sheet && sheet.classList.contains('open');
   }
 
   /* ───────────── 단계 화면 ───────────── */
@@ -565,7 +723,7 @@
     var wd = worldOfStep(st);
     $('stageSub').textContent = (wd ? wd.emoji + ' ' + wd.name + ' · ' : '') + st.sub;
     $('stageStar').textContent = String(stepStar(st.id));
-    $('tabQuiz').textContent = '✏️ 퀴즈 ' + st.questions.length;
+    $('tabQuiz').textContent = '✏️ 문제 풀기';
     switchTab(view.tab);
   }
 
@@ -584,7 +742,6 @@
       renderStageStory('enter');
     } else {
       renderQuiz(st);
-      renderStageStory('cheer', quiz ? quiz.qi : 0);
     }
     rememberProgress();
   }
@@ -2224,9 +2381,206 @@
     return wrap;
   }
 
+  /* ═══════════════════════════════════════════════════════════
+     v10 : 소리 · 진동 · 콘페티 · 별 애니메이션 · 진행률 · 콤보
+     (없는 환경 — jsdom·구형 브라우저 — 에서는 조용히 넘어갑니다)
+     ═══════════════════════════════════════════════════════════ */
+  var AUDIO_CTX = null;
+  function tone(freq, dur, type, gain) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!AUDIO_CTX) AUDIO_CTX = new Ctx();
+      if (AUDIO_CTX.state === 'suspended' && AUDIO_CTX.resume) AUDIO_CTX.resume();
+      var o = AUDIO_CTX.createOscillator();
+      var g = AUDIO_CTX.createGain();
+      var d = dur || 0.14;
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = gain || 0.05;
+      o.connect(g);
+      g.connect(AUDIO_CTX.destination);
+      var t0 = AUDIO_CTX.currentTime;
+      o.start(t0);
+      try { g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); } catch (e2) { /* noop */ }
+      o.stop(t0 + d);
+    } catch (e) { /* 소리는 없어도 그대로 동작 */ }
+  }
+  /* tap(누름) · ok(정답) · bonus(콤보 보너스) · wrong(오답) · win(완료) */
+  function sfx(kind) {
+    if (kind === 'tap') { tone(660, 0.06, 'sine', 0.04); return; }
+    if (kind === 'ok') { tone(784, 0.09, 'sine', 0.05); setTimeout(function () { tone(1046, 0.12, 'sine', 0.05); }, 85); return; }
+    if (kind === 'bonus') {
+      tone(880, 0.08, 'sine', 0.05);
+      setTimeout(function () { tone(1174, 0.09, 'sine', 0.05); }, 80);
+      setTimeout(function () { tone(1568, 0.14, 'sine', 0.05); }, 165);
+      return;
+    }
+    if (kind === 'wrong') { tone(330, 0.15, 'triangle', 0.04); return; }
+    if (kind === 'win') {
+      tone(784, 0.1, 'sine', 0.05);
+      setTimeout(function () { tone(988, 0.1, 'sine', 0.05); }, 110);
+      setTimeout(function () { tone(1318, 0.18, 'sine', 0.05); }, 220);
+    }
+  }
+  function vibrate(ms) {
+    try { if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(ms || 12); } catch (e) { /* noop */ }
+  }
+
+  /* 말풍선 비우기 — 문제에 들어갈 때는 캐릭터 줄을 접어 두고, 정답·오답 때만 띄웁니다 */
+  function clearStory() {
+    var el = $('stageStory');
+    if (!el) return;
+    el.innerHTML = '';
+    el.classList.add('hidden');
+  }
+
+  /* 짧은 콘페티 — 1.4초 뒤 스스로 지웁니다 */
+  function confetti(n) {
+    var box = $('confetti');
+    if (!box) return;
+    var colors = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#FF6F8E', '#4fc99b'];
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    var count = n || 16;
+    for (var i = 0; i < count; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 100).toFixed(1) + '%';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.18).toFixed(2) + 's';
+      s.style.width = (6 + Math.round(Math.random() * 5)) + 'px';
+      s.style.height = (8 + Math.round(Math.random() * 6)) + 'px';
+      box.appendChild(s);
+    }
+    setTimeout(function () {
+      if (!box) return;
+      box.innerHTML = '';
+      box.classList.add('hidden');
+    }, 1400);
+  }
+
+  /* 정답이면 별이 위로 떠오르는 애니메이션 */
+  function flyStar() {
+    try {
+      var s = document.createElement('span');
+      s.className = 'flystar';
+      s.textContent = '★';
+      s.style.left = '50%';
+      s.style.top = '46%';
+      document.body.appendChild(s);
+      setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 950);
+    } catch (e) { /* noop */ }
+  }
+
+  /* 식만 있는 문제(2 × 7 = ?)는 숫자를 색 블록으로 크게, 설명 문장 문제는 읽기 좋은 크기로 */
+  function exprHtml(txt) {
+    var esc = String(txt)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    /* 한 번에 훑어서 숫자·기호만 감싼다(두 번 치환하면 방금 넣은 태그의 = 까지 건드림) */
+    return esc.replace(/([0-9]+)|([+\-×÷=])/g, function (m, num, op) {
+      if (num) return '<span class="qnum">' + num + '</span>';
+      return '<span class="qop">' + op + '</span>';
+    });
+  }
+  function isExprText(txt) { return !/[\uAC00-\uD7A3]/.test(String(txt || '')); }
+
+  /* 오답일 때 열린 힌트 그림으로 부드럽게 이동 */
+  function scrollToHint(el) {
+    if (!el || !el.scrollIntoView) return;
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* noop */ }
+  }
+
+  /* 빈칸 식의 글자 토큰("6 × 7 = ")을 숫자(파랑)와 기호(회색)로 나눠 넣는다 */
+  function appendFxText(line, txt) {
+    var s = String(txt);
+    var re = /([0-9]+)|([^0-9]+)/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      if (m[1]) line.appendChild(h('span', 'fx num', m[1]));
+      else line.appendChild(h('span', 'fx op', m[2]));
+    }
+  }
+
+  /* 상단 진행률 바 */
+  function answeredCount() {
+    var n = 0;
+    if (!quiz) return 0;
+    for (var k in quiz.records) { if (quiz.records[k]) n++; }
+    return n;
+  }
+  function quizProgress(step) {
+    var wrap = h('div', 'qprog');
+    var bar = h('div', 'bar');
+    var fill = h('i');
+    fill.id = 'qProgressBar';
+    fill.style.width = Math.round((answeredCount() / step.questions.length) * 100) + '%';
+    bar.appendChild(fill);
+    wrap.appendChild(bar);
+    var t = h('span', 'pg', answeredCount() + '/' + step.questions.length);
+    t.id = 'qProgressTxt';
+    wrap.appendChild(t);
+    return wrap;
+  }
+  function paintProgress() {
+    var bar = $('qProgressBar'), txt = $('qProgressTxt');
+    var step = D.stepsById[view.stepId];
+    if (!bar || !txt || !step) return;
+    var n = answeredCount();
+    bar.style.width = Math.round((n / step.questions.length) * 100) + '%';
+    txt.textContent = n + '/' + step.questions.length;
+  }
+
+  /* 연속 콤보 배지 (2콤보부터 보이고, 3·5·10에서 보너스 별) */
+  function comboBadge() {
+    var c = quiz ? quiz.combo : 0;
+    var b = h('div', 'combo' + (c < 2 ? ' off' : (c >= 5 ? ' big' : '')), c >= 2 ? '🔥 ' + c + '콤보!' : '🔥 0콤보');
+    b.id = 'comboBadge';
+    b.setAttribute('aria-live', 'polite');
+    return b;
+  }
+  function paintCombo(cut) {
+    var el = $('comboBadge');
+    if (!el || !quiz) return;
+    var c = quiz.combo;
+    if (cut) {
+      el.className = 'combo cut';
+      el.textContent = '콤보 끊김 · 다시 모아요';
+      return;
+    }
+    if (c < 2) { el.className = 'combo off'; el.textContent = '🔥 0콤보'; return; }
+    el.className = 'combo pop' + (c >= 5 ? ' big' : '');
+    el.textContent = '🔥 ' + c + '콤보!' + (COMBO_BONUS_AT.indexOf(c) >= 0 ? ' 보너스★' : '');
+  }
+  /* 콤보가 끊길 때 : 2콤보 이상이었으면 부드럽게 알려 주고, 아니면 조용히 접어 둡니다 */
+  function cutCombo() {
+    if (!quiz) return;
+    var was = quiz.combo;
+    quiz.combo = 0;
+    if (was >= 2) paintCombo(true);
+    else paintCombo(false);
+  }
+
+  function bumpCombo(firstTry) {
+    if (!quiz) return;
+    if (!firstTry) { quiz.combo = 0; return; }
+    quiz.combo++;
+    if (quiz.combo > quiz.bestCombo) quiz.bestCombo = quiz.combo;
+    if (COMBO_BONUS_AT.indexOf(quiz.combo) >= 0) quiz.bonus++;
+  }
+  function celebrate(firstTry) {
+    var bonusNow = !!(quiz && COMBO_BONUS_AT.indexOf(quiz.combo) >= 0);
+    confetti(bonusNow ? 30 : 16);
+    flyStar();
+    sfx(bonusNow ? 'bonus' : 'ok');
+    vibrate(bonusNow ? 24 : 12);
+    paintCombo(false);
+    paintProgress();
+  }
+
   /* ───────────── 퀴즈 (객관식 · 빈칸 · 암산 도전) ───────────── */
   function blankQuiz() {
-    return { qi: 0, score: 0, tries: {}, records: {}, locked: false, entries: {}, signs: {}, active: null, replace: false, manual: false };
+    return { qi: 0, score: 0, tries: {}, records: {}, locked: false, entries: {}, signs: {}, active: null, replace: false, manual: false,
+             combo: 0, bestCombo: 0, bonus: 0 };
   }
   function currentQ() {
     var st = D.stepsById[view.stepId];
@@ -2321,7 +2675,7 @@
     for (var i = 0; i < keys.length; i++) {
       (function (k) {
         var cls = 'kkey' + (k === 'del' ? ' del' : (k === 'ok' ? ' ok' : ''));
-        var b = mkBtn(k === 'del' ? '⌫ 지우기' : (k === 'ok' ? '확인' : k), cls, function () { pressKey(k); });
+        var b = mkBtn(k === 'del' ? '← 지우기' : (k === 'ok' ? '확인' : k), cls, function () { pressKey(k); });
         b.setAttribute('data-key', k);
         pad.appendChild(b);
       })(keys[i]);
@@ -2439,8 +2793,11 @@
 
   function markCorrect(q, step) {
     quiz.locked = true;
-    if (!quiz.tries[quiz.qi]) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
+    var firstTry = !quiz.tries[quiz.qi];
+    if (firstTry) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
     else { quiz.records[quiz.qi] = 'retry'; }
+    bumpCombo(firstTry);
+    celebrate(firstTry);
     var panel = $('panelQuiz');
     refreshBlanks();
     var pad = panel.querySelector('.keypad');
@@ -2464,6 +2821,9 @@
 
   function markWrong(q) {
     quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
+    cutCombo();
+    paintProgress();
+    sfx('wrong');
     var panel = $('panelQuiz');
     var fb = panel.querySelector('.fb');
     if (fb) {
@@ -2473,7 +2833,7 @@
     }
     var hintBox = panel.querySelector('.hintbox');
     var hintBtn = panel.querySelector('.hintbtn');
-    if (hintBox) hintBox.classList.remove('hidden');
+    if (hintBox) { hintBox.classList.remove('hidden'); scrollToHint(hintBox); }
     if (hintBtn) hintBtn.textContent = '💡 힌트 닫기';
     refreshBlanks();
     rememberProgress();
@@ -2496,6 +2856,10 @@
     var answered = !!quiz.records[quiz.qi];
     quiz.locked = answered;
 
+    /* v10 : 상단 진행률 바 + 연속 콤보 배지 */
+    panel.appendChild(quizProgress(step));
+    panel.appendChild(comboBadge());
+
     var top = h('div', 'qtop');
     var dots = h('div', 'dots');
     for (var i = 0; i < step.questions.length; i++) {
@@ -2510,7 +2874,10 @@
 
     var card = h('div', 'card');
     if (type === 'input') card.appendChild(h('span', 'qbadge', q.badge || '⚡ 암산 도전'));
-    card.appendChild(h('p', 'qtext', q.q));
+    var qtxt = String(q.q || '');
+    var qp = h('p', 'qtext' + (isExprText(qtxt) ? ' expr' : ''));
+    if (isExprText(qtxt)) qp.innerHTML = exprHtml(qtxt); else qp.textContent = qtxt;
+    card.appendChild(qp);
 
     var hintBox = h('div', 'hintbox hidden');
     hintBox.appendChild(h('span', 'htx', q.hint));
@@ -2561,7 +2928,12 @@
         frows.appendChild(bigRow);
       } else {
         for (var r = 0; r < q.rows.length; r++) {
-          var line = h('div', 'frow');
+          var rowLen = 0;
+          for (var rt = 0; rt < q.rows[r].length; rt++) {
+            var rtk = q.rows[r][rt];
+            rowLen += (rtk && typeof rtk === 'object') ? 2 : String(rtk).length;
+          }
+          var line = h('div', 'frow' + (rowLen > 20 ? ' long' : ''));
           var toks = q.rows[r];
           for (var t = 0; t < toks.length; t++) {
             var tok = toks[t];
@@ -2569,7 +2941,7 @@
               if (tok.op !== undefined) line.appendChild(makeSign(q));
               else line.appendChild(makeBlank(q, tok.b, false));
             } else {
-              line.appendChild(h('span', 'fx', String(tok)));
+              appendFxText(line, tok);
             }
           }
           frows.appendChild(line);
@@ -2585,7 +2957,7 @@
       card.appendChild(hintBox);
       var next1 = mkBtn('다음 문제 →', 'nextbtn hidden', function () { goNext(step); });
       card.appendChild(next1);
-      card.appendChild(h('p', 'ktip', '숫자를 누르면 빈칸에 들어가요 · ⌫ 로 지우고 확인을 눌러요'));
+      card.appendChild(h('p', 'ktip', '숫자를 누르면 빈칸에 들어가요 · ← 로 지우고 확인을 눌러요'));
       if (answered) {
         fb1.className = 'fb good';
         fb1.innerHTML = '<b>🎉 ' + (quiz.records[quiz.qi] === 'ok' ? '정답이에요!' : '다시 찾았네요!') + '</b>' + escapeText(q.explain);
@@ -2599,7 +2971,8 @@
     if (type === 'mc') quiz.active = null;
     quiz.manual = false;
     refreshBlanks();
-    renderStageStory('cheer', quiz.qi);
+    if (answered) renderStageStory('cheer', quiz.qi);
+    else clearStory();
   }
 
   function answerChoice(step, q, value, btn, choices, fb, nextBtn, hintBox, hintBtn) {
@@ -2611,8 +2984,11 @@
       btn.classList.add('right');
       var kids = choices.querySelectorAll('.choice');
       for (var i = 0; i < kids.length; i++) kids[i].disabled = true;
-      if (!quiz.tries[quiz.qi]) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
+      var firstTry = !quiz.tries[quiz.qi];
+      if (firstTry) { quiz.score++; quiz.records[quiz.qi] = 'ok'; }
       else { quiz.records[quiz.qi] = 'retry'; }
+      bumpCombo(firstTry);
+      celebrate(firstTry);
       fb.className = 'fb good';
       fb.innerHTML = '<b>' + (quiz.records[quiz.qi] === 'ok' ? '🎉 정답이에요! 멋져요!' : '👏 다시 찾았네요! 좋아요!') + '</b>' + escapeText(q.explain);
       fb.classList.remove('hidden');
@@ -2622,6 +2998,9 @@
       renderStageStory('praise', quiz.qi);
     } else {
       quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
+      cutCombo();
+      paintProgress();
+      sfx('wrong');
       btn.classList.add('wrong');
       btn.disabled = true;
       /* 틀렸을 때는 정답 풀이(explain)를 보여주지 않고 원리 힌트(그림)만 연다. */
@@ -2670,9 +3049,25 @@
     renderDone(step);
   }
 
+  /* 세션 요약 : 한 번에 맞힌 문제 수 → 별 1~3, 최고 콤보, 보너스 별 */
+  function sessionStats(step) {
+    var total = step.questions.length;
+    var score = quiz ? Math.max(0, Math.floor(Number(quiz.score) || 0)) : 0;
+    var stars = 1;
+    if (score >= Math.ceil(total * 0.9)) stars = 3;
+    else if (score >= Math.ceil(total * 0.7)) stars = 2;
+    return {
+      total: total, score: score, stars: stars,
+      combo: quiz ? quiz.bestCombo : 0,
+      bonus: quiz ? quiz.bonus : 0
+    };
+  }
+
   function renderDone(step) {
     $('panelPrinciple').classList.add('hidden');
     $('panelQuiz').classList.add('hidden');
+    var story = $('stageStory');
+    if (story) { story.innerHTML = ''; story.classList.add('hidden'); }
     var panel = $('panelDone');
     panel.classList.remove('hidden');
     panel.innerHTML = '';
@@ -2680,22 +3075,29 @@
     var idx = -1;
     for (var i = 0; i < D.steps.length; i++) { if (D.steps[i].id === step.id) idx = i; }
     var next = idx >= 0 && idx + 1 < D.steps.length ? D.steps[idx + 1] : null;
-    var len = step.questions.length;
+    var s = sessionStats(step);
 
     var card = h('div', 'done');
     card.appendChild(h('div', 'bigstar', '★'));
     card.appendChild(h('h2', '', step.emoji + ' ' + step.no + '. ' + step.title + ' 완성!'));
-    card.appendChild(h('p', '', '별을 하나 받았어요. 정말 잘했어요!'));
-    card.appendChild(h('p', '', '이제 ' + state.stars + ' / ' + D.steps.length + '개의 별을 모았어요.'));
-    card.appendChild(h('div', 'sc', '퀴즈 ' + len + '문제 중 ' + quiz.score + '문제를 한 번에 맞혔어요'));
 
-    /* v9 : 캐릭터 클리어 대사 + 월드를 모두 마치면 월드 클리어 이야기 */
+    /* 별 3칸 — 이번 세션에서 받은 별 */
+    var st3 = h('div', 'stars3');
+    for (var k = 0; k < 3; k++) st3.appendChild(h('span', k < s.stars ? 'on' : '', '★'));
+    card.appendChild(st3);
+
+    card.appendChild(h('p', '', s.total + '문제 중 ' + s.score + '문제를 한 번에 맞혔어요'));
+    card.appendChild(h('div', 'sc',
+      '최고 ' + s.combo + '콤보' + (s.bonus ? ' · 보너스 별 +' + s.bonus : '') +
+      ' · 모두 ' + state.stars + '/' + D.steps.length + '별'));
+
+    /* 캐릭터 클리어 대사 + 월드 클리어 이야기 (v9 스토리 유지) */
     var wd = worldOfStep(step);
     if (wd) {
       var clr = h('div', 'clearline');
       clr.setAttribute('data-world', wd.id);
       clr.appendChild(h('span', 'bwho', me().emoji + ' ' + me().name));
-      clr.appendChild(h('span', 'btx', '🌟 ' + step.no + '유닛 완주! ' + charLine(wd, 'cheer', quiz.score + 1)));
+      clr.appendChild(h('span', 'btx', '🌟 ' + step.no + '유닛 완주! ' + charLine(wd, 'cheer', s.score + 1)));
       card.appendChild(clr);
       if (state.cleared[wd.id]) {
         var wc = h('div', 'worldclear');
@@ -2706,27 +3108,26 @@
       }
     }
 
+    card.appendChild(mkBtn('🔁 다시 하기', 'again', function () {
+      sfx('tap');
+      openStep(step.id, 'quiz');
+    }));
     if (next) {
-      /* v9 : 다음 유닛이 새 월드로 넘어가면 그 월드의 이름을 붙여 준다. */
       var nextWorld = worldOfStep(next);
-      var newWorld = nextWorld && nextWorld.id !== step.mode;
+      var newWorld = nextWorld && nextWorld.id !== (step.world || step.mode);
       var nextLabel = newWorld
-        ? '🚩 ' + nextWorld.emoji + ' ' + nextWorld.name + ' 첫 유닛 · ' + next.no + '. ' + next.title
-        : '다음 단계 → ' + next.no + '. ' + next.title;
-      card.appendChild(mkBtn(nextLabel, 'go', function () {
-        openStep(next.id);
-      }));
+        ? '🚩 ' + nextWorld.emoji + ' ' + nextWorld.name + ' 첫 유닛 · ' + next.no + '. ' + stepShort(next)
+        : '▶ 다음 유닛 · ' + next.no + '. ' + stepShort(next);
+      card.appendChild(mkBtn(nextLabel, 'go', function () { openStep(next.id); }));
+    } else {
+      card.appendChild(mkBtn('🏝️ 보물지도로', 'go', function () { openArea(step.world || step.mode); }));
     }
-    card.appendChild(mkBtn('🎮 게임으로 놀기', 'again', function () {
-      setScreen('game');
-    }));
-    card.appendChild(mkBtn('🧩 원리 다시 보기', 'again', function () {
-      switchTab('principle');
-    }));
-    card.appendChild(mkBtn('🏠 놀이터로 돌아가기', 'home', function () {
-      setScreen('home');
-    }));
+    card.appendChild(mkBtn('🏠 홈으로', 'home', function () { setScreen('home'); }));
     panel.appendChild(card);
+
+    sfx('win');
+    confetti(34);
+    paintProgress();
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -3154,24 +3555,55 @@
   /* ═══════════════════════════════════════════════════════════
      원리 영상
      ═══════════════════════════════════════════════════════════ */
+  /* ═══════════════════════════════════════════════════════════
+     원리 영상 — 28편 썸네일 그리드 (한 유닛만 골라서도 볼 수 있음)
+     ═══════════════════════════════════════════════════════════ */
   function renderVideoList() {
     var box = $('videoList');
     if (!box) return;
     box.innerHTML = '';
-    for (var si = 0; si < D.steps.length; si++) {
-      var st = D.steps[si];
-      var ids = st.videos || [];
-      if (!ids.length) continue;
-      var head = h('div', 'mode-h');
-      head.appendChild(h('b', '', st.emoji + ' ' + st.no + '. ' + st.title));
-      head.appendChild(h('span', 'mline'));
-      box.appendChild(head);
-      for (var i = 0; i < ids.length; i++) {
+    var unit = (view.videoStep && D.stepsById[view.videoStep]) ? D.stepsById[view.videoStep] : null;
+    var items = [];
+    var si, i;
+    if (unit) {
+      var ids = unit.videos || [];
+      for (i = 0; i < ids.length; i++) {
         var v = videoById(ids[i]);
-        if (!v) continue;
-        var b = h('button', 'vcard');
+        if (v) items.push({ v: v, st: unit });
+      }
+    } else {
+      for (si = 0; si < D.steps.length; si++) {
+        var list = D.steps[si].videos || [];
+        for (i = 0; i < list.length; i++) {
+          var v2 = videoById(list[i]);
+          if (v2) items.push({ v: v2, st: D.steps[si] });
+        }
+      }
+    }
+
+    if ($('videoTitle')) {
+      $('videoTitle').textContent = unit ? '🎬 ' + unit.no + '. ' + unit.title : '🎬 원리 영상';
+    }
+    if ($('videoSub')) {
+      $('videoSub').textContent = unit
+        ? '이 유닛 원리 영상 ' + items.length + '편'
+        : '짧고 쉬운 설명 영상 ' + (D.videos ? D.videos.length : items.length) + '편';
+    }
+    if ($('videoIntro')) {
+      $('videoIntro').textContent = unit
+        ? '영상을 먼저 보고 아래에서 직접 눌러 보면 훨씬 잘 기억돼요. 카드를 누르면 바로 재생돼요.'
+        : '영상을 먼저 보고 놀이터에서 직접 눌러 보면 훨씬 잘 기억돼요. 카드를 누르면 바로 재생돼요.';
+    }
+
+    for (i = 0; i < items.length; i++) {
+      (function (it) {
+        var v = it.v;
+        var b = h('button', 'vcell');
         b.type = 'button';
         b.setAttribute('data-video', v.id);
+        b.setAttribute('data-step', it.st.id);
+        b.setAttribute('aria-label', v.title + ' 영상 재생');
+
         var thumbWrap = h('span', 'vthumbwrap');
         var img = document.createElement('img');
         img.className = 'vthumb';
@@ -3181,18 +3613,33 @@
         thumbWrap.appendChild(img);
         thumbWrap.appendChild(h('span', 'play', '▶'));
         b.appendChild(thumbWrap);
-        var info = h('span', 'vinfo');
-        info.appendChild(h('b', '', v.title));
-        info.appendChild(h('span', 'vsub', v.channel + (v.level ? ' · ' + v.level : '')));
-        b.appendChild(info);
-        b.addEventListener('click', (function (id) {
-          return function (ev) {
-            if (ev && ev.preventDefault) ev.preventDefault();
-            openVideo(id);
-          };
-        })(v.id));
+
+        b.appendChild(h('span', 'vt', v.title));
+        b.appendChild(h('span', 'vsub', (it.st.no ? it.st.no + '유닛 · ' : '') + stepShort(it.st)));
+        var lv = v.level === '쉬움' ? ' easy' : (v.level === '어려움' ? ' hard' : '');
+        b.appendChild(h('span', 'vtag' + lv, v.tag || v.level || '원리'));
+        b.addEventListener('click', function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          sfx('tap');
+          openVideo(v.id);
+        });
         box.appendChild(b);
-      }
+      })(items[i]);
+    }
+
+    if (unit) {
+      var foot = h('p', 'foot');
+      var allBtn = mkBtn('🎬 모든 영상 보기', 'linkbtn', function () {
+        view.videoStep = null;
+        renderVideoList();
+      });
+      foot.appendChild(allBtn);
+      box.appendChild(foot);
+    }
+    if ($('videoTip')) {
+      $('videoTip').textContent = items.length
+        ? '영상은 유튜브에 있어요. 인터넷이 필요해요.'
+        : '이 유닛에 연결된 영상이 없어요. 모든 영상에서 찾아보세요.';
     }
   }
 
@@ -3232,7 +3679,7 @@
 
   function renderGugu() {
     if (!$('guguTable')) return;
-    $('guguStar').textContent = String(state.gugudan.stars);
+    $('guguStar').textContent = String(state.stars);
     var t = view.gtab === 'drill' ? 'drill' : 'table';
     $('tabGuguTable').classList.toggle('on', t === 'table');
     $('tabGuguDrill').classList.toggle('on', t === 'drill');
@@ -3367,7 +3814,7 @@
     card.appendChild(top);
 
     card.appendChild(h('span', 'qbadge', guguModeLabel(d.mode)));
-    card.appendChild(h('p', 'qtext', q.a + ' × ' + q.b + ' = ?'));
+    card.appendChild(h('p', 'qtext expr', q.a + ' × ' + q.b + ' = ?'));
 
     var rows = h('div', 'frows');
     var line = h('div', 'frow grow');
@@ -3414,7 +3861,7 @@
     for (var i = 0; i < keys.length; i++) {
       (function (k) {
         var cls = 'kkey' + (k === 'del' ? ' del' : (k === 'ok' ? ' ok' : ''));
-        var b = mkBtn(k === 'del' ? '⌫ 지우기' : (k === 'ok' ? '확인' : k), cls, function () { guguPress(k); });
+        var b = mkBtn(k === 'del' ? '← 지우기' : (k === 'ok' ? '확인' : k), cls, function () { guguPress(k); });
         b.setAttribute('data-key', k);
         pad.appendChild(b);
       })(keys[i]);
@@ -3593,22 +4040,32 @@
     return card;
   }
 
-  /* ───────────── 이벤트 연결 ───────────── */
+  /* ───────────── 이벤트 연결 (v10) ───────────── */
+  function bindClick(id, fn) {
+    var el = $(id);
+    if (el) el.addEventListener('click', fn);
+  }
+
+  /* 초대형 CTA : 추천 유닛으로 바로 (멈춘 문제가 있으면 그 문제부터) */
+  bindClick('ctaAdventure', function () {
+    var r = recommend();
+    sfx('tap');
+    vibrate(14);
+    if (!r.step) return;
+    if (r.allDone) { openArea(r.step.world || r.step.mode); return; }
+    if (r.resume) openStep(r.step.id, r.tab, { qi: r.qi, score: r.score });
+    else openStep(r.step.id, 'principle');
+  });
+
+  /* 보물지도 ← 홈 */
+  bindClick('btnMapBack', function () { setScreen('home'); });
+
+  /* 학습·퀴즈 ← 보물지도 */
   $('btnBack').addEventListener('click', function () {
     var st = D.stepsById[view.stepId];
     if (st && !state.done[st.id]) rememberProgress();
-    setScreen('home');
-  });
-
-  $('resumeCard').addEventListener('click', function () {
-    var ad = state.adventure;
-    if (ad && ad.stepId && D.stepsById[ad.stepId] && !state.done[ad.stepId]) {
-      openStep(ad.stepId, ad.tab, { qi: ad.qi, score: ad.score });
-      return;
-    }
-    var r = state.resume;
-    if (!r) return;
-    openStep(r.stepId, r.tab, { qi: r.qi, score: r.score });
+    if (st) openArea(st.world || st.mode);
+    else setScreen('home');
   });
 
   $('tabPrinciple').addEventListener('click', function () {
@@ -3621,15 +4078,67 @@
     switchTab('quiz');
   });
 
-  bindClick('funGame', function () { setScreen('game'); });
-  bindClick('funVideo', function () { setScreen('video'); });
-
-  /* v5 화면 요소는 없을 수도 있으므로(예전 캐시의 index.html) 연결을 삼가한다. */
-  function bindClick(id, fn) {
-    var el = $(id);
-    if (el) el.addEventListener('click', fn);
+  /* 하단 고정 4탭 */
+  function goNav(name) {
+    closeSheet();
+    if (name === 'video') view.videoStep = null;
+    if (name === 'home') { setScreen('home'); return; }
+    if (name === 'gugu') { setScreen('gugu'); return; }
+    if (name === 'game') { setScreen('game'); return; }
+    if (name === 'video') { setScreen('video'); return; }
   }
-  bindClick('funGugu', function () { setScreen('gugu'); });
+  var NAV_IDS = [['navHome', 'home'], ['navGugu', 'gugu'], ['navGame', 'game'], ['navVideo', 'video']];
+  for (var ni = 0; ni < NAV_IDS.length; ni++) {
+    (function (id, name) {
+      bindClick(id, function () { sfx('tap'); goNav(name); });
+    })(NAV_IDS[ni][0], NAV_IDS[ni][1]);
+  }
+
+  /* 바텀시트 : 원리 / 문제 / 영상 */
+  bindClick('sheetClose', function () { sfx('tap'); closeSheet(); });
+  bindClick('sheetScrim', function () { closeSheet(); });
+  bindClick('sheetPrinciple', function () {
+    if (!sheetStepId) return;
+    var id = sheetStepId;
+    sfx('tap');
+    closeSheet();
+    openStep(id, 'principle');
+  });
+  bindClick('sheetQuiz', function () {
+    if (!sheetStepId) return;
+    var id = sheetStepId;
+    sfx('tap');
+    closeSheet();
+    openStep(id, 'quiz');
+  });
+  bindClick('sheetVideo', function () {
+    if (!sheetStepId) return;
+    var id = sheetStepId;
+    sfx('tap');
+    closeSheet();
+    openUnitVideos(id);
+  });
+
+  /* 한 유닛의 원리 영상만 모아 보기 */
+  function openUnitVideos(stepId) {
+    var st = D.stepsById[stepId];
+    if (!st) return;
+    view.videoStep = stepId;
+    setScreen('video');
+    var first = (st.videos || [])[0];
+    if (first && $('videoList') && !$('videoList').querySelector('.vcell')) {
+      /* 연결된 영상이 하나도 없을 때만 모든 영상으로 되돌린다 */
+      view.videoStep = null;
+      renderVideoList();
+    }
+  }
+
+  /* 게임 · 영상 · 구구단 화면의 🏠 */
+  $('btnGameBack').addEventListener('click', function () {
+    if (GAME) { stopGameTimers(); GAME = null; renderGameList(); }
+    else setScreen('home');
+  });
+  $('btnVideoBack').addEventListener('click', function () { view.videoStep = null; setScreen('home'); });
   bindClick('btnGuguBack', function () {
     GUGU.drill = null;
     setScreen('home');
@@ -3637,18 +4146,16 @@
   bindClick('tabGuguTable', function () { switchGuguTab('table'); });
   bindClick('tabGuguDrill', function () { switchGuguTab('drill'); });
 
-  $('btnGameBack').addEventListener('click', function () {
-    if (GAME) { stopGameTimers(); GAME = null; renderGameList(); }
-    else setScreen('home');
-  });
-  $('btnVideoBack').addEventListener('click', function () { setScreen('home'); });
-
+  /* 영상 모달 */
   $('videoClose').addEventListener('click', function () { closeVideo(); });
   $('videoModal').addEventListener('click', function (ev) {
     if (ev.target === this) closeVideo();
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev && ev.key === 'Escape' && !$('videoModal').classList.contains('hidden')) closeVideo();
+    if (ev && ev.key === 'Escape') {
+      if (!$('videoModal').classList.contains('hidden')) { closeVideo(); return; }
+      if (isSheetOpen()) closeSheet();
+    }
   });
 
   /* 숫자 키패드를 대신할 물리 키보드 입력(태블릿 키보드·테스트용) */
@@ -3798,6 +4305,105 @@
         a: q ? q.a : null, b: q ? q.b : null, answer: q ? q.a * q.b : null
       };
     },
-    guguState: function () { return JSON.parse(JSON.stringify(state.gugudan)); }
+    guguState: function () { return JSON.parse(JSON.stringify(state.gugudan)); },
+    /* v10 : 홈 타일 · 보물지도 · 바텀시트 · 콤보 */
+    tiles: function () {
+      return D.modes.map(function (m) {
+        var units = modeUnits(m.id), done = modeDone(m.id);
+        return { mode: m.id, name: OP_NAME[m.id], emoji: modeEmoji(m.id), done: done, total: units.length };
+      });
+    },
+    recommend: function () {
+      var r = recommend();
+      return { stepId: r.step ? r.step.id : null, no: r.step ? r.step.no : 0, title: r.step ? r.step.title : '',
+               world: r.step ? (r.step.world || r.step.mode) : '', qi: r.qi || 0, tab: r.tab, resume: !!r.resume };
+    },
+    openArea: openArea,
+    area: function () { return view.filter; },
+    mapNodes: function () {
+      var box = $('stageMap');
+      if (!box) return [];
+      return Array.prototype.map.call(box.querySelectorAll('.node'), function (n) {
+        return {
+          stepId: n.getAttribute('data-step'),
+          no: Number(n.querySelector('.nno') ? n.querySelector('.nno').textContent : 0),
+          done: n.getAttribute('data-done') === '1',
+          now: n.classList.contains('is-now'),
+          pulse: n.classList.contains('is-now'),
+          label: n.querySelector('.nname') ? n.querySelector('.nname').textContent : '',
+          stars: n.querySelector('.nstar') ? n.querySelector('.nstar').textContent : '',
+          disabled: !!n.disabled
+        };
+      });
+    },
+    nodeEl: function (stepId) {
+      var box = $('stageMap');
+      return box ? box.querySelector('.node[data-step="' + stepId + '"]') : null;
+    },
+    openSheet: openSheet,
+    closeSheet: closeSheet,
+    sheet: function () {
+      var s = $('nodeSheet');
+      var open = !!s && s.classList.contains('open');
+      return {
+        open: open,
+        stepId: open ? s.getAttribute('data-step') || sheetStepId : sheetStepId,
+        title: $('sheetTitle') ? $('sheetTitle').textContent : '',
+        quizSub: $('sheetQuizSub') ? $('sheetQuizSub').textContent : '',
+        buttons: ['sheetPrinciple', 'sheetQuiz', 'sheetVideo'].map(function (id) {
+          var el = $(id);
+          return { id: id, text: el ? el.textContent.replace(/\s+/g, ' ').trim() : '', step: el ? el.getAttribute('data-step') : null };
+        })
+      };
+    },
+    sheetButton: function (which) {
+      var map = { principle: 'sheetPrinciple', quiz: 'sheetQuiz', video: 'sheetVideo' };
+      var el = $(map[which]);
+      if (el) el.click();
+    },
+    nav: function () {
+      var on = document.querySelector('#bottomNav .nav-btn.on');
+      return on ? on.getAttribute('data-nav') : '';
+    },
+    navTo: goNav,
+    pressNav: function (name) {
+      var map = { home: 'navHome', gugu: 'navGugu', game: 'navGame', video: 'navVideo' };
+      var el = $(map[name]);
+      if (el) el.click();
+    },
+    quizState: function () {
+      if (!quiz) return null;
+      return {
+        qi: quiz.qi, score: quiz.score, combo: quiz.combo, bestCombo: quiz.bestCombo, bonus: quiz.bonus,
+        locked: !!quiz.locked, answered: answeredCount(), records: JSON.parse(JSON.stringify(quiz.records))
+      };
+    },
+    progress: function () {
+      var step = D.stepsById[view.stepId];
+      var bar = $('qProgressBar');
+      return {
+        answered: answeredCount(),
+        total: step ? step.questions.length : 0,
+        width: bar ? bar.style.width : '',
+        text: $('qProgressTxt') ? $('qProgressTxt').textContent : ''
+      };
+    },
+    comboText: function () { return $('comboBadge') ? $('comboBadge').textContent : ''; },
+    comboClass: function () { return $('comboBadge') ? $('comboBadge').className : ''; },
+    answerOk: function (v) { answerChoice(D.stepsById[view.stepId], currentQ(), v, null, $('panelQuiz').querySelector('.choices'), $('panelQuiz').querySelector('.fb'), $('panelQuiz').querySelector('.nextbtn'), $('panelQuiz').querySelector('.hintbox'), $('panelQuiz').querySelector('.hintbtn')); },
+    session: function () { return view.stepId ? sessionStats(D.stepsById[view.stepId]) : null; },
+    confettiCount: function () { return document.querySelectorAll('#confetti i').length; },
+    flyStars: function () { return document.querySelectorAll('.flystar').length; },
+    videoInfo: function () {
+      return {
+        unit: view.videoStep,
+        cells: document.querySelectorAll('#videoList .vcell').length,
+        title: $('videoTitle') ? $('videoTitle').textContent : '',
+        sub: $('videoSub') ? $('videoSub').textContent : ''
+      };
+    },
+    openUnitVideos: openUnitVideos,
+    retry: function () { if (view.stepId) openStep(view.stepId, 'quiz'); },
+    areaName: modeName, areaEmoji: modeEmoji, shortTitle: stepShort
   };
 })();
