@@ -1,18 +1,23 @@
 {
-  "name": "유니혀니의 영어 놀이터",
-  "short_name": "영어",
-  "description": "놀이처럼 말하며 배우는 유니혀니의 영어 놀이터",
+  "name": "유니혀니 영어·파닉스 놀이터",
+  "short_name": "영어·파닉스",
+  "description": "파닉스 16유닛 소리 모험과 Lv.1~6 영어 회화 놀이를 한곳에서",
   "lang": "ko",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fff6f9",
-  "theme_color": "#fff6f9",
+  "background_color": "#fff8ee",
+  "theme_color": "#fff8ee",
+  "categories": [
+    "education",
+    "kids"
+  ],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

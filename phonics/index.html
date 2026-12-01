@@ -2,292 +2,46 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../gate.js"></script>
-<script src="../pwa-install.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff8ee">
-<meta name="format-detection" content="telephone=no">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="파닉스 놀이터">
-<meta name="application-name" content="유니혀니 파닉스 놀이터">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<title>유니혀니 파닉스 놀이터</title>
+<title>유니혀니 영어·파닉스 놀이터로 이동 중…</title>
+<link rel="canonical" href="../english/">
+<script>
+/* 파닉스 놀이터는 영어·파닉스 놀이터(../english/)로 통합되었습니다.
+   ./phonics/ 주소를 북마크·홈 화면에 두고 있어도 그대로 이어집니다. */
+(function () {
+  var to = '../english/' + (location.hash || '');
+  try { location.replace(to); } catch (e) { }
+  window.setTimeout(function () {
+    try { location.href = to; } catch (e) { }
+  }, 1200);
+})();
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;min-height:100%}
 body{
-  margin:0;min-height:100dvh;color:#33304a;font-size:17px;
+  margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;
+  color:#33304a;font-size:17px;text-align:center;word-break:keep-all;
   font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   background:linear-gradient(168deg,#fff9f1 0%,#eef7ff 52%,#f1fdf5 100%) fixed;
-  -webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-x:hidden;
 }
-button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-p,h1,h2,h3{margin:0}
-.hidden{display:none!important}
-.wrap{width:100%;max-width:560px;margin:0 auto;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
-
-/* ── 머리글 ── */
-.hd{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
-.hd-t{flex:1;min-width:0}
-.hd h1{font-size:1.14rem;font-weight:900;letter-spacing:-.6px;color:#3a3350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hd p{margin-top:2px;font-size:.73rem;font-weight:700;color:#948ea8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iconbtn{width:46px;height:46px;flex:none;border-radius:16px;background:#fff;font-size:1.1rem;line-height:1;
-  display:grid;place-items:center;box-shadow:0 4px 12px rgba(120,110,160,.16)}
-.iconbtn:active{transform:scale(.94)}
-.iconbtn.off{opacity:.42}
-
-/* ── 별 히어로 ── */
-.hero{position:relative;overflow:hidden;border-radius:24px;padding:14px 15px;
-  background:linear-gradient(140deg,#ffe9ae,#ffc79b 58%,#b9e6c8);box-shadow:0 12px 24px rgba(255,165,125,.28)}
-.hero::after{content:"";position:absolute;right:-26px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.35)}
-.hero-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.hero-top>b{font-size:.9rem;font-weight:900;color:#8a5200}
-.hero-star{display:flex;align-items:baseline;gap:3px;font-weight:900;color:#a15c00}
-.hero-star i{font-style:normal;font-size:1.3rem;color:#fff3c4;text-shadow:0 1px 0 #e08a00}
-.hero-star b{font-size:1.22rem;font-variant-numeric:tabular-nums}
-.hero-star small{font-size:.72rem;color:#8a6a3a}
-.hero-msg{position:relative;margin-top:8px;font-size:.85rem;font-weight:800;color:#7a4a00;line-height:1.45}
-
-/* ── 이어하기 ── */
-.resume{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:12px;border-radius:20px;
-  background:#fff;text-align:left;box-shadow:0 8px 18px rgba(120,110,160,.16),inset 0 0 0 2px #ffe1a8}
-.resume:active{transform:scale(.99)}
-.resume .ri{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:1.1rem;
-  background:linear-gradient(140deg,#ffe08a,#ffb04d);color:#5a3a00}
-.resume .rt{flex:1;min-width:0}
-.resume .rt b{display:block;font-size:.92rem;font-weight:900;color:#3a3350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.resume .rt span{display:block;margin-top:2px;font-size:.75rem;font-weight:800;color:#a49db8}
-
-/* ── 단계 묶음 ── */
-.levelhead{display:flex;align-items:center;gap:9px;margin:16px 2px 2px}
-.levelhead .li{width:36px;height:36px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:1.1rem;
-  background:#fff;box-shadow:0 3px 8px rgba(120,110,160,.14)}
-.levelhead .lv{min-width:0}
-.levelhead .lv b{display:block;font-size:.97rem;font-weight:900;color:#4a4266;white-space:nowrap}
-.levelhead .lv small{display:block;margin-top:1px;font-size:.71rem;font-weight:800;color:#a9a3ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.units{display:flex;flex-direction:column;gap:9px;margin-top:7px}
-.unit{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:78px;padding:11px 12px;
-  border-radius:21px;background:#fff;text-align:left;box-shadow:0 8px 18px rgba(120,110,160,.13)}
-.unit:active{transform:scale(.99)}
-.unit .ui{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:1.4rem;background:#eef4ff}
-.unit .ut{flex:1;min-width:0}
-.unit .ut b{display:block;font-size:.95rem;font-weight:900;color:#3a3350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.unit .ut span{display:block;margin-top:2px;font-size:.73rem;font-weight:700;color:#948ea8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.unit .us{flex:none;font-size:.76rem;font-weight:900;color:#c07a00;background:#fff6e3;border-radius:99px;padding:4px 8px;white-space:nowrap}
-.unit .us.zero{color:#b3adc4;background:#f4f2fa}
-.t-green .ui{background:#e7fbef}
-.t-blue .ui{background:#e6f0ff}
-.t-purple .ui{background:#f1ebff}
-.hint{margin-top:14px;text-align:center;font-size:.73rem;font-weight:700;color:#a9a3ba;line-height:1.5}
-
-/* ── 단계 화면 머리 ── */
-.c-head{display:flex;align-items:center;gap:9px;margin-bottom:11px}
-.c-head .ci{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:1.3rem;background:#fff;
-  box-shadow:0 4px 12px rgba(120,110,160,.16)}
-.c-head .cht{flex:1;min-width:0}
-.c-head h2{font-size:1.02rem;font-weight:900;color:#3a3350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c-head p{margin-top:1px;font-size:.72rem;font-weight:700;color:#948ea8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c-star{flex:none;font-size:.8rem;font-weight:900;color:#ffb020;white-space:nowrap;background:#fff6e3;border-radius:99px;padding:4px 9px}
-
-/* ── 탭 ── */
-.tabs{display:flex;gap:6px;background:#fff;border-radius:18px;padding:5px;margin-bottom:11px;
-  box-shadow:0 6px 16px rgba(120,110,160,.12)}
-.tab{flex:1;min-height:46px;border-radius:14px;font-size:.9rem;font-weight:900;color:#8a83a0}
-.tab.on{background:linear-gradient(140deg,#ffe08a,#ffb04d);color:#5a3a00;box-shadow:0 4px 10px rgba(255,170,70,.3)}
-
-/* ── 카드 ── */
-.card{background:#fff;border-radius:23px;padding:13px;box-shadow:0 10px 22px rgba(120,110,160,.13)}
-.card+.card{margin-top:9px}
-
-/* ── 규칙 ── */
-.ruletag{display:inline-block;margin-bottom:6px;font-size:.7rem;font-weight:900;color:#8a5200;background:#fff4d9;border-radius:99px;padding:3px 9px}
-.ruletext{font-size:.95rem;font-weight:900;color:#3a3350;line-height:1.5}
-.ruletip{margin-top:5px;font-size:.77rem;font-weight:700;color:#948ea8;line-height:1.45}
-
-/* ── 패턴 시각 ── */
-.patwrap{display:flex;justify-content:center;padding:10px 0 2px}
-.patword{display:inline-flex;align-items:flex-end;gap:5px}
-.lt{width:38px;height:46px;display:grid;place-items:center;border-radius:12px;background:#f5f3fc;color:#4b4368;
-  font-size:1.3rem;font-weight:900;line-height:1;box-shadow:inset 0 0 0 2px #eae4f8}
-.lt.hi{background:linear-gradient(140deg,#ffe08a,#ffb04d);color:#5a3a00;box-shadow:0 4px 10px rgba(255,170,70,.32)}
-.lt.long{background:linear-gradient(140deg,#a8f0c6,#4fc47c);color:#0a4f28;box-shadow:0 4px 10px rgba(60,180,120,.3)}
-.lt.silent{background:#f0eef7;color:#c3bcd4;box-shadow:inset 0 0 0 2px #e4dff2;text-decoration:line-through}
-.magicword{display:grid;gap:4px 5px;width:100%;max-width:300px;margin:0 auto}
-.magicword .lt{width:100%}
-.magicword .arch{align-self:end;height:26px;border:2.5px dashed #ffa53c;border-bottom:0;
-  border-radius:14px 14px 0 0;position:relative;margin-bottom:2px}
-.magicword .arch::after{content:"▼";position:absolute;left:-7px;bottom:-9px;font-size:.62rem;color:#ffa53c}
-.lettervis{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.lettervis .lvsep{font-size:1rem;font-weight:900;color:#c3bcd4}
-.lettervis .kw{padding:10px 15px;border-radius:14px;background:#f5f3fc;box-shadow:inset 0 0 0 2px #eae4f8;
-  font-size:1.02rem;font-weight:900;color:#4b4368}
-.lettervis .snd{font-size:.8rem;font-weight:900;color:#8a83a0}
-.patlabel{margin-top:7px;text-align:center;font-size:.73rem;font-weight:800;color:#a9a3ba}
-
-/* ── 속도 · 칩 ── */
-.rowlabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 6px}
-.rowlabel b{font-size:.8rem;font-weight:900;color:#8a83a0}
-.speed{display:flex;gap:6px}
-.speed button{min-height:44px;padding:0 13px;border-radius:14px;font-size:.84rem;font-weight:900;color:#6d6588;
-  background:#f4f1fb;box-shadow:inset 0 0 0 2px #ece6f9}
-.speed button.on{background:#3d8bfd;color:#fff;box-shadow:0 4px 10px rgba(61,139,253,.3)}
-.patbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.patbar button{min-height:44px;min-width:44px;padding:0 13px;border-radius:14px;font-size:.85rem;font-weight:900;color:#6d6588;
-  background:#fff;box-shadow:0 3px 9px rgba(120,110,160,.14)}
-.patbar button.on{background:linear-gradient(140deg,#8fd0ff,#3d8bfd);color:#fff;box-shadow:0 4px 10px rgba(61,139,253,.3)}
-
-/* ── 3단계 ── */
-.steps{display:flex;gap:6px;margin-bottom:10px}
-.steps button{flex:1;min-height:46px;border-radius:15px;font-size:.85rem;font-weight:900;color:#7a7391;
-  background:#fff;box-shadow:0 3px 9px rgba(120,110,160,.13)}
-.steps button.on{background:linear-gradient(140deg,#8ce6b4,#2fbf71);color:#064a22;box-shadow:0 4px 10px rgba(47,191,113,.28)}
-.stepnote{margin:0 0 8px;font-size:.74rem;font-weight:800;color:#a9a3ba;line-height:1.45}
-
-/* ── 단어 카드 ── */
-.wordgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.wordgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.wcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:60px;
-  padding:6px 3px;border-radius:15px;background:#fbfaff;box-shadow:0 3px 8px rgba(120,110,160,.13),inset 0 0 0 1.5px #efeaf9}
-.wcard:active{transform:scale(.97)}
-.wcard .wt{font-size:clamp(.78rem,3.6vw,1.02rem);font-weight:900;color:#3a3350;line-height:1.15;text-align:center;
-  letter-spacing:-.2px;overflow-wrap:anywhere}
-.wcard .wt i{font-style:normal;background:#fff0c8;border-radius:4px;padding:0 1px}
-.wcard .wt i.magic{background:#c9f3d9}
-.wcard .wt i.dim,.line .ltx i.dim{background:#ece8f5;color:#b6afc9;text-decoration:line-through}
-.wcard.on{background:linear-gradient(140deg,#fff6df,#ffe9c0);box-shadow:0 6px 14px rgba(255,180,90,.28),inset 0 0 0 2px #ffcf7a}
-.segrow{display:none;width:100%;margin-top:5px;align-items:center;justify-content:center;gap:1px;flex-wrap:nowrap}
-.wcard.on .segrow{display:flex}
-.seg{min-width:15px;padding:1px 1px;border-radius:6px;font-size:.6rem;font-weight:900;color:#6d6588;background:#f2eefb;text-align:center}
-.seg.hi{background:#ffd166;color:#5a3a00}
-.seg.magic{background:#9ff0be;color:#0a4f28}
-.seg.silent{background:#ece8f5;color:#b6afc9;text-decoration:line-through}
-.seg.lit{background:#3d8bfd;color:#fff}
-
-/* ── 구 · 문장 ── */
-.lines{display:flex;flex-direction:column;gap:7px}
-.line{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:9px 12px;border-radius:16px;
-  background:#fbfaff;text-align:left;box-shadow:0 3px 8px rgba(120,110,160,.12),inset 0 0 0 1.5px #efeaf9}
-.line:active{transform:scale(.99)}
-.line .ltx{flex:1;min-width:0;font-size:.98rem;font-weight:900;color:#3a3350;line-height:1.4}
-.line .ltx i{font-style:normal;background:#fff0c8;border-radius:4px;padding:0 2px}
-.line .ltx i.magic{background:#c9f3d9}
-.line .lic{flex:none;font-size:1rem;color:#c3bcd4}
-.line.on{background:linear-gradient(140deg,#eaf3ff,#d7e9ff);box-shadow:inset 0 0 0 2px #b9d6ff}
-.empty{padding:16px 8px;text-align:center;font-size:.82rem;font-weight:800;color:#a9a3ba;line-height:1.5}
-.empty button{margin-top:9px;min-height:44px;padding:0 16px;border-radius:14px;font-size:.85rem;font-weight:900;
-  color:#1c5aa8;background:#e6f0ff}
-
-/* ── 퀴즈 ── */
-.qbar{display:flex;gap:3px;margin-bottom:9px}
-.qbar i{flex:1 1 0;height:8px;border-radius:99px;background:#eee8f8}
-.qbar i.on{background:linear-gradient(90deg,#ffcf5c,#ff9f1c)}
-.qbar i.cur{background:#3d8bfd}
-.qmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
-.qmeta b{font-size:.78rem;font-weight:900;color:#9a94ae}
-.qmeta .qscore{font-size:.76rem;font-weight:900;color:#ff9f1c}
-.prompt{font-size:1rem;font-weight:900;color:#3a3350;line-height:1.4;margin-bottom:9px}
-.qvisual{margin-bottom:9px}
-.bigbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:96px;
-  border-radius:20px;background:linear-gradient(140deg,#e9f3ff,#d6e8ff);box-shadow:inset 0 0 0 2px #c3dcff}
-.bigbtn .bi{font-size:2rem;line-height:1}
-.bigbtn .bt{font-size:.78rem;font-weight:900;color:#3f6ea8}
-.bigbtn:active{transform:scale(.98)}
-.blankword{display:grid;place-items:center;padding:17px 8px;border-radius:20px;background:linear-gradient(140deg,#fff6df,#ffe9c0);
-  box-shadow:inset 0 0 0 2px #ffd98f}
-.blankword b{font-size:clamp(1.5rem,8vw,2rem);font-weight:900;color:#8a5200;letter-spacing:3px;line-height:1.1}
-.qtag{display:inline-block;margin-bottom:6px;font-size:.68rem;font-weight:900;color:#3f6ea8;background:#e6f0ff;border-radius:99px;padding:3px 9px}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
-.choices.one{grid-template-columns:1fr}
-.choices.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.choice,.tab,.steps button,.donebtn,.patbar button,.speed button,.empty button{display:flex;align-items:center;justify-content:center;text-align:center}
-.choice{min-height:58px;padding:6px 8px;border-radius:17px;background:#fff;font-size:1.1rem;font-weight:900;color:#3a3350;
-  box-shadow:0 4px 0 #e8e2f4;line-height:1.2;overflow-wrap:anywhere}
-.choice.long{font-size:.86rem}
-.choice:active{transform:translateY(1px);box-shadow:0 3px 0 #e8e2f4}
-.choice.wrong{background:#ffe9e9;color:#a8332c;box-shadow:0 4px 0 #f7c9c9;text-decoration:line-through;opacity:.85}
-.choice.right{background:linear-gradient(140deg,#9ae6b0,#40c057);color:#054d1e;box-shadow:0 4px 0 #2f9e44}
-.hintbox{margin-top:9px;border-radius:18px;background:#fff9ec;padding:11px 12px;box-shadow:inset 0 0 0 2px #ffe1a8}
-.hinttag{display:block;margin-bottom:4px;font-size:.73rem;font-weight:900;color:#c07a00}
-.hinttext{font-size:.87rem;font-weight:800;color:#8a5c10;line-height:1.5}
-.fb{margin-top:9px;border-radius:16px;padding:11px 12px;font-size:.9rem;font-weight:900;line-height:1.45}
-.fb.good{background:#eafcf0;color:#12813f;box-shadow:inset 0 0 0 2px #b7ecc9}
-.fb .explain{display:block;margin-top:4px;font-size:.84rem;font-weight:800;color:#2f6b47;line-height:1.45}
-.done{text-align:center;padding:18px 12px 16px}
-.done .deco{font-size:2.4rem;line-height:1}
-.done-stars{margin:8px 0 4px;font-size:1.7rem;letter-spacing:4px;color:#e6e0f0;line-height:1}
-.done-stars .on{color:#ffb020;text-shadow:0 3px 8px rgba(255,170,30,.35)}
-.done h3{margin-top:5px;font-size:1.06rem;font-weight:900;color:#3a3350}
-.done .dsub{margin-top:5px;font-size:.85rem;font-weight:800;color:#8f8aa5;line-height:1.45}
-.donebtn{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:17px;font-size:.95rem;font-weight:900}
-.donebtn.main{color:#5a3a00;background:linear-gradient(140deg,#ffe08a,#ffb04d)}
-.donebtn.ghost{color:#6a5b9a;background:#fff;box-shadow:inset 0 0 0 2px #e9e2fa}
+.card{width:100%;max-width:360px;background:#fff;border-radius:26px;padding:26px 22px 22px;
+  box-shadow:0 18px 40px rgba(120,110,160,.16)}
+.emo{font-size:46px;line-height:1}
+h1{margin:10px 0 6px;font-size:1.12rem;font-weight:900;letter-spacing:-.5px}
+p{margin:0;font-size:.86rem;font-weight:700;color:#7c7590;line-height:1.5}
+a{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:18px;
+  padding:13px 18px;border-radius:16px;background:#ff9f43;color:#fff;font-weight:900;
+  font-size:.95rem;text-decoration:none;box-shadow:0 8px 18px rgba(255,159,67,.34)}
+a:active{transform:scale(.98)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hd">
-    <button id="btnBack" class="iconbtn hidden" aria-label="뒤로 가기">←</button>
-    <div class="hd-t">
-      <h1 id="appTitle">유니혀니 파닉스 놀이터</h1>
-      <p id="appSub">소리를 듣고, 단어 · 구 · 문장으로 읽어요</p>
-    </div>
-    <button id="btnSound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
-  </header>
-
-  <!-- ══════════ 첫 화면 ══════════ -->
-  <section id="screenHome">
-    <div class="hero">
-      <div class="hero-top">
-        <b>내가 모은 별</b>
-        <span class="hero-star"><i>★</i><b id="starCount">0</b><small id="starMax">/ 0</small></span>
-      </div>
-      <p class="hero-msg" id="homeMsg">오늘은 어떤 소리를 배워 볼까요?</p>
-    </div>
-
-    <button id="resumeCard" class="resume hidden" aria-label="이어서 하기">
-      <span class="ri">▶</span>
-      <span class="rt"><b id="resumeTitle"></b><span id="resumeSub"></span></span>
-    </button>
-
-    <div id="levelList"></div>
-    <p class="hint">Reading Universe 읽기 시트의 단어 · 구 · 문장으로 만들었어요<br>홈 화면에 추가하면 앱처럼 열려요</p>
-  </section>
-
-  <!-- ══════════ 단계 화면 ══════════ -->
-  <section id="screenUnit" class="hidden">
-    <div class="c-head">
-      <span class="ci" id="unitIcon">🍎</span>
-      <div class="cht">
-        <h2 id="unitTitle"></h2>
-        <p id="unitSub"></p>
-      </div>
-      <span class="c-star" id="unitStar">★ 0</span>
-    </div>
-
-    <div class="tabs">
-      <button id="tabListen" class="tab on">🔊 듣기</button>
-      <button id="tabQuiz" class="tab">❓ 퀴즈</button>
-    </div>
-
-    <div id="panelListen" class="panel"></div>
-    <div id="panelQuiz" class="panel hidden"></div>
-  </section>
-</div>
-
-<script src="data.js"></script>
-<script src="app.js"></script>
-<script>
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
-  });
-}
-</script>
+  <div class="card">
+    <div class="emo">🔤</div>
+    <h1>영어·파닉스 놀이터로 옮겼어요</h1>
+    <p>파닉스 16유닛과 영어 회화 Lv.1~6이<br>한 놀이터로 합쳐졌어요.<br>잠시 후 자동으로 열립니다.</p>
+    <a href="../english/">유니혀니 영어·파닉스 놀이터 열기 →</a>
+  </div>
 </body>
 </html>
