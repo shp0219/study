@@ -911,7 +911,7 @@
 
   /* 테스트/다른 화면에서 쓰는 공개 API */
   var App = {
-    version: '5.0.0',
+    version: '6.0.0',
     data: DATA,
     catalog: CATALOG,
     groups: GROUPS,
