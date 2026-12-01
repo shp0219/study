@@ -1,4 +1,4 @@
-/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v8)
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v9)
    · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17단계 · 177문항
    · 원리 체험 17종 + 퀴즈 3형식(객관식 · 중간 식 빈칸 · ⚡ 암산 도전) + 내장 숫자 키패드
    · v5 추가 : 구구단 표(2~9단) & 단별 집중 연습(9문제 · 내장 키패드 · 기록 저장)
@@ -9,7 +9,11 @@
    · 빈칸 채점은 고정 배열 비교가 아니라 '수학적 동치' 검사(validateBlanks)입니다.
      아이가 다른 순서로 갈라도 식이 참이면 정답으로 인정합니다.
    · 오답이면 풀이(explain)를 보여주지 않고 힌트(그림)만 노출합니다.
-   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v1, v1~v7 상태와 호환)
+   · v9 : 포도 동화 스토리·모험판
+          · 4개 월드(🌈 더하기 나라 → 🏝️ 빼기 섬 → ⛰️ 곱하기 산 → 🌊 나누기 바다)의 입장·응원 말풍선·클리어 대사
+          · 유니/혀니 프로필을 localStorage['uni_math_state_v2'].profiles.yuni / .hyeoni 로 완전히 분리
+          · 매 터치마다 현재 월드·유닛·문제 번호·별을 adventure 에 즉시 저장 → '▶ 이어서 모험하기'
+   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v2, v8 이하 v1 저장값은 유니 프로필로 이어 받음)
    · 구구단 연습 기록은 같은 키의 gugudan 필드에 따로 저장한다(별 17개 계산과 섞이지 않음).
    · ../gate.js(기기 승인) · ../pwa-install.js(설치 배너)가 없어도 그대로 동작합니다. */
 (function () {
@@ -18,7 +22,13 @@
   var D = window.MATH_DATA;
   if (!D || !D.steps || !D.steps.length) return;
 
-  var KEY = 'uni_math_state_v1';
+  var KEY = 'uni_math_state_v2';          /* v9 : 유니·혀니 프로필 분리 저장 */
+  var OLD_KEY = 'uni_math_state_v1';      /* v1~v8 저장값(유니 프로필로 이어 받기) */
+  var PROFILE_IDS = ['yuni', 'hyeoni'];
+  var PROFILE_INFO = {
+    yuni: { id: 'yuni', name: '유니', emoji: '🌞', note: '가윤' },
+    hyeoni: { id: 'hyeoni', name: '혀니', emoji: '🌱', note: '강현' }
+  };
 
   /* ───────────── 작은 도우미 ───────────── */
   function $(id) { return document.getElementById(id); }
@@ -101,15 +111,16 @@
     return { plays: 0, stars: 0, correct: 0, total: 0, best: {}, lastStars: 0, lastMode: '' };
   }
   function blankState() {
-    return { v: 1, stars: 0, done: {}, starsByStep: {}, resume: null, updatedAt: 0, games: blankGames(), gugudan: blankGugudan() };
+    return {
+      v: 1, stars: 0, done: {}, starsByStep: {}, resume: null, updatedAt: 0,
+      world: 'add', adventure: null, cleared: {},
+      games: blankGames(), gugudan: blankGugudan()
+    };
   }
-  function loadState() {
+
+  /* ── 프로필 하나(유니 또는 혀니)의 저장값을 읽어 안전한 모양으로 다듬는다 ── */
+  function sanitizeProfile(p) {
     var s = blankState();
-    var raw = null;
-    try { raw = window.localStorage ? window.localStorage.getItem(KEY) : null; } catch (e) { raw = null; }
-    if (!raw) return s;
-    var p = null;
-    try { p = JSON.parse(raw); } catch (e) { return s; }
     if (!p || typeof p !== 'object') return s;
 
     if (p.done && typeof p.done === 'object') {
@@ -184,19 +195,126 @@
         }
       }
     }
+
+    /* v9 : 마지막으로 보던 월드 · 완주한 월드 · 멈춘 모험 위치
+       (예전 data.js가 캐시에 남아 D.worldsById 가 없어도 그대로 동작하게 둔다) */
+    var WB = D.worldsById || {};
+    var w = String(p.world || '');
+    if (WB[w]) s.world = w;
+    if (p.cleared && typeof p.cleared === 'object') {
+      for (var cw in p.cleared) { if (WB[cw] && p.cleared[cw]) s.cleared[cw] = true; }
+    }
+    var ad = p.adventure;
+    if (ad && typeof ad === 'object') {
+      var stAd = (ad.stepId && D.stepsById[ad.stepId]) ? D.stepsById[ad.stepId] : null;
+      var wi = String(ad.world || (stAd ? stAd.mode : ''));
+      if (!WB[wi]) wi = stAd ? stAd.mode : 'add';
+      var qlen = stAd ? stAd.questions.length : 1;
+      var aqi = Math.floor(Number(ad.qi) || 0);
+      if (!isFinite(aqi) || aqi < 0) aqi = 0;
+      if (aqi > qlen - 1) aqi = qlen - 1;
+      s.adventure = {
+        world: wi,
+        stepId: stAd ? stAd.id : null,
+        no: stAd ? stAd.no : 0,
+        qi: aqi,
+        tab: ad.tab === 'quiz' ? 'quiz' : 'principle',
+        score: Math.max(0, Math.floor(Number(ad.score) || 0)),
+        stars: Math.max(0, Math.floor(Number(ad.stars) || s.stars)),
+        updatedAt: Number(ad.updatedAt) || 0
+      };
+      if (s.adventure.stepId && s.done[s.adventure.stepId]) s.adventure = null;
+      if (s.adventure) s.world = s.adventure.world;
+    }
     return s;
   }
+
+  function readRaw(key) {
+    try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+  }
+  function parseRaw(raw) {
+    if (!raw) return null;
+    try {
+      var p = JSON.parse(raw);
+      return (p && typeof p === 'object') ? p : null;
+    } catch (e) { return null; }
+  }
+
+  /* ── 저장 뿌리 ──────────────────────────────────────────────
+     { v:2, active:'yuni'|'hyeoni', profiles:{ yuni:{...}, hyeoni:{...} } }
+     프로필 안쪽 모양은 v1과 같아서 v1~v8 저장값을 그대로 이어 받을 수 있다. */
+  function loadRoot() {
+    var root = { v: 2, active: 'yuni', profiles: {}, updatedAt: 0, migrated: '' };
+    var p = parseRaw(readRaw(KEY));
+    var legacy = null;
+
+    if (p && p.profiles && typeof p.profiles === 'object') {
+      for (var i = 0; i < PROFILE_IDS.length; i++) {
+        var id = PROFILE_IDS[i];
+        root.profiles[id] = sanitizeProfile(p.profiles[id]);
+      }
+      root.active = PROFILE_IDS.indexOf(String(p.active)) >= 0 ? String(p.active) : 'yuni';
+      if (typeof p.updatedAt === 'number') root.updatedAt = p.updatedAt;
+    } else if (p && (p.done || p.starsByStep || p.resume || p.stars || p.games || p.gugudan)) {
+      legacy = p;                                   /* v1~v8 저장값 → 유니 프로필 */
+    } else {
+      legacy = parseRaw(readRaw(OLD_KEY));          /* v2 키가 비어 있으면 예전 키도 살핀다 */
+    }
+
+    for (var j = 0; j < PROFILE_IDS.length; j++) {
+      if (!root.profiles[PROFILE_IDS[j]]) root.profiles[PROFILE_IDS[j]] = blankState();
+    }
+    if (legacy) {
+      root.profiles.yuni = sanitizeProfile(legacy);
+      root.active = 'yuni';
+      root.migrated = 'v1';
+    }
+    return root;
+  }
+
+  var ROOT = loadRoot();
+  var activeProfile = ROOT.active;
+  var state = ROOT.profiles[activeProfile] || blankState();
+  var migratedFrom = ROOT.migrated || '';
+
   function saveState() {
     state.updatedAt = Date.now();
+    ROOT.v = 2;
+    ROOT.active = activeProfile;
+    ROOT.profiles[activeProfile] = state;
+    ROOT.updatedAt = state.updatedAt;
     try {
-      if (window.localStorage) window.localStorage.setItem(KEY, JSON.stringify(state));
+      if (window.localStorage) window.localStorage.setItem(KEY, JSON.stringify(ROOT));
     } catch (e) { /* 저장 공간이 막혀 있어도 앱은 계속 동작 */ }
   }
 
-  var state = loadState();
+  function profileStars(id) {
+    var p = ROOT.profiles[id];
+    return p ? Math.max(0, Math.floor(Number(p.stars) || 0)) : 0;
+  }
+
+  /* 유니 ↔ 혀니 : 지금까지의 진행을 각자 저장해 두고, 고른 프로필의 상태로 갈아탄다. */
+  function switchProfile(id) {
+    id = String(id);
+    if (PROFILE_IDS.indexOf(id) < 0 || id === activeProfile) return activeProfile;
+    ROOT.profiles[activeProfile] = state;
+    activeProfile = id;
+    if (!ROOT.profiles[id]) ROOT.profiles[id] = blankState();
+    state = ROOT.profiles[id];
+    ROOT.active = id;
+    view.stepId = null;
+    view.tab = 'principle';
+    if (D.worldsById && D.worldsById[state.world]) view.filter = state.world;
+    quiz = null;
+    saveState();
+    setScreen('home');
+    return activeProfile;
+  }
+
+  if (migratedFrom) saveState();
 
   /* ───────────── 화면 상태 ───────────── */
-  var view = { screen: 'home', stepId: null, tab: 'principle', filter: 'add', gtab: 'table' };
+  var view = { screen: 'home', stepId: null, tab: 'principle', filter: (D.worldsById && D.worldsById[state.world]) ? state.world : 'add', gtab: 'table' };
   var quiz = null;                 /* { qi, score, tries, records, locked } */
   var principleState = {};         /* 단계별 체험기 조절값 기억 */
   var GAME = null;
@@ -221,28 +339,139 @@
 
   function stepStar(id) { return state.starsByStep[id] ? 1 : 0; }
 
+  /* ───────────── 포도 스토리 (v9) ───────────── */
+  function worldById(id) { return (D.worldsById && D.worldsById[id]) ? D.worldsById[id] : null; }
+  function worldOfStep(st) { return (st && worldById(st.world || st.mode)) ? worldById(st.world || st.mode) : null; }
+  function me() { return PROFILE_INFO[activeProfile] || PROFILE_INFO.yuni; }
+  function pickLine(list, n) {
+    if (!list || !list.length) return '';
+    var i = Math.abs(Math.floor(Number(n) || 0)) % list.length;
+    return String(list[i]);
+  }
+  /* kind : enter(입장) · cheer(응원) · praise(정답) · oops(틀림) · clear(월드 클리어) */
+  function charLine(world, kind, n) {
+    if (!world) return '';
+    var who = activeProfile === 'hyeoni' ? 'hyeoni' : 'yuni';
+    var cheers = (world.cheer && world.cheer[who]) ? world.cheer[who] : [world[who] || ''];
+    if (kind === 'clear') return world.clear || '';
+    if (kind === 'praise') return '🎉 정답이에요! ' + pickLine(cheers, n + 1);
+    if (kind === 'oops') return '괜찮아요, ' + me().name + '가 같이 힌트를 봐요. ' + pickLine(cheers, n + 2);
+    if (kind === 'cheer') return pickLine(cheers, n);
+    return pickLine(cheers, 0);                    /* enter : 스토리 원문 그대로 */
+  }
+  function isWorldDone(worldId) {
+    var list = (D.stepsByWorld && D.stepsByWorld[worldId]) ? D.stepsByWorld[worldId] : [];
+    if (!list.length) return false;
+    for (var i = 0; i < list.length; i++) { if (!state.done[list[i].id]) return false; }
+    return true;
+  }
+  function worldUnits(worldId) {
+    var out = [];
+    if (!D.stepsByWorld) return out;
+    var list = D.stepsByWorld[worldId] || [];
+    for (var i = 0; i < list.length; i++) out.push(list[i]);
+    return out;
+  }
+
+  /* 단계 화면 위쪽 응원 말풍선 — 탭·문제를 옮길 때마다 그 월드의 캐릭터가 말을 건다. */
+  function renderStageStory(kind, n) {
+    var el = $('stageStory');
+    if (!el) return;
+    var st = D.stepsById[view.stepId];
+    var w = worldOfStep(st);
+    if (!w) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.classList.remove('hidden');
+    el.innerHTML = '';
+    var bub = h('div', 'bubble s');
+    bub.setAttribute('data-world', w.id);
+    bub.setAttribute('data-kind', kind || 'enter');
+    bub.appendChild(h('span', 'bwho', me().emoji + ' ' + me().name));
+    bub.appendChild(h('span', 'btx', charLine(w, kind || 'enter', n || 0)));
+    el.appendChild(bub);
+  }
+
   /* ───────────── 첫 화면 ───────────── */
   function renderHome() {
     $('starCount').textContent = String(state.stars);
-
-    var r = state.resume;
-    var rc = $('resumeCard');
-    if (r && D.stepsById[r.stepId] && !state.done[r.stepId]) {
-      var st = D.stepsById[r.stepId];
-      var len = st.questions.length;
-      $('resumeIcon').textContent = r.tab === 'quiz' ? '✏️' : '🧩';
-      $('resumeTitle').textContent = '이어서 하기 · ' + st.emoji + ' ' + st.title;
-      $('resumeSub').textContent = r.tab === 'quiz'
-        ? '문제 ' + Math.min(r.qi + 1, len) + '/' + len
-        : '원리 체험부터 다시 보기';
-      $('resumeGo').textContent = '이어하기';
-      rc.classList.remove('hidden');
-    } else {
-      rc.classList.add('hidden');
-    }
-
+    renderWho();
+    renderResume();
     renderFilters();
     renderSections();
+    renderWorldBanner();
+  }
+
+  /* 누구의 모험인가요 — 유니 / 혀니 (진행은 각자 따로 저장) */
+  function renderWho() {
+    var box = $('whoRow');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < PROFILE_IDS.length; i++) {
+      (function (id) {
+        var info = PROFILE_INFO[id] || { name: id, emoji: '🙂' };
+        var on = id === activeProfile;
+        var b = mkBtn('', 'who-btn' + (on ? ' on' : ''), function () { switchProfile(id); });
+        b.setAttribute('data-profile', id);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.setAttribute('aria-label', info.name + ' 모험 (' + profileStars(id) + '별)');
+        b.appendChild(h('span', 'who-ico', info.emoji));
+        var tx = h('span', 'who-tx');
+        tx.appendChild(h('b', '', info.name));
+        tx.appendChild(h('span', '', '★ ' + profileStars(id)));
+        b.appendChild(tx);
+        box.appendChild(b);
+      })(PROFILE_IDS[i]);
+    }
+  }
+
+  /* ▶ 이어서 모험하기 — 멈춘 월드·유닛·문제 번호 그대로 */
+  function renderResume() {
+    var rc = $('resumeCard');
+    if (!rc) return;
+    var st = null, qi = 0, tab = 'principle', score = 0, w = null;
+    var ad = state.adventure;
+    if (ad && ad.stepId && D.stepsById[ad.stepId] && !state.done[ad.stepId]) {
+      st = D.stepsById[ad.stepId]; qi = ad.qi; tab = ad.tab; score = ad.score; w = worldById(ad.world) || worldOfStep(st);
+    } else if (state.resume && D.stepsById[state.resume.stepId] && !state.done[state.resume.stepId]) {
+      st = D.stepsById[state.resume.stepId]; qi = state.resume.qi; tab = state.resume.tab; score = state.resume.score; w = worldOfStep(st);
+    }
+    if (!st) { rc.classList.add('hidden'); return; }
+    var len = st.questions.length;
+    $('resumeIcon').textContent = '▶️';
+    $('resumeTitle').textContent = '▶ 이어서 모험하기 · ' + st.no + '유닛 ' + st.title;
+    $('resumeSub').textContent = (w ? w.emoji + ' ' + w.name + ' · ' : '') +
+      (tab === 'quiz' ? '문제 ' + Math.min(qi + 1, len) + '/' + len + '에서 멈췄어요' : '원리 체험부터');
+    $('resumeGo').textContent = '이어하기';
+    rc.setAttribute('data-step', st.id);
+    rc.setAttribute('data-qi', String(qi));
+    rc.setAttribute('data-tab', tab);
+    rc.classList.remove('hidden');
+  }
+
+  /* 지금 고른 월드의 스토리 카드 — 입장 이야기 + 캐릭터 말풍선 */
+  function renderWorldBanner() {
+    var box = $('worldBanner');
+    if (!box) return;
+    box.innerHTML = '';
+    var w = worldById(view.filter) || worldById(state.world) || (D.worlds && D.worlds[0]);
+    if (!w) return;
+    var units = worldUnits(w.id), doneN = 0;
+    for (var i = 0; i < units.length; i++) { if (state.done[units[i].id]) doneN++; }
+    var card = h('div', 'world');
+    card.setAttribute('data-world', w.id);
+    var top = h('div', 'wtop');
+    top.appendChild(h('span', 'wemoji', w.emoji));
+    var tx = h('div', 'wtx');
+    tx.appendChild(h('b', '', w.name));
+    tx.appendChild(h('span', '', '유닛 ' + doneN + '/' + units.length + (state.cleared[w.id] ? ' · 완주 🌟' : '')));
+    top.appendChild(tx);
+    card.appendChild(top);
+    card.appendChild(h('p', 'wintro', w.intro));
+    var bub = h('div', 'bubble');
+    bub.setAttribute('data-world', w.id);
+    bub.appendChild(h('span', 'bwho', me().emoji + ' ' + me().name));
+    bub.appendChild(h('span', 'btx', charLine(w, 'enter')));
+    card.appendChild(bub);
+    box.appendChild(card);
   }
 
   /* 사칙연산 4탭 (v8 : 전체 탭 없이 한 번에 한 놀이터만) */
@@ -253,10 +482,13 @@
     for (var i = 0; i < D.modes.length; i++) {
       (function (m) {
         var on = (view.filter || 'add') === m.id;
-        var label = m.icon + ' ' + String(m.title).replace(' 놀이터', '');
+        var wd = worldById(m.id);
+        var label = wd ? (wd.emoji + ' ' + wd.name) : (m.icon + ' ' + String(m.title).replace(' 놀이터', ''));
         var b = mkBtn(label, 'ftab ' + m.id + (on ? ' on' : ''), function () {
           if (view.filter === m.id && view.screen === 'home') return;
           view.filter = m.id;
+          state.world = m.id;
+          saveState();
           renderHome();
           try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
         });
@@ -330,7 +562,8 @@
   function renderStage() {
     var st = D.stepsById[view.stepId];
     $('stageTitle').textContent = st.emoji + ' ' + st.no + '. ' + st.title;
-    $('stageSub').textContent = st.sub;
+    var wd = worldOfStep(st);
+    $('stageSub').textContent = (wd ? wd.emoji + ' ' + wd.name + ' · ' : '') + st.sub;
     $('stageStar').textContent = String(stepStar(st.id));
     $('tabQuiz').textContent = '✏️ 퀴즈 ' + st.questions.length;
     switchTab(view.tab);
@@ -348,8 +581,10 @@
 
     if (tab === 'principle') {
       renderPrinciple(st, $('panelPrinciple'));
+      renderStageStory('enter');
     } else {
       renderQuiz(st);
+      renderStageStory('cheer', quiz ? quiz.qi : 0);
     }
     rememberProgress();
   }
@@ -357,18 +592,28 @@
   function rememberProgress() {
     var st = D.stepsById[view.stepId];
     if (!st) return;
-    if (state.done[st.id] && quiz && quiz.qi === 0 && quiz.score === 0) {
+    var qiNow = quiz ? Math.max(0, Math.floor(Number(quiz.qi) || 0)) : 0;
+    var scoreNow = quiz ? Math.max(0, Math.floor(Number(quiz.score) || 0)) : 0;
+    var now = Date.now();
+    /* 매 터치마다 : 지금 있는 월드 · 유닛 · 문제 번호 · 별을 바로 적어 둔다. */
+    state.world = st.mode;
+    if (state.done[st.id] && qiNow === 0 && scoreNow === 0) {
       state.resume = null;
+      state.adventure = null;
       saveState();
       return;
     }
+    state.adventure = {
+      world: st.mode, stepId: st.id, no: st.no, qi: qiNow, tab: view.tab,
+      score: scoreNow, stars: state.stars, updatedAt: now
+    };
     state.resume = {
       mode: st.mode,
       stepId: st.id,
       tab: view.tab,
-      qi: quiz ? quiz.qi : 0,
-      score: quiz ? quiz.score : 0,
-      updatedAt: Date.now()
+      qi: qiNow,
+      score: scoreNow,
+      updatedAt: now
     };
     saveState();
   }
@@ -2049,6 +2294,7 @@
       quiz.replace = true;
       quiz.manual = true;
       refreshBlanks();
+      rememberProgress();
     });
     return b;
   }
@@ -2063,6 +2309,7 @@
       if (quiz.locked) return;
       quiz.signs[quiz.qi] = signOf(q) === '-' ? '+' : '-';
       refreshBlanks();
+      rememberProgress();
     });
     return b;
   }
@@ -2094,7 +2341,7 @@
     var type = q.type || 'mc';
     if (type === 'mc') return;
     var ent = entriesFor(quiz.qi);
-    if (k === 'ok') { submitAnswer(); return; }
+    if (k === 'ok') { submitAnswer(); rememberProgress(); return; }
     var i = (quiz.active === null || quiz.active === undefined) ? firstEmpty(q) : quiz.active;
     if (ent[i] === undefined) ent[i] = '';
     if (k === 'del') {
@@ -2102,6 +2349,7 @@
       if (ent[i]) ent[i] = ent[i].slice(0, -1);
       else if (i > 0) { quiz.active = i - 1; if (ent[i - 1]) ent[i - 1] = ent[i - 1].slice(0, -1); }
       refreshBlanks();
+      rememberProgress();
       return;
     }
     if (!/^[0-9]$/.test(k)) return;
@@ -2115,6 +2363,7 @@
       quiz.replace = String(ent[i + 1] || '').length >= answerDigits(q, i + 1);
     }
     refreshBlanks();
+    rememberProgress();
   }
 
   function fbEl() {
@@ -2210,6 +2459,7 @@
       } catch (e) { /* 스크롤 미지원 환경 */ }
     }
     rememberProgress();
+    renderStageStory('praise', quiz.qi);
   }
 
   function markWrong(q) {
@@ -2226,6 +2476,8 @@
     if (hintBox) hintBox.classList.remove('hidden');
     if (hintBtn) hintBtn.textContent = '💡 힌트 닫기';
     refreshBlanks();
+    rememberProgress();
+    renderStageStory('oops', quiz.qi);
   }
 
   function toggleHint(box, btn) {
@@ -2347,6 +2599,7 @@
     if (type === 'mc') quiz.active = null;
     quiz.manual = false;
     refreshBlanks();
+    renderStageStory('cheer', quiz.qi);
   }
 
   function answerChoice(step, q, value, btn, choices, fb, nextBtn, hintBox, hintBtn) {
@@ -2366,6 +2619,7 @@
       nextBtn.classList.remove('hidden');
       nextBtn.textContent = quiz.qi === step.questions.length - 1 ? '🌟 결과 보기' : '다음 문제 →';
       rememberProgress();
+      renderStageStory('praise', quiz.qi);
     } else {
       quiz.tries[quiz.qi] = (quiz.tries[quiz.qi] || 0) + 1;
       btn.classList.add('wrong');
@@ -2376,6 +2630,8 @@
       fb.classList.remove('hidden');
       hintBox.classList.remove('hidden');
       hintBtn.textContent = '💡 힌트 닫기';
+      rememberProgress();
+      renderStageStory('oops', quiz.qi);
     }
   }
 
@@ -2405,6 +2661,10 @@
     for (var id in state.starsByStep) { if (state.starsByStep[id] && D.stepsById[id]) count++; }
     state.stars = count;
     state.resume = null;
+    state.adventure = null;
+    state.world = step.mode;
+    var wDone = worldOfStep(step);
+    if (wDone && isWorldDone(wDone.id)) state.cleared[wDone.id] = true;
     saveState();
     $('stageStar').textContent = String(stepStar(step.id));
     renderDone(step);
@@ -2429,8 +2689,31 @@
     card.appendChild(h('p', '', '이제 ' + state.stars + ' / ' + D.steps.length + '개의 별을 모았어요.'));
     card.appendChild(h('div', 'sc', '퀴즈 ' + len + '문제 중 ' + quiz.score + '문제를 한 번에 맞혔어요'));
 
+    /* v9 : 캐릭터 클리어 대사 + 월드를 모두 마치면 월드 클리어 이야기 */
+    var wd = worldOfStep(step);
+    if (wd) {
+      var clr = h('div', 'clearline');
+      clr.setAttribute('data-world', wd.id);
+      clr.appendChild(h('span', 'bwho', me().emoji + ' ' + me().name));
+      clr.appendChild(h('span', 'btx', '🌟 ' + step.no + '유닛 완주! ' + charLine(wd, 'cheer', quiz.score + 1)));
+      card.appendChild(clr);
+      if (state.cleared[wd.id]) {
+        var wc = h('div', 'worldclear');
+        wc.setAttribute('data-world', wd.id);
+        wc.appendChild(h('b', '', wd.emoji + ' ' + wd.name + ' 완주!'));
+        wc.appendChild(h('p', '', charLine(wd, 'clear')));
+        card.appendChild(wc);
+      }
+    }
+
     if (next) {
-      card.appendChild(mkBtn((next.mode === 'div' && step.mode === 'mul' ? '🍪 나누기 놀이터 시작 → ' : '다음 단계 → ') + next.no + '. ' + next.title, 'go', function () {
+      /* v9 : 다음 유닛이 새 월드로 넘어가면 그 월드의 이름을 붙여 준다. */
+      var nextWorld = worldOfStep(next);
+      var newWorld = nextWorld && nextWorld.id !== step.mode;
+      var nextLabel = newWorld
+        ? '🚩 ' + nextWorld.emoji + ' ' + nextWorld.name + ' 첫 유닛 · ' + next.no + '. ' + next.title
+        : '다음 단계 → ' + next.no + '. ' + next.title;
+      card.appendChild(mkBtn(nextLabel, 'go', function () {
         openStep(next.id);
       }));
     }
@@ -3318,6 +3601,11 @@
   });
 
   $('resumeCard').addEventListener('click', function () {
+    var ad = state.adventure;
+    if (ad && ad.stepId && D.stepsById[ad.stepId] && !state.done[ad.stepId]) {
+      openStep(ad.stepId, ad.tab, { qi: ad.qi, score: ad.score });
+      return;
+    }
     var r = state.resume;
     if (!r) return;
     openStep(r.stepId, r.tab, { qi: r.qi, score: r.score });
@@ -3389,7 +3677,21 @@
   /* 테스트·디버그용 최소 공개(앱 동작에는 영향 없음) */
   window.UniMath = {
     KEY: KEY,
+    OLD_KEY: OLD_KEY,
     data: D,
+    profiles: function () {
+      return PROFILE_IDS.map(function (id) {
+        return { id: id, name: PROFILE_INFO[id].name, stars: profileStars(id), active: id === activeProfile };
+      });
+    },
+    activeProfile: function () { return activeProfile; },
+    switchProfile: switchProfile,
+    adventure: function () { return state.adventure ? JSON.parse(JSON.stringify(state.adventure)) : null; },
+    cleared: function () { return JSON.parse(JSON.stringify(state.cleared)); },
+    story: function (worldId, kind, n) { return charLine(worldById(worldId || view.filter), kind || 'enter', n || 0); },
+    worldName: function (worldId) { var w = worldById(worldId || view.filter); return w ? w.emoji + ' ' + w.name : ''; },
+    storageRoot: function () { return JSON.parse(JSON.stringify(ROOT)); },
+    migrated: function () { return migratedFrom; },
     getState: function () { return JSON.parse(JSON.stringify(state)); },
     openStep: openStep,
     currentStep: function () { return view.stepId; },

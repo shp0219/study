@@ -509,6 +509,39 @@ body.in-stage .hd{display:none}
 .lvframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .lvopen{display:block;margin-top:8px;text-align:center;min-height:44px;line-height:44px;border-radius:12px;
   background:#f4f0ff;color:#5b4f86;font-size:.82rem;font-weight:900;text-decoration:none}
+
+/* ══════════ v9 : 누구의 모험인가요(유니·혀니) + 포도 스토리 말풍선 ══════════ */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.who-btn{display:flex;align-items:center;gap:8px;min-height:58px;padding:8px 10px;border-radius:18px;background:#fff;
+  box-shadow:inset 0 0 0 2px #ece6fb;text-align:left;min-width:0}
+.who-btn.on{background:linear-gradient(145deg,#fff3d6,#ffe9f1);
+  box-shadow:0 8px 16px rgba(220,150,120,.22), inset 0 0 0 2.5px #ffb04d}
+.who-ico{flex:none;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;font-size:1.08rem;background:#fff8ec}
+.who-tx{flex:1;min-width:0}
+.who-tx b{display:block;font-size:.9rem;font-weight:900;color:#3f3859;line-height:1.2}
+.who-tx span{display:block;margin-top:1px;font-size:.72rem;font-weight:900;color:#c07a00;white-space:nowrap}
+.world{background:linear-gradient(160deg,#fffaf0,#f2f7ff);border-radius:22px;padding:12px 13px;margin:0 0 13px;
+  box-shadow:0 10px 22px rgba(120,110,160,.12)}
+.world .wtop{display:flex;align-items:center;gap:10px}
+.world .wemoji{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:1.35rem;background:#fff}
+.world .wtx{flex:1;min-width:0}
+.world .wtx b{display:block;font-size:1rem;font-weight:900;color:#3f3859;line-height:1.25}
+.world .wtx span{display:block;margin-top:1px;font-size:.73rem;font-weight:800;color:#9a94ae}
+.world .wintro{margin:8px 0 0;font-size:.8rem;font-weight:700;color:#7a6f96;line-height:1.5}
+.bubble{display:flex;gap:7px;align-items:flex-start;margin-top:9px;background:#fff;border-radius:16px;padding:8px 10px;
+  box-shadow:inset 0 0 0 1.6px #ffe3c4;min-height:38px}
+.bubble.s{margin:0 0 12px}
+.bubble .bwho{flex:none;font-size:.72rem;font-weight:900;color:#c07a00;white-space:nowrap;padding-top:1px}
+.bubble .btx{flex:1;min-width:0;font-size:.81rem;font-weight:800;color:#5a4222;line-height:1.5}
+.sstory{margin:0 0 11px}
+.clearline{display:flex;gap:7px;align-items:flex-start;margin:10px 0 4px;background:#fffaf0;border-radius:16px;padding:9px 11px;
+  box-shadow:inset 0 0 0 1.6px #f6e8c9;text-align:left}
+.clearline .bwho{flex:none;font-size:.72rem;font-weight:900;color:#c07a00;white-space:nowrap;padding-top:1px}
+.clearline .btx{flex:1;min-width:0;font-size:.83rem;font-weight:800;color:#7a5b1f;line-height:1.5}
+.worldclear{margin:10px 0 2px;padding:11px 12px;border-radius:16px;background:linear-gradient(150deg,#e7f7f0,#eef4ff);
+  box-shadow:inset 0 0 0 2px #cfe9dd;text-align:center}
+.worldclear b{display:block;font-size:.92rem;font-weight:900;color:#1f6a50}
+.worldclear p{margin:5px 0 0;font-size:.79rem;font-weight:800;color:#4f7a68;line-height:1.5}
 </style>
 </head>
 <body>
@@ -523,6 +556,8 @@ body.in-stage .hd{display:none}
 
   <!-- ══════════ 첫 화면 ══════════ -->
   <section id="screenHome">
+    <div class="who" id="whoRow" role="group" aria-label="누구의 모험인가요"></div>
+
     <button id="resumeCard" class="resume hidden" type="button">
       <span class="rico" id="resumeIcon">▶️</span>
       <span class="rtx"><b id="resumeTitle">이어서 하기</b><span id="resumeSub"></span></span>
@@ -541,6 +576,7 @@ body.in-stage .hd{display:none}
     </div>
 
     <div class="filters" id="filters"></div>
+    <div id="worldBanner"></div>
     <div id="sections"></div>
 
     <p class="foot"><button id="funVideo" class="linkbtn" type="button">🎬 원리 영상 모아보기</button></p>
@@ -553,6 +589,8 @@ body.in-stage .hd{display:none}
       <div class="stitle"><b id="stageTitle"></b><span id="stageSub"></span></div>
       <div class="starpill" style="padding:7px 10px">★ <span id="stageStar">0</span></div>
     </div>
+
+    <div id="stageStory" class="sstory"></div>
 
     <div class="tabs" id="stageTabs">
       <button class="tab" id="tabPrinciple" type="button" data-tab="principle">🧩 원리 체험</button>
@@ -611,8 +649,8 @@ body.in-stage .hd{display:none}
   </div>
 </div>
 
-<script src="data.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="app.js?v=9"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {

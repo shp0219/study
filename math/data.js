@@ -1,6 +1,8 @@
 /* 유니혀니의 수학 놀이터 — 학습 데이터 (v8)
    · ➕ 더하기 3단계 + ➖ 빼기 3단계 + ✖️ 곱하기 7단계 + ➗ 나누기 4단계 = 17단계
    · v8 : 단계마다 짧은 핵심(tip) · 2줄짜리 howto · 원리 영상 목록(videos)을 붙였습니다.
+   · v9 : 포도 동화 스토리(DATA.worlds) — 🌈 더하기 나라 · 🏝️ 빼기 섬 · ⛰️ 곱하기 산 · 🌊 나누기 바다
+     · 단계마다 world(모험 월드 id)가 붙고, 캐릭터별 입장·응원 말풍선·클리어 대사를 world.cheer 에 담았습니다.
      · 'videos'의 id는 모두 oEmbed 200 + youtube-nocookie embed 실제 재생으로 확인한 영상만 들어 있습니다.
    · 문항 형식
      mc    : 4지선다 객관식(개념 확인)
@@ -8430,6 +8432,86 @@ var DATA = {
   for (var i = 0; i < DATA.steps.length; i++) {
     DATA.stepsById[DATA.steps[i].id] = DATA.steps[i];
   }
+
+  /* ══════════════════════════════════════════════════════════════════
+     v9 : 포도 동화 스토리 · 4개 모험 월드
+     · 스토리 원문: 1-podo_math_story.txt (worlds[].intro / yuni / hyeoni / clear 그대로)
+     · cheer : 같은 원문 대사를 첫 줄로 두고, 그 월드에서 아이를 응원하는 짧은 말을 덧붙였습니다.
+       cheer.yuni[*] / cheer.hyeoni[*] 는 문제를 풀 때·클리어할 때 말풍선으로 번갈아 나옵니다.
+     ══════════════════════════════════════════════════════════════════ */
+  DATA.worlds = [
+    {
+      "id": "add",
+      "name": "더하기 나라",
+      "emoji": "🌈",
+      "intro": "무지개 다리를 건너며 유니와 혀니가 더하기 씨앗을 모으는 나라예요.",
+      "yuni": "유니가 씩씩하게 앞장서서 1+1 마법을 외쳐요!",
+      "hyeoni": "혀니가 고사리 손으로 씨앗을 세며 깔깔 웃어요.",
+      "clear": "더하기 씨앗이 반짝반짝! 온 나라가 축하 춤을 춰요.",
+      "cheer": {
+        "yuni": ["유니가 씩씩하게 앞장서서 1+1 마법을 외쳐요!", "하나 더하면 마법처럼 커져요!", "무지개 다리를 같이 건너요!"],
+        "hyeoni": ["혀니가 고사리 손으로 씨앗을 세며 깔깔 웃어요.", "씨앗 하나, 둘, 셋! 깔깔!", "나도 더하기 씨앗 모을래요!"]
+      }
+    },
+    {
+      "id": "sub",
+      "name": "빼기 섬",
+      "emoji": "🏝️",
+      "intro": "구름 사다리를 타고 내려가며 빼기 보물을 찾는 섬이에요.",
+      "yuni": "유니가 침착하게 남은 보물을 세어 봐요.",
+      "hyeoni": "혀니가 바닷바람처럼 신나게 '하나, 둘!' 외쳐요.",
+      "clear": "빼기 보물 상자가 활짝! 섬 전체가 환호해요.",
+      "cheer": {
+        "yuni": ["유니가 침착하게 남은 보물을 세어 봐요.", "하나씩 가져가면 남은 게 보여요!", "구름 사다리처럼 차근차근 내려가요!"],
+        "hyeoni": ["혀니가 바닷바람처럼 신나게 '하나, 둘!' 외쳐요.", "보물 상자 열어 볼까요? 폴짝!", "바닷바람처럼 신나게! 하나, 둘!"]
+      }
+    },
+    {
+      "id": "mul",
+      "name": "곱하기 산",
+      "emoji": "⛰️",
+      "intro": "별빛 계단을 오르며 곱하기 열매를 따는 신비한 산이에요.",
+      "yuni": "유니가 용감하게 큰 수를 하나씩 짚어 줘요.",
+      "hyeoni": "혀니가 작은 열매를 모으듯 신나게 도와줘요.",
+      "clear": "곱하기 열매가 우르르! 산 정상이 반짝 축제를 열어요.",
+      "cheer": {
+        "yuni": ["유니가 용감하게 큰 수를 하나씩 짚어 줘요.", "큰 수도 무섭지 않아요, 하나씩 짚어 봐요!", "별빛 계단 한 칸씩 올라가요!"],
+        "hyeoni": ["혀니가 작은 열매를 모으듯 신나게 도와줘요.", "열매 우르르! 같이 모아요!", "작은 열매도 하나도 안 빠뜨려요!"]
+      }
+    },
+    {
+      "id": "div",
+      "name": "나누기 바다",
+      "emoji": "🌊",
+      "intro": "둥실둥실 배를 타고 나누기 조개를 골고루 나누는 바다예요.",
+      "yuni": "유니가 공평하게 조개를 나누자고 씩씩하게 말해요.",
+      "hyeoni": "혀니가 돌고래처럼 폴짝이며 하나씩 세어 줘요.",
+      "clear": "나누기 조개가 반짝반짝! 바다 친구들이 모두 박수 쳐요.",
+      "cheer": {
+        "yuni": ["유니가 공평하게 조개를 나누자고 씩씩하게 말해요.", "같이 나누면 모두 웃어요!", "조개를 하나씩 골고루 나눠요!"],
+        "hyeoni": ["혀니가 돌고래처럼 폴짝이며 하나씩 세어 줘요.", "돌고래처럼 폴짝! 하나, 둘!", "조개 반짝반짝, 나도 반짝!"]
+      }
+    }
+  ];
+  DATA.worldsById = {};
+  for (var w = 0; w < DATA.worlds.length; w++) DATA.worldsById[DATA.worlds[w].id] = DATA.worlds[w];
+  DATA.stepsByWorld = {};
+  for (var w2 = 0; w2 < DATA.worlds.length; w2++) DATA.stepsByWorld[DATA.worlds[w2].id] = [];
+  for (var s2 = 0; s2 < DATA.steps.length; s2++) {
+    var stp = DATA.steps[s2];
+    stp.world = DATA.worldsById[stp.mode] ? stp.mode : 'add';
+    DATA.stepsByWorld[stp.world].push(stp);
+  }
+  DATA.worldOf = function (stepOrId) {
+    var st = (typeof stepOrId === 'string') ? DATA.stepsById[stepOrId] : stepOrId;
+    return (st && DATA.worldsById[st.world]) ? DATA.worldsById[st.world] : null;
+  };
+  DATA.story = function (worldId, who) {
+    var wd = DATA.worldsById[worldId];
+    if (!wd) return '';
+    return wd[who === 'hyeoni' ? 'hyeoni' : 'yuni'];
+  };
+
   DATA.totalQuestions = DATA.steps.reduce(function (n, s) { return n + s.questions.length; }, 0);
 
   global.MATH_DATA = DATA;
