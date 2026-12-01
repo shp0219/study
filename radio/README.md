@@ -12,9 +12,9 @@
 |------|------|
 | `index.html` | 앱 화면 전체(첫 화면 · 재생 화면 · 커튼 모드 · 코스 끝). `<head>` 맨 앞에서 `../gate.js`(기기 승인 잠금)와 `../pwa-install.js`(설치 배너)를 불러옵니다. |
 | `app.js` | 코스 생성(날짜 시드) · 유튜브 IFrame API 연속 재생 · 이전/일시정지/다음 · 커튼 모드 · Wake Lock · 다른 코스/이어 듣기 |
-| `data.js` | 검증된 영상 목록(warm 41 · mid 21 · main 33 · hp 14 = 109편). 각 항목 `{v: 영상ID, t: 제목, ch: 채널, sec: 길이(초), lv, seg}` |
+| `data.js` | 검증된 영상 목록(warm 41 · mid 19 · main 33 · hp 14 · ep 25 = 132편). 각 항목 `{v: 영상ID, t: 제목, ch: 채널, sec: 길이(초), lv, seg}` |
 | `manifest.json` | 독립 설치용 PWA 매니페스트 (`scope: ./index.html`, `id: ./index.html?pwa=1`, `start_url: ./index.html?pwa=1`) |
-| `sw.js` | `/radio/` 폴더 전용 서비스 워커(v2). 화면·앱 코드(`app.js`·`data.js`)는 네트워크 우선, 아이콘만 캐시 우선. 유튜브 요청·다른 폴더는 건드리지 않음 |
+| `sw.js` | `/radio/` 폴더 전용 서비스 워커(v6). 화면·앱 코드(`app.js`·`data.js`)는 네트워크 우선, 아이콘만 캐시 우선. 유튜브 요청·다른 폴더는 건드리지 않음 |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | 전용 앱 아이콘(남색 배경 + 해 + 헤드폰). 512는 maskable 겸용 |
 | `README.md` | 이 문서 |
 
@@ -25,10 +25,47 @@
 - 오늘의 코스 요약: `① 워밍업 (몇 분 · 몇 권)` + `② 본 스토리 (몇 분)` 목록과 전체 길이
 - 날짜 시드(FNV-1a 해시 → mulberry32)로 **매일 다른 조합**, 같은 날짜·같은 조합 번호는 항상 같은 코스(재현 가능)
 
-### 🤣 효린파파 그림책 탭 (2026-12-01)
+### 📚 추천책 탭 (2026-12-01, 전 이름 '효린파파 그림책')
 
-효린파파가 추천한 영어 그림책을 따로 모은 모음입니다. `data.js` 의 `hp` 묶음이 이 탭에만 나오고,
+추천 그림책을 따로 모은 모음입니다. `data.js` 의 `hp` 묶음이 이 탭에만 나오고,
 30분 자동 코스(`buildCourse`)에는 들어가지 않습니다. 탭을 눌러 그림을 고르면 그 책부터 같은 모음의 다음 책으로 이어집니다.
+
+> 2026-12-01 사용자 요청으로 화면에 보이던 `효린파파 그림책` · `효린파파 추천` 이름을 모두 **`📚 추천책`** 으로 바꿨습니다. 묶음 키(`hp`)와 영상 목록은 그대로입니다.
+
+### 🐘 엘리펀트 & 피기 탭 (2026-12-01)
+
+Mo Willems 의 **Elephant & Piggie(엘리펀트 앤 피기)** 25권 전권을 시리즈 순서대로 모은 탭입니다. `data.js` 의 `ep` 묶음입니다.
+공식 채널(Hidden Pigeon Channel · Mo Willems Workshop)의 원어민 낭독 영상만 넣었고, 전편을 한국 IP 원격 브라우저에서 실제 재생 확인했습니다.
+탭을 누르면 그림부터 같은 시리즈의 다음 책으로 이어집니다. 이 묶음은 30분 자동 코스의 '짧은 이야기' 후보로도 함께 쓰입니다
+(전에 `mid` 에 있던 *I Really Like Slop!* · *I Love My New Toy!* 2편을 이 탭으로 옮겨 25권을 한자리에 모았습니다).
+
+| # | 책 | 영상 길이 | 영상 ID |
+|---|----|-----------|---------|
+| 1 | Today I Will Fly! | 2:25 | `o6HDcCgMG_4` |
+| 2 | My Friend Is Sad | 5:01 | `bIsIKnQEFyA` |
+| 3 | There Is a Bird on Your Head! | 4:39 | `LvNAqtsyUa8` |
+| 4 | I Am Invited to a Party! | 5:23 | `VUn_kQtAyyc` |
+| 5 | I Love My New Toy! | 3:27 | `dGLNBv9ZvYE` |
+| 6 | I Will Surprise My Friend! | 3:25 | `U5DaJL3Z4Ag` |
+| 7 | Are You Ready to Play Outside? | 2:59 | `3ALUt2OQ8qU` |
+| 8 | Watch Me Throw the Ball! | 4:07 | `C6AZ-G4PZLc` |
+| 9 | Elephants Cannot Dance! | 3:35 | `BNWEYj_pMuk` |
+| 10 | Pigs Make Me Sneeze! | 3:43 | `4EVKgOFlRRU` |
+| 11 | I Am Going! | 4:10 | `cTWB5PE5vMk` |
+| 12 | Can I Play Too? | 3:36 | `LEaec3UZTa4` |
+| 13 | We Are in a Book! | 5:38 | `CT4En1BngF0` |
+| 14 | I Broke My Trunk! | 3:51 | `jMDT-Yn2-Hw` |
+| 15 | Should I Share My Ice Cream? | 4:08 | `jLSSmUG1OSg` |
+| 16 | Happy Pig Day! | 4:36 | `Y6bvpFla8R4` |
+| 17 | Listen to My Trumpet! | 4:00 | `na4fwjFv8DQ` |
+| 18 | Let's Go for a Drive! | 4:22 | `GtOfaTiNDT0` |
+| 19 | A Big Guy Took My Ball! | 4:02 | `y-4nYeyzfP0` |
+| 20 | I'm a Frog! | 4:06 | `96M33ix2zGs` |
+| 21 | My New Friend Is So Fun! | 4:24 | `KweiSxOA_ZM` |
+| 22 | Waiting Is Not Easy! | 4:59 | `8sWlWyKfApc` |
+| 23 | I Will Take a Nap! | 5:15 | `erDWjFAEnZs` |
+| 24 | I Really Like Slop! | 3:56 | `7o4ZlUXLTn0` |
+| 25 | The Thank You Book | 4:40 | `rwTZogeiHNg` |
 
 | 책 | 영상 길이 |
 |----|-----------|
@@ -154,7 +191,9 @@
 - **문법**: `app.js` · `data.js` · `sw.js` · `index.html` 인라인 스크립트 모두 파싱 오류 0건(esprima).
 - **매니페스트**: `scope`·`id`·`start_url`·아이콘(192/512)·`display` 규칙 확인.
 - **영상 61편**: YouTube oEmbed 200 + 영상 제목이 데이터의 책 제목과 모두 일치(워밍업 26 · 보충 11 · 본 스토리 24).
-- **🤣 효린파파 그림책 14편(2026-12-01 추가)**: 한국 IP 원격 브라우저에서 14/14 IFrame 상태 1 재생 확인.
+- **📚 추천책 14편(2026-12-01 추가)**: 한국 IP 원격 브라우저에서 14/14 IFrame 상태 1 재생 확인.
+- **🐘 엘리펀트 & 피기 25권(2026-12-01 추가)**: oEmbed 200 확인 + 한국 IP 원격 브라우저(Chrome, KT 서울)에서 25/25 IFrame 상태 1 실제 재생·재생 위치 진행 확인(오류 0건). 영상 길이는 플레이어가 알려 준 길이로 기록했습니다.
+- 참고: 작업 컨테이너(미국 IP 데이터센터)의 Playwright 는 기존 영상까지 전부 플레이어 오류 150 으로 막혀 재생 검증에 쓸 수 없어, 재생 검증은 한국 IP 원격 브라우저로 했습니다.
 - **코스 엔진**: 400일 × 5조합 = 2,000개 코스 — 전부 27~35분, 워밍업 5~9권, 본 스토리 1~2편, 한 코스 안 중복 영상 0건, 같은 날짜·조합은 항상 같은 코스(재현성 확인).
 - **화면 동작**(390×844 모바일 크기): 첫 화면 코스 요약 → 시작 → 재생 화면·코스 순서 → 일시정지/이전/다음 → 커튼 모드/영상 보기 → 다른 코스 → 이어서 더 듣기(10→19곡) → 코스 끝, 콘솔 에러 0건.
 - 실제 영상 재생(소리·자동 넘김)은 이 검수 환경의 IP가 YouTube 재생을 막아(플레이어 오류 150, 일반 영상도 동일) 확인하지 못했으므로 **거실 태블릿에서 한 번 들어 보는 확인이 남아 있습니다.** 앱은 영상이 막히면 그 곡만 건너뛰고 다음 곡으로 이어 갑니다.

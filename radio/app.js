@@ -1,6 +1,6 @@
-/* 유니혀니 영어 라디오 · 앱 로직 (v5 · 전체화면/가로로 크게 + 효린파파 그림책 모음)
+/* 유니혀니 영어 라디오 · 앱 로직 (v6 · 추천책 이름 변경 + 🐘 엘리펀트 & 피기 탭)
    ─ 날짜 시드로 매일 다른 30분 코스를 만들고, 유튜브 IFrame API 로 이어서 재생합니다.
-   ─ 화면 맨 위에 큰 썸네일 그리드(전체 / 동요·워밍업 / 짧은 이야기 / 본 스토리 / 🤣 효린파파 그림책)를 두고,
+   ─ 화면 맨 위에 큰 썸네일 그리드(전체 / 동요·워밍업 / 짧은 이야기 / 본 스토리 / 📚 추천책 / 🐘 엘리펀트 & 피기)를 두고,
      그림을 누르면 그 영상부터 바로 재생되며 같은 그룹의 다음 영상으로 자연스럽게 이어집니다.
    ─ 재생 중인 영상은 카드에 ▶ 재생 중 배지 + 보라 테두리로 표시합니다.
    ─ 커튼 모드(어두운 흘려듣기 화면) ↔ 영상 보기 전환, Wake Lock 으로 화면 꺼짐 방지.
@@ -58,13 +58,16 @@
      · song  = warm (동요 + ORT Stage 1~2 짧은 책)
      · short = mid  (ORT Stage 4~6 짧은 이야기)
      · story = main (Little Fox · Peppa · Bluey 합본)
-     · hp    = hp   (🤣 효린파파 추천 그림책 모음)  */
+     · hp    = hp   (📚 추천책 모음)
+     · ep    = ep   (🐘 엘리펀트 & 피기 모음 — 25권 전권)  */
   var GROUPS = [
     { key: 'song',  label: '🎵 동요·워밍업', name: '동요·워밍업', seg: 'warm', src: 'warm' },
     { key: 'short', label: '📖 짧은 이야기', name: '짧은 이야기', seg: 'main', src: 'mid'  },
     { key: 'story', label: '🎬 본 스토리',   name: '본 스토리',   seg: 'main', src: 'main' },
-    /* 🤣 효린파파 추천 그림책 — 따로 모아 둔 모음(30분 자동 코스에는 넣지 않음) */
-    { key: 'hp',    label: '🤣 효린파파 그림책', name: '효린파파 그림책', seg: 'main', src: 'hp' }
+    /* 📚 추천책 — 따로 모아 둔 모음(30분 자동 코스에는 넣지 않음) */
+    { key: 'hp',    label: '📚 추천책', name: '추천책', seg: 'main', src: 'hp' },
+    /* 🐘 엘리펀트 & 피기 — 시리즈 25권을 한자리에. '짧은 이야기' 후보로 30분 코스에도 쓰입니다. */
+    { key: 'ep',    label: '🐘 엘리펀트 & 피기', name: '엘리펀트 & 피기', seg: 'main', src: 'ep' }
   ];
   var TABS = [{ key: 'all', label: '전체' }];
   for (var t0 = 0; t0 < GROUPS.length; t0++) TABS.push({ key: GROUPS[t0].key, label: GROUPS[t0].label });
@@ -117,7 +120,7 @@
       var first = cloneItem(mainPool[0], 'main');
       mainItems.push(first);
       var mainSec = first.sec;
-      var midPool = shuffle((DATA.mid || []).slice(), rng);
+      var midPool = shuffle((DATA.mid || []).concat(DATA.ep || []), rng);
       var mi = 0;
       while (mainSec < MAIN_MIN && mi < midPool.length && mainItems.length < 3) {
         var extra = cloneItem(midPool[mi++], 'main');

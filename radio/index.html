@@ -83,10 +83,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .tab.on{color:#fff;background:linear-gradient(140deg,#8c6cf0,#e06fa8);box-shadow:0 7px 15px rgba(140,108,240,.3)}
 .tab.on i{color:rgba(255,255,255,.9)}
 .tab:active{transform:scale(.97)}
-/* 🤣 효린파파 그림책 — 따로 모은 모음은 한 줄을 다 쓰게 해서 눈에 띄게 */
+/* 📚 추천책 — 따로 모은 모음은 한 줄을 다 쓰게 해서 눈에 띄게 */
 .tab[data-f="hp"]{grid-column:1/-1;color:#8a4a12;background:#fff6e5;box-shadow:inset 0 0 0 2px #ffe2ad}
 .tab[data-f="hp"].on{color:#fff;background:linear-gradient(140deg,#f0a24b,#e06fa8);box-shadow:0 7px 15px rgba(224,140,60,.3)}
 .tab[data-f="hp"].on i{color:rgba(255,255,255,.9)}
+/* 🐘 엘리펀트 & 피기 — 시리즈 전권 모음도 한 줄 전체 */
+.tab[data-f="ep"]{grid-column:1/-1;color:#3f4d78;background:#eef2ff;box-shadow:inset 0 0 0 2px #d6e0fb}
+.tab[data-f="ep"].on{color:#fff;background:linear-gradient(140deg,#6c8ff0,#a86fe0);box-shadow:0 7px 15px rgba(110,120,240,.3)}
+.tab[data-f="ep"].on i{color:rgba(255,255,255,.9)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 
 .vcard{display:block;width:100%;text-align:left;padding:6px 6px 8px;border-radius:18px;background:#fff;
@@ -352,8 +356,8 @@ body.curtain-on{overflow:hidden}
   </div>
 </div>
 
-<script src="data.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {
