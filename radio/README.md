@@ -57,7 +57,7 @@ Mo Willems 의 **Elephant & Piggie(엘리펀트 앤 피기)** 25권 전권을 �
 | 14 | I Broke My Trunk! | 3:51 | `jMDT-Yn2-Hw` |
 | 15 | Should I Share My Ice Cream? | 4:08 | `jLSSmUG1OSg` |
 | 16 | Happy Pig Day! | 4:36 | `Y6bvpFla8R4` |
-| 17 | Listen to My Trumpet! | 4:00 | `na4fwjFv8DQ` |
+| 17 | Listen to My Trumpet! | 4:11 | `na4fwjFv8DQ` |
 | 18 | Let's Go for a Drive! | 4:22 | `GtOfaTiNDT0` |
 | 19 | A Big Guy Took My Ball! | 4:02 | `y-4nYeyzfP0` |
 | 20 | I'm a Frog! | 4:06 | `96M33ix2zGs` |
