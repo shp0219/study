@@ -1,13 +1,15 @@
-/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v7)
+/* 유니혀니의 수학 놀이터 — 화면과 상호작용 (v8)
    · 더하기 3 + 빼기 3 + 곱하기 7 + 나누기 4 = 17단계 · 177문항
    · 원리 체험 17종 + 퀴즈 3형식(객관식 · 중간 식 빈칸 · ⚡ 암산 도전) + 내장 숫자 키패드
    · v5 추가 : 구구단 표(2~9단) & 단별 집중 연습(9문제 · 내장 키패드 · 기록 저장)
    · v6 : 6·7·8·9단 손가락 구구단(양손 SVG) 제거 — 거꾸로 짝꿍 격자와 도트 힌트로만 설명
    · v7 : 단별 연습에서 답이 맞으면 '확인' 없이 바로 정답 처리 후 약 0.5초 뒤 다음 문제로 자동 넘김
+   · v8 : 첫 화면·단계 목록·원리 체험을 9살 눈높이로 단순화(핵심 1~2줄 + 큰 그림),
+          원리 체험마다 '🎬 이 원리 영상으로 쉽게 보기' 접이식 영상(youtube-nocookie embed) 추가
    · 빈칸 채점은 고정 배열 비교가 아니라 '수학적 동치' 검사(validateBlanks)입니다.
      아이가 다른 순서로 갈라도 식이 참이면 정답으로 인정합니다.
    · 오답이면 풀이(explain)를 보여주지 않고 힌트(그림)만 노출합니다.
-   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v1, v1~v4 상태와 호환)
+   · 별/이어하기/게임 기록 저장(localStorage: uni_math_state_v1, v1~v7 상태와 호환)
    · 구구단 연습 기록은 같은 키의 gugudan 필드에 따로 저장한다(별 17개 계산과 섞이지 않음).
    · ../gate.js(기기 승인) · ../pwa-install.js(설치 배너)가 없어도 그대로 동작합니다. */
 (function () {
@@ -194,7 +196,7 @@
   var state = loadState();
 
   /* ───────────── 화면 상태 ───────────── */
-  var view = { screen: 'home', stepId: null, tab: 'principle', filter: 'all', gtab: 'table' };
+  var view = { screen: 'home', stepId: null, tab: 'principle', filter: 'add', gtab: 'table' };
   var quiz = null;                 /* { qi, score, tries, records, locked } */
   var principleState = {};         /* 단계별 체험기 조절값 기억 */
   var GAME = null;
@@ -220,21 +222,6 @@
   function stepStar(id) { return state.starsByStep[id] ? 1 : 0; }
 
   /* ───────────── 첫 화면 ───────────── */
-  var FILTER_LABEL = { all: '전체', add: '➕ 더하기', sub: '➖ 빼기', mul: '✖️ 곱하기', div: '➗ 나누기' };
-
-  function modeStepCount(mode) {
-    var n = 0;
-    for (var i = 0; i < D.steps.length; i++) { if (D.steps[i].mode === mode) n++; }
-    return n;
-  }
-  function doneCount(mode) {
-    var n = 0;
-    for (var i = 0; i < D.steps.length; i++) {
-      if (D.steps[i].mode === mode && state.done[D.steps[i].id]) n++;
-    }
-    return n;
-  }
-
   function renderHome() {
     $('starCount').textContent = String(state.stars);
 
@@ -246,45 +233,36 @@
       $('resumeIcon').textContent = r.tab === 'quiz' ? '✏️' : '🧩';
       $('resumeTitle').textContent = '이어서 하기 · ' + st.emoji + ' ' + st.title;
       $('resumeSub').textContent = r.tab === 'quiz'
-        ? '문제 ' + Math.min(r.qi + 1, len) + '/' + len + ' · 지금 ' + r.score + '문제 맞혔어요'
-        : '원리 체험부터 다시 볼 수 있어요';
+        ? '문제 ' + Math.min(r.qi + 1, len) + '/' + len
+        : '원리 체험부터 다시 보기';
       $('resumeGo').textContent = '이어하기';
       rc.classList.remove('hidden');
     } else {
       rc.classList.add('hidden');
     }
 
-    var gs = $('funGameSub');
-    if (gs) {
-      var bb = state.games.balloon.best;
-      var bestAll = 0;
-      for (var gi = 0; gi < GAME_MODES.length; gi++) { bestAll = Math.max(bestAll, bb[GAME_MODES[gi]] || 0); }
-      gs.textContent = bestAll > 0 ? '최고 ' + bestAll + '점 · 짝꿍 카드' : '풍선 팡팡 · 짝꿍 카드';
-    }
-
     renderFilters();
     renderSections();
-    var foot = $('homeFoot');
-    if (foot) foot.textContent = '단계를 끝내면 별 ★을 하나씩 받아요 · 모두 ' + D.steps.length + '개';
   }
 
+  /* 사칙연산 4탭 (v8 : 전체 탭 없이 한 번에 한 놀이터만) */
   function renderFilters() {
     var box = $('filters');
     if (!box) return;
     box.innerHTML = '';
-    var ids = ['all'];
-    for (var i = 0; i < D.modes.length; i++) ids.push(D.modes[i].id);
-    for (var j = 0; j < ids.length; j++) {
-      (function (id) {
-        var on = (view.filter || 'all') === id;
-        var b = mkBtn(FILTER_LABEL[id] || id, 'fchip' + (on ? ' on' : '') + (on && id !== 'all' ? ' ' + id : ''), function () {
-          view.filter = id;
+    for (var i = 0; i < D.modes.length; i++) {
+      (function (m) {
+        var on = (view.filter || 'add') === m.id;
+        var label = m.icon + ' ' + String(m.title).replace(' 놀이터', '');
+        var b = mkBtn(label, 'ftab ' + m.id + (on ? ' on' : ''), function () {
+          if (view.filter === m.id && view.screen === 'home') return;
+          view.filter = m.id;
           renderHome();
           try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
         });
-        b.setAttribute('data-filter', id);
+        b.setAttribute('data-filter', m.id);
         box.appendChild(b);
-      })(ids[j]);
+      })(D.modes[i]);
     }
   }
 
@@ -292,46 +270,37 @@
     var box = $('sections');
     if (!box) return;
     box.innerHTML = '';
-    var f = view.filter || 'all';
-    for (var i = 0; i < D.modes.length; i++) {
-      var m = D.modes[i];
-      if (f !== 'all' && f !== m.id) continue;
-      var head = h('div', 'mode-h');
-      head.appendChild(h('b', '', m.icon + ' ' + m.title));
-      head.appendChild(h('span', '', modeStepCount(m.id) + '단계 · 원리 + 퀴즈'));
-      head.appendChild(h('span', 'mline'));
-      head.appendChild(h('span', '', '★ ' + doneCount(m.id) + '/' + modeStepCount(m.id)));
-      box.appendChild(head);
-      var steps = h('div', 'steps');
-      steps.setAttribute('data-mode', m.id);
-      box.appendChild(steps);
-      buildStepList(steps, m.id);
-    }
+    var f = view.filter || 'add';
+    var mode = null;
+    for (var i = 0; i < D.modes.length; i++) { if (D.modes[i].id === f) mode = D.modes[i]; }
+    if (!mode) { mode = D.modes[0]; view.filter = mode.id; }
+    var steps = h('div', 'steps');
+    steps.setAttribute('data-mode', mode.id);
+    box.appendChild(steps);
+    buildStepList(steps, mode.id);
   }
 
+  /* 단계 카드 : 번호(아이콘) · 제목 · 짧은 한 줄 · 별 (v8 단순화) */
   function buildStepList(box, mode) {
     box.innerHTML = '';
     for (var i = 0; i < D.steps.length; i++) {
       var st = D.steps[i];
       if (st.mode !== mode) continue;
-      var cls = 'step ' + st.mode
-        + (st.badge && st.badge.indexOf('심화') === 0 ? ' deep' : '')
-        + (state.done[st.id] ? ' is-done' : '');
+      var done = !!state.done[st.id];
+      var cls = 'step ' + st.mode + (done ? ' is-done' : '');
       var b = h('button', cls);
       b.type = 'button';
       b.setAttribute('data-step', st.id);
-      b.setAttribute('aria-label', st.no + '단계 ' + st.title + (state.done[st.id] ? ' 완료' : ''));
+      b.setAttribute('aria-label', st.no + '단계 ' + st.title + (done ? ' 완료' : ''));
 
-      b.appendChild(h('span', 'snum', state.done[st.id] ? '★' : String(st.no)));
+      b.appendChild(h('span', 'snum', st.emoji || String(st.no)));
 
       var info = h('span', 'sinfo');
-      var t = h('span', 'st', st.title);
-      if (st.badge) t.appendChild(h('span', 'sbadge', st.badge));
-      info.appendChild(t);
+      info.appendChild(h('span', 'st', st.no + '. ' + st.title));
       info.appendChild(h('span', 'ss', st.sub));
       b.appendChild(info);
 
-      b.appendChild(h('span', 'sstar' + (state.done[st.id] ? ' on' : ''), state.done[st.id] ? '★' : '☆'));
+      b.appendChild(h('span', 'sstar' + (done ? ' on' : ''), done ? '★' : '☆'));
 
       b.addEventListener('click', function (ev) {
         if (ev && ev.preventDefault) ev.preventDefault();
@@ -404,7 +373,9 @@
     saveState();
   }
 
-  /* ───────────── 원리 체험기 공통 틀 ───────────── */
+  /* ───────────── 원리 체험기 공통 틀 ─────────────
+     v8 : '이렇게 해요' 목록을 없애고 핵심 1~2줄(tip)만 먼저 보여 준 뒤
+          큰 그림/블록 체험을 바로 붙인다. 맨 아래에는 그 원리의 영상을 접어 둔다. */
   function widget(step, box, defaults, build) {
     var s = principleState[step.id];
     if (!s) {
@@ -415,19 +386,87 @@
     function draw() {
       box.innerHTML = '';
       var card = h('div', 'pcard');
-      card.appendChild(h('p', 'pintro', step.intro));
-      if (step.howto && step.howto.length) {
-        var how = h('div', 'howto');
-        how.appendChild(h('b', '', '이렇게 해요'));
-        var ol = h('ol');
-        for (var i = 0; i < step.howto.length; i++) ol.appendChild(h('li', '', step.howto[i]));
-        how.appendChild(ol);
-        card.appendChild(how);
-      }
+      card.appendChild(h('p', 'plead', step.tip || step.intro));
       build(card, s, draw);
+      renderLessonVideos(step, card);
       box.appendChild(card);
     }
     draw();
+  }
+
+  /* ───────────── 원리 체험 안의 영상(접이식·누르면 그 자리에서 재생) ───────────── */
+  function videoById(id) {
+    var list = D.videos || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+
+  function embedUrl(id, autoplay) {
+    return 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (autoplay ? '&autoplay=1' : '');
+  }
+
+  function playLessonVideo(cardBox, v) {
+    cardBox.innerHTML = '';
+    cardBox.className = 'lvcard playing';
+    cardBox.setAttribute('data-playing', v.id);
+    var frame = h('div', 'lvframe');
+    var ifr = document.createElement('iframe');
+    ifr.setAttribute('src', embedUrl(v.id, true));
+    ifr.setAttribute('title', v.title || '원리 영상');
+    ifr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    ifr.setAttribute('allowfullscreen', '');
+    frame.appendChild(ifr);
+    cardBox.appendChild(frame);
+    var a = document.createElement('a');
+    a.className = 'lvopen';
+    a.href = 'https://www.youtube.com/watch?v=' + v.id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = '유튜브 앱에서 보기';
+    cardBox.appendChild(a);
+  }
+
+  function lessonVideoCard(id) {
+    var v = videoById(id) || { id: id, title: '원리 영상', channel: '', level: '' };
+    var box = h('div', 'lvcard');
+    box.setAttribute('data-video', id);
+
+    var thumbWrap = h('span', 'lvthumbwrap');
+    var img = document.createElement('img');
+    img.className = 'lvthumb';
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+    thumbWrap.appendChild(img);
+    thumbWrap.appendChild(h('span', 'lvplay', '▶'));
+    box.appendChild(thumbWrap);
+
+    var info = h('span', 'lvinfo');
+    info.appendChild(h('b', '', v.title));
+    info.appendChild(h('span', 'lvsub', (v.channel || '') + (v.level ? ' · ' + v.level : '')));
+    box.appendChild(info);
+
+    var btn = mkBtn('▶ 보기', 'lvgo', function () { playLessonVideo(box, v); });
+    btn.setAttribute('aria-label', v.title + ' 영상 재생');
+    box.appendChild(btn);
+    return box;
+  }
+
+  function renderLessonVideos(step, card) {
+    var ids = step.videos || [];
+    if (!ids.length) return;
+    var det = document.createElement('details');
+    det.className = 'lvid';
+    det.setAttribute('data-step', step.id);
+    var sum = document.createElement('summary');
+    sum.className = 'lvid-sum';
+    sum.textContent = '🎬 이 원리 영상으로 쉽게 보기';
+    det.appendChild(sum);
+    var body = h('div', 'lvid-body');
+    for (var i = 0; i < ids.length; i++) body.appendChild(lessonVideoCard(ids[i]));
+    det.appendChild(body);
+    card.appendChild(det);
   }
 
   /* ───────────── 1. 묶음 원리 ───────────── */
@@ -2836,44 +2875,50 @@
     var box = $('videoList');
     if (!box) return;
     box.innerHTML = '';
-    var list = D.videos || [];
-    for (var i = 0; i < list.length; i++) {
-      var v = list[i];
-      var b = h('button', 'vcard');
-      b.type = 'button';
-      b.setAttribute('data-video', v.id);
-      var thumbWrap = h('span', 'vthumbwrap');
-      var img = document.createElement('img');
-      img.className = 'vthumb';
-      img.loading = 'lazy';
-      img.alt = '';
-      img.src = 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg';
-      thumbWrap.appendChild(img);
-      thumbWrap.appendChild(h('span', 'play', '▶'));
-      b.appendChild(thumbWrap);
-      var info = h('span', 'vinfo');
-      info.appendChild(h('b', '', v.title));
-      info.appendChild(h('span', 'vsub', v.channel));
-      var tag = h('span', 'vtag' + (v.level === '심화' ? ' hard' : (v.level === '쉬움' || v.level === '아주 쉬움') ? ' easy' : ''), v.tag + ' · ' + v.level);
-      info.appendChild(tag);
-      b.appendChild(info);
-      b.addEventListener('click', (function (id) {
-        return function (ev) {
-          if (ev && ev.preventDefault) ev.preventDefault();
-          openVideo(id);
-        };
-      })(v.id));
-      box.appendChild(b);
+    for (var si = 0; si < D.steps.length; si++) {
+      var st = D.steps[si];
+      var ids = st.videos || [];
+      if (!ids.length) continue;
+      var head = h('div', 'mode-h');
+      head.appendChild(h('b', '', st.emoji + ' ' + st.no + '. ' + st.title));
+      head.appendChild(h('span', 'mline'));
+      box.appendChild(head);
+      for (var i = 0; i < ids.length; i++) {
+        var v = videoById(ids[i]);
+        if (!v) continue;
+        var b = h('button', 'vcard');
+        b.type = 'button';
+        b.setAttribute('data-video', v.id);
+        var thumbWrap = h('span', 'vthumbwrap');
+        var img = document.createElement('img');
+        img.className = 'vthumb';
+        img.loading = 'lazy';
+        img.alt = '';
+        img.src = 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg';
+        thumbWrap.appendChild(img);
+        thumbWrap.appendChild(h('span', 'play', '▶'));
+        b.appendChild(thumbWrap);
+        var info = h('span', 'vinfo');
+        info.appendChild(h('b', '', v.title));
+        info.appendChild(h('span', 'vsub', v.channel + (v.level ? ' · ' + v.level : '')));
+        b.appendChild(info);
+        b.addEventListener('click', (function (id) {
+          return function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            openVideo(id);
+          };
+        })(v.id));
+        box.appendChild(b);
+      }
     }
   }
 
   function openVideo(id) {
-    var v = null;
-    for (var i = 0; i < (D.videos || []).length; i++) { if (D.videos[i].id === id) v = D.videos[i]; }
+    var v = videoById(id);
     if (!v) return;
     $('videoModalTitle').textContent = v.title;
     var f = $('videoFrame');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?rel=0&playsinline=1&autoplay=1';
+    f.src = embedUrl(v.id, true);
     var a = $('videoOpen');
     a.href = 'https://www.youtube.com/watch?v=' + v.id;
     $('videoModal').classList.remove('hidden');
@@ -3288,8 +3333,8 @@
     switchTab('quiz');
   });
 
-  $('funGame').addEventListener('click', function () { setScreen('game'); });
-  $('funVideo').addEventListener('click', function () { setScreen('video'); });
+  bindClick('funGame', function () { setScreen('game'); });
+  bindClick('funVideo', function () { setScreen('video'); });
 
   /* v5 화면 요소는 없을 수도 있으므로(예전 캐시의 index.html) 연결을 삼가한다. */
   function bindClick(id, fn) {
@@ -3351,6 +3396,15 @@
     stepStar: stepStar,
     totalStars: function () { return state.stars; },
     showScreen: setScreen,
+    filter: function (m) { view.filter = m; renderHome(); return view.filter; },
+    lessonVideos: function (stepId) {
+      var st = D.stepsById[stepId];
+      return st ? (st.videos || []).slice() : null;
+    },
+    tip: function (stepId) {
+      var st = D.stepsById[stepId];
+      return st ? (st.tip || '') : null;
+    },
     startBalloon: startBalloon,
     answerBalloon: answerBalloon,
     nextBalloon: nextBalloon,
