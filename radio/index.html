@@ -91,6 +91,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .tab[data-f="ep"]{grid-column:1/-1;color:#3f4d78;background:#eef2ff;box-shadow:inset 0 0 0 2px #d6e0fb}
 .tab[data-f="ep"].on{color:#fff;background:linear-gradient(140deg,#6c8ff0,#a86fe0);box-shadow:0 7px 15px rgba(110,120,240,.3)}
 .tab[data-f="ep"].on i{color:rgba(255,255,255,.9)}
+/* 📚 내 책 — 우리 집에 있는 영어 원서 모음도 한 줄 전체 */
+.tab[data-f="mine"]{grid-column:1/-1;color:#1f6f43;background:#e9f9ee;box-shadow:inset 0 0 0 2px #c3e8cd}
+.tab[data-f="mine"].on{color:#fff;background:linear-gradient(140deg,#4fb477,#5aa9f8);box-shadow:0 7px 15px rgba(60,150,110,.3)}
+.tab[data-f="mine"].on i{color:rgba(255,255,255,.9)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 
 .vcard{display:block;width:100%;text-align:left;padding:6px 6px 8px;border-radius:18px;background:#fff;
@@ -356,8 +360,8 @@ body.curtain-on{overflow:hidden}
   </div>
 </div>
 
-<script src="data.js?v=4"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {

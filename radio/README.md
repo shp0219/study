@@ -12,9 +12,9 @@
 |------|------|
 | `index.html` | 앱 화면 전체(첫 화면 · 재생 화면 · 커튼 모드 · 코스 끝). `<head>` 맨 앞에서 `../gate.js`(기기 승인 잠금)와 `../pwa-install.js`(설치 배너)를 불러옵니다. |
 | `app.js` | 코스 생성(날짜 시드) · 유튜브 IFrame API 연속 재생 · 이전/일시정지/다음 · 커튼 모드 · Wake Lock · 다른 코스/이어 듣기 |
-| `data.js` | 검증된 영상 목록(warm 41 · mid 19 · main 33 · hp 14 · ep 25 = 132편). 각 항목 `{v: 영상ID, t: 제목, ch: 채널, sec: 길이(초), lv, seg}` |
+| `data.js` | 검증된 영상 목록(warm 41 · mid 19 · main 33 · hp 14 · ep 25 · mine 10 = 142편). 각 항목 `{v: 영상ID, t: 제목, ch: 채널, sec: 길이(초), lv, seg}` |
 | `manifest.json` | 독립 설치용 PWA 매니페스트 (`scope: ./index.html`, `id: ./index.html?pwa=1`, `start_url: ./index.html?pwa=1`) |
-| `sw.js` | `/radio/` 폴더 전용 서비스 워커(v6). 화면·앱 코드(`app.js`·`data.js`)는 네트워크 우선, 아이콘만 캐시 우선. 유튜브 요청·다른 폴더는 건드리지 않음 |
+| `sw.js` | `/radio/` 폴더 전용 서비스 워커(v7). 화면·앱 코드(`app.js`·`data.js`)는 네트워크 우선, 아이콘만 캐시 우선. 유튜브 요청·다른 폴더는 건드리지 않음 |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | 전용 앱 아이콘(남색 배경 + 해 + 헤드폰). 512는 maskable 겸용 |
 | `README.md` | 이 문서 |
 
@@ -76,6 +76,25 @@ Mo Willems 의 **Elephant & Piggie(엘리펀트 앤 피기)** 25권 전권을 �
 | The Very Impatient Caterpillar / The Little Butterfly That Could / Goodnight, Butterfly / Make Way for Butterfly | 4:03 / 8:42 / 5:27 / 8:49 |
 | 🐛 Impatient Caterpillar 4권 합본 | 25:30 |
 | What Does an Anteater Eat? | 2:15 |
+
+### 📚 내 책 탭 (2026-12-03)
+
+유니가 집에서 보는 영어 원서 10권(2026-12-03 사진으로 확인)만 모은 탭입니다. `data.js` 의 `mine` 묶음입니다.
+리딩 놀이터(`reading/`)에도 같은 책을 넣었고, 라디오에서는 따로 모아 두어 **30분 자동 코스에는 들어가지 않습니다.**
+탭을 눌러 그림을 고르면 그 책부터 이 10권 안에서 이어집니다.
+
+| # | 책 | 시리즈 | 영상 길이 | 영상 ID | 채널 |
+|---|----|--------|-----------|---------|------|
+| 1 | Who Ate My Book? | Penguin Young Readers L2 | 1:47 | `GemlSaxUkwM` | Roselle Public Library New Jersey |
+| 2 | Biscuit | My First I Can Read | 5:02 | `5oFt9wxSZSI` | HarperKids (퍼블리셔 공식) |
+| 3 | Whose Hat Is It? | My First I Can Read | 4:36 | `OX4_puWHC_w` | 버니베어 월드 (BunnyBear World) |
+| 4 | How Many Fish? | My First I Can Read | 1:44 | `4pkCY7z16nc` | Reading Corner |
+| 5 | We Play on a Rainy Day | Scholastic Hello Reader 1 | 3:15 | `GqKoyieTqDo` | 함께수학 - 초등 |
+| 6 | Bubble Trouble | Scholastic Hello Reader 1 | 1:38 | `aUf-0Q7sU8s` | 책읽어주는미국사람 |
+| 7 | Monster Math Picnic | Scholastic Hello Reader 1 | 3:23 | `NQyfjtARDn8` | Higher Heights Apostolic Church |
+| 8 | Here Comes the Snow | Scholastic Hello Reader 1 | 1:17 | `vLWh2q4tCzg` | Mrs. E's Stories |
+| 9 | Turtle and Snake Go Camping | Penguin Young Readers L1 | 1:39 | `0ErUx5n-WUM` | Stepping Stones Preschool and Science Center |
+| 10 | Muddy, Mud, Bud | Penguin Young Readers L1 | 2:35 | `pjD2u0ynpKI` | KidLit TV (작가 낭독) |
 
 ## 3. 코스 구성 규칙
 
@@ -192,6 +211,7 @@ Mo Willems 의 **Elephant & Piggie(엘리펀트 앤 피기)** 25권 전권을 �
 - **매니페스트**: `scope`·`id`·`start_url`·아이콘(192/512)·`display` 규칙 확인.
 - **영상 61편**: YouTube oEmbed 200 + 영상 제목이 데이터의 책 제목과 모두 일치(워밍업 26 · 보충 11 · 본 스토리 24).
 - **📚 추천책 14편(2026-12-01 추가)**: 한국 IP 원격 브라우저에서 14/14 IFrame 상태 1 재생 확인.
+- **📚 내 책 10권(2026-12-03 추가)**: 10/10 oEmbed 200 확인 + 각 영상 썸네일이 사진 속 책 표지와 같은 것을 눈으로 대조. 다만 2026-12-03 작업 환경(원격 서버)에서는 유튜브가 봇 확인(`Sign in to confirm you're not a bot`)으로 재생을 막아 IFrame 상태 1 실제 재생 확인은 못 했습니다(이미 배포된 엘리펀트 & 피기 영상도 같은 오류가 났습니다). 실기기에서 한 번 재생해 봐 주세요.
 - **🐘 엘리펀트 & 피기 25권(2026-12-01 추가)**: oEmbed 200 확인 + 한국 IP 원격 브라우저(Chrome, KT 서울)에서 25/25 IFrame 상태 1 실제 재생·재생 위치 진행 확인(오류 0건). 영상 길이는 플레이어가 알려 준 길이로 기록했습니다.
 - 참고: 작업 컨테이너(미국 IP 데이터센터)의 Playwright 는 기존 영상까지 전부 플레이어 오류 150 으로 막혀 재생 검증에 쓸 수 없어, 재생 검증은 한국 IP 원격 브라우저로 했습니다.
 - **코스 엔진**: 400일 × 5조합 = 2,000개 코스 — 전부 27~35분, 워밍업 5~9권, 본 스토리 1~2편, 한 코스 안 중복 영상 0건, 같은 날짜·조합은 항상 같은 코스(재현성 확인).
