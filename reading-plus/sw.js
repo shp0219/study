@@ -1,14 +1,14 @@
-/* 리딩+ 놀이터 — /reading-plus/ 폴더 전용 서비스 워커 (v6, 별빛 스튜디오 테마 · 안드로이드 음성인식·영상 점검 · 영상 대본 따라읽기)
+/* 리딩+ 놀이터 — /reading-plus/ 폴더 전용 서비스 워커 (v7, 발음 맞히면 자동으로 다음 문장·다음 쪽)
    · 범위는 /reading-plus/ 안으로만 한정합니다(다른 놀이터 폴더 캐시와 섞지 않음).
    · 화면과 앱 코드는 항상 네트워크 우선(network-first) → 새로 배포한 내용이 바로 반영됩니다.
    · 네트워크가 없을 때만 캐시로 대신 열어 줍니다. */
-const CACHE = 'uni-reading-plus-v6';
+const CACHE = 'uni-reading-plus-v7';
 const CORE = [
   './index.html',
-  './styles.css?v=5',
+  './styles.css?v=6',
   './judge.js?v=4',
   './phon.js?v=1',
-  './app.js?v=6',
+  './app.js?v=7',
   './data.js?v=3',
   './manifest.webmanifest',
   './icon.svg'

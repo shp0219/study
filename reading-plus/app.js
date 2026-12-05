@@ -1,4 +1,6 @@
-/* 리딩+ 놀이터 — 앱 로직 v4 (2026-12-05)
+/* 리딩+ 놀이터 — 앱 로직 v5 (2026-12-06)
+   · v5: 발음을 맞히면(초록) 칭찬을 잠깐 보여 주고 자동으로 다음 문장/다음 쪽으로 넘김
+         (읽기·영상 화면 '자동 넘김 ON/OFF' 토글, 기본 ON·localStorage 저장, 직접 넘기면 타이머 취소)
    · v4: 뒤로 가거나 앱을 꺼도 마지막 책·모드·문장·더빙 역할 그대로 이어하기
    · v3: 발음 판정을 아이 목소리에 맞춰 관대하게(judge.js) — 격려 문구를 judge의 message로 표시
    · 1,016권 전체: 문장 있는 책은 한 문장씩 읽기 / 없는 책은 영상 따라 말하기
@@ -158,7 +160,7 @@
     return { books: {}, stickers: {}, streak: { last: '', n: 0 }, goal: { date: '', done: false }, comboBest: 0, prog: {} };
   }
   function blankState() {
-    return { v: 2, char: null, rate: 1, lang: 'en-US', last: '', p: { uni: blankProfile(), hyeoni: blankProfile() } };
+    return { v: 2, char: null, rate: 1, lang: 'en-US', auto: true, last: '', p: { uni: blankProfile(), hyeoni: blankProfile() } };
   }
   function loadState() {
     var raw = null;
@@ -168,6 +170,7 @@
     base.char = raw.char === 'hyeoni' ? 'hyeoni' : (raw.char === 'uni' ? 'uni' : null);
     base.rate = raw.rate === 0.75 ? 0.75 : 1;
     base.lang = raw.lang === 'en-GB' ? 'en-GB' : 'en-US';
+    base.auto = raw.auto === false ? false : true;   /* 자동 넘김 — 저장된 값이 없으면 켜진 상태 */
     base.last = typeof raw.last === 'string' ? raw.last : '';
     ['uni', 'hyeoni'].forEach(function (k) {
       var src = raw.p && raw.p[k];
@@ -285,6 +288,7 @@
   function show(id) {
     var el = document.getElementById('scr-' + id);
     if (!el) return;
+    clearAuto();                     /* 화면을 옮기면 예약된 자동 넘김은 취소 */
     var all = document.querySelectorAll('.screen');
     for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
     el.classList.add('active');
@@ -1139,6 +1143,57 @@
     else startRead(book, 'read', firstUnread(book));
   }
 
+  /* ---------------- 자동 넘김 (발음 초록이면 잠깐 칭찬 → 다음 문장) -------------
+     · 읽기·영상 화면 도구 줄의 '자동 넘김 ON/OFF' 토글. 기본 ON, localStorage(rp_state_v2)에 저장
+     · 초록 판정을 보여 주고 1.15초 쉬었다가 다음 문장/다음 쪽으로 넘깁니다(마지막이면 리포트).
+     · 그 사이 이전·다음·뒤로·마이크를 누르면 타이머를 지워 두 번 넘어가지 않게 합니다.
+     · 노랑·빨강은 넘기지 않고 그대로 재도전합니다. */
+  var AUTO_MS = 1150;
+  var autoTimer = null;
+  function autoOn() { return S.auto !== false; }
+  function clearAuto() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+  function paintAuto() {
+    var on = autoOn();
+    [['#btnAuto', '읽기'], ['#vAuto', '영상']].forEach(function (p) {
+      var el = $(p[0]);
+      if (!el) return;
+      el.textContent = '자동 넘김 ' + (on ? 'ON' : 'OFF');
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function toggleAuto() {
+    S.auto = !autoOn();
+    save();
+    clearAuto();
+    paintAuto();
+    toast(S.auto ? '자동 넘김 켜짐 — 잘 읽으면 다음으로 넘어가요' : '자동 넘김 꺼짐 — 다음 버튼으로 넘어가요');
+  }
+  function autoAfterGreen(kind) {
+    clearAuto();
+    if (!autoOn()) return;
+    if (kind === 'video') {
+      var vb = vs && vs.book, vi = vs && vs.idx;
+      if (!vb || !vb.s || !vb.s.length) return;
+      autoTimer = setTimeout(function () {
+        autoTimer = null;
+        if (curScreen !== 'video' || !vs || vs.book !== vb || vs.idx !== vi) return;
+        if (vs.idx >= vs.book.s.length - 1) videoDone();
+        else vGo(vs.idx + 1);
+      }, AUTO_MS);
+      return;
+    }
+    var rb = rd && rd.book, ri = rd && rd.idx;
+    if (!rb) return;
+    autoTimer = setTimeout(function () {
+      autoTimer = null;
+      if (curScreen !== 'read' || !rd || rd.book !== rb) return;
+      var pos = rd.queue ? rd.queue[rd.qpos] : rd.idx;
+      if (pos !== ri) return;          /* 그새 다른 문장으로 옮겨 갔으면 넘기지 않음 */
+      nextSentence();
+    }, AUTO_MS);
+  }
+
   /* ---------------- 2단계 읽기 ---------------- */
   var rd = null;
   function startRead(book, mode, idx, queue) {
@@ -1162,6 +1217,7 @@
   function renderRead() {
     var b = rd.book, sn = b.s[rd.idx];
     if (!sn) { finishBook(); return; }
+    clearAuto();                       /* 문장이 바뀌면 예약된 자동 넘김은 취소 */
     stopListen(); stopSpeak(); stopWave();
     $('#readCnt').textContent = readPos() + 1 + '/' + readTotal();
     $('#readBar').style.width = Math.round(readPos() / Math.max(1, readTotal()) * 100) + '%';
@@ -1346,6 +1402,9 @@
     r.comp[rd.idx] = res.completeness;
     if (res.fluency != null) r.flu[rd.idx] = res.fluency;
     save();
+    /* 발음을 맞혔으면 잠깐 칭찬을 보여 주고 자동으로 다음 문장으로 */
+    if (res.grade === 'green') autoAfterGreen('read');
+    else clearAuto();
   }
 
   function showSignal(grade, text) {
@@ -1370,6 +1429,7 @@
 
   function micAction() {
     if (!rd) return;
+    clearAuto();                       /* 다시 읽어 볼 때는 자동 넘김 취소 */
     if (rd.mode === 'rec') { startRecMode(); return; }
     if (listening) { stopListen(); setMicIdle(); return; }
     if (!hasSR()) { failMic('unsupported'); return; }
@@ -1432,6 +1492,7 @@
   }
 
   function selfMark() {
+    clearAuto();
     var r = recOf(rd.book.id);
     if (r.sc[rd.idx] == null) r.sc[rd.idx] = 0.7;
     if (!r.st[rd.idx]) r.st[rd.idx] = 'yellow';
@@ -1449,6 +1510,7 @@
     try { var a = trackAudio(new Audio(url)); a.play(); return a; } catch (e) { return null; }
   }
   function comparePlay() {
+    clearAuto();
     var mine = rd && rd.recs[rd.idx];
     var sn = rd && rd.book.s[rd.idx];
     if (!sn) return;
@@ -1480,6 +1542,7 @@
   }
 
   function nextSentence() {
+    clearAuto();
     stopListen(); stopSpeak();
     if (rd.queue) {
       if (rd.qpos >= rd.queue.length - 1) { var bq = rd.book; rd.queue = null; showReport(bq); return; }
@@ -1490,6 +1553,7 @@
     rd.idx++; renderRead();
   }
   function prevSentence() {
+    clearAuto();
     stopListen(); stopSpeak();
     if (rd.queue) { if (rd.qpos === 0) return; rd.qpos--; rd.idx = rd.queue[rd.qpos]; }
     else { if (rd.idx === 0) return; rd.idx--; }
@@ -1610,6 +1674,7 @@
   function vSn() { return vs && vs.book.s && vs.book.s[vs.idx]; }
   function startVideo(book) {
     if (!book || !book.v) { toast('이 책은 영상이 없어요. 직접 읽어 봐요!'); return; }
+    clearAuto();
     curBook = book;
     vid = { book: book, recUrl: null };
     var has = !!(book.s && book.s.length);
@@ -1637,6 +1702,7 @@
   }
   function renderVScript() {
     if (!vs || !vSn()) return;
+    clearAuto();                       /* 쪽이 바뀌면 예약된 자동 넘김은 취소 */
     var b = vs.book, n = b.s.length, sn = b.s[vs.idx];
     stopListen(); stopSpeak();
     $('#vCount').textContent = (vs.idx + 1) + '쪽 / ' + n + '쪽';
@@ -1688,6 +1754,7 @@
   }
   function vGo(i) {
     if (!vs || !vs.book.s.length) return;
+    clearAuto();                       /* 직접 쪽을 넘길 때는 자동 넘김 취소 */
     var n = vs.book.s.length;
     i = Math.max(0, Math.min(i, n - 1));
     if (i === vs.idx) return;
@@ -1731,6 +1798,9 @@
     r.comp[vs.idx] = res.completeness;
     if (res.fluency != null) r.flu[vs.idx] = res.fluency;
     save();
+    /* 발음을 맞혔으면 잠깐 칭찬을 보여 주고 자동으로 다음 쪽으로 */
+    if (res.grade === 'green') autoAfterGreen('video');
+    else clearAuto();
   }
   function vTips(res) {
     var box = $('#vTip');
@@ -1763,6 +1833,7 @@
   }
   function vMicAction() {
     if (!vs || !vSn()) return;
+    clearAuto();                       /* 다시 읽어 볼 때는 자동 넘김 취소 */
     if (listening) { stopListen(); vMicIdle(); return; }
     if (!hasSR()) {
       $('#vSignal').className = 'signal red';
@@ -1804,6 +1875,7 @@
   }
   function videoDone() {
     if (!vid) return;
+    clearAuto();
     stopListen(); stopSpeak();
     complete(vid.book);
   }
@@ -1811,6 +1883,7 @@
   /* ---------------- 완료·리포트 ---------------- */
   function finishBook() {
     if (!rd || rd.finished) return;
+    clearAuto();
     rd.finished = true;
     complete(rd.book);
   }
@@ -2009,8 +2082,9 @@
     };
 
     /* 읽기 */
-    $('#readBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
-    $('#btnListen').onclick = function () { if (rd) speak(rd.book.s[rd.idx].e, S.rate); };
+    $('#readBack').onclick = function () { clearAuto(); saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
+    $('#btnListen').onclick = function () { clearAuto(); if (rd) speak(rd.book.s[rd.idx].e, S.rate); };
+    $('#btnAuto').onclick = toggleAuto;
     $('#btnRate').onclick = function () {
       S.rate = S.rate === 1 ? 0.75 : 1;
       this.textContent = S.rate === 1 ? '1.0x' : '0.75x';
@@ -2042,6 +2116,7 @@
     $('#btnCompare').onclick = comparePlay;
     $('#btnMissed').onclick = function () {
       if (!rd || !rd.result) return;
+      clearAuto();
       var words = rd.result.tokens.filter(function (t) { return t.state !== 'ok'; }).map(function (t) { return t.raw; });
       if (words.length) speakWords(words, 0.7);
     };
@@ -2061,8 +2136,9 @@
     };
 
     /* 영상 + 대본 */
-    $('#videoBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
+    $('#videoBack').onclick = function () { clearAuto(); saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
     $('#videoDone').onclick = videoDone;
+    $('#vAuto').onclick = toggleAuto;
     $('#vPrev').onclick = function () { if (vs) vGo(vs.idx - 1); };
     $('#vNext').onclick = function () { if (vs) vGo(vs.idx + 1); };
     $('#vPrevBtn').onclick = function () { if (vs) vGo(vs.idx - 1); };
@@ -2072,7 +2148,7 @@
       else vGo(vs.idx + 1);
     };
     $('#vJump').onchange = function () { vGo(+this.value); };
-    $('#vListen').onclick = vPlay;
+    $('#vListen').onclick = function () { clearAuto(); vPlay(); };
     $('#vMic').onclick = vMicAction;
     $('#vKoBtn').onclick = function () {
       if (!vs) return;
@@ -2089,6 +2165,7 @@
     };
     $('#vSelf').onclick = function () {
       if (!vs || !vSn()) return;
+      clearAuto();
       var r = recOf(vs.book.id);
       if (r.sc[vs.idx] == null) r.sc[vs.idx] = 0.7;
       if (!r.st[vs.idx]) r.st[vs.idx] = 'yellow';
@@ -2102,6 +2179,7 @@
     };
     $('#vMissed').onclick = function () {
       if (!vs || !vs.result) return;
+      clearAuto();
       var words = vs.result.tokens.filter(function (t) { return t.state !== 'ok'; }).map(function (t) { return t.raw; });
       if (words.length) speakWords(words, 0.7);
     };
@@ -2176,6 +2254,7 @@
     $('#btnRate').textContent = S.rate === 1 ? '1.0x' : '0.75x';
     $('#btnRate').classList.toggle('on', S.rate === 0.75);
     updateLangBtn();
+    paintAuto();
     $('#charBtns').querySelectorAll('.charbtn').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-char') === S.char);
     });
@@ -2193,6 +2272,9 @@
     /* 검수용: 발음 결과 화면·저장 상태 확인 */
     handleResult: handleResult, prog: progOf, saveNow: saveNow, screen: function () { return curScreen; },
     /* 영상 대본 검수용 */
-    startVideo: startVideo, vResult: vHandleResult, vState: function () { return vs; }, vGo: vGo
+    startVideo: startVideo, vResult: vHandleResult, vState: function () { return vs; }, vGo: vGo,
+    auto: function () { return { on: autoOn(), pending: !!autoTimer }; },
+    toggleAuto: toggleAuto, autoTimerMs: function () { return AUTO_MS; },
+    nextSentence: nextSentence, prevSentence: prevSentence, videoDone: videoDone
   };
 })();

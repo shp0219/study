@@ -266,6 +266,9 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
   background:rgba(255,255,255,.045);border-radius:14px;padding:10px 13px;border:1px solid rgba(150,190,255,.16)}
 .tool.on{color:#7DF3D9;background:rgba(63,231,196,.14);border-color:rgba(63,231,196,.45)}
 .tool .ic{color:currentColor}
+/* 자동 넘김 토글 — 켜면 민트색, 끄면 점선 회색 */
+.tool.auto{font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.tool.auto:not(.on){color:#8A98BE;border-style:dashed;background:rgba(255,255,255,.02)}
 .microw{display:flex;flex-direction:column;align-items:center;margin-top:18px;gap:9px}
 #scr-read .microw{flex:1;justify-content:center;padding:6px 0 4px;min-height:150px}
 .mic{width:102px;height:102px;border-radius:50%;display:grid;place-items:center;color:#04231F;
@@ -309,6 +312,7 @@ canvas.wave{width:220px;height:44px;display:block}
 .mini{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:900;color:#C3D0EE;
   background:rgba(255,255,255,.045);border:1px solid rgba(150,190,255,.16);border-radius:13px;padding:9px 11px}
 .mini.on{color:#7DF3D9;border-color:rgba(63,231,196,.45);background:rgba(63,231,196,.12)}
+.vtools .tool.auto{margin-left:auto}
 .navrow{display:flex;gap:10px;margin-top:18px}
 
 /* ---------- 역할 더빙 ---------- */
