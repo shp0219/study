@@ -1123,6 +1123,8 @@
     var pr = resumePoint(book);
     var canResume = !!(pr && !bookDone(book) && book.s && book.s.length);
     if (mode === 'video') { startVideo(book); return; }
+    /* 오디오북 만들기(rec)는 단어 워밍업 없이 바로 녹음 화면으로 — 저장된 자리가 있으면 그 문장부터, 없으면 처음부터 */
+    if (mode === 'rec') { startRead(book, 'rec', canResume ? pr.i : 0); return; }
     /* 저장된 자리가 있으면 워밍업부터 다시 시키지 않고 그 문장으로 바로 */
     if (canResume) {
       if (mode === 'duet' && pr.mo === 'duet') { startDuet(book, pr.i, pr.role); return; }
@@ -1149,9 +1151,12 @@
      · 그 사이 이전·다음·뒤로·마이크를 누르면 타이머를 지워 두 번 넘어가지 않게 합니다.
      · 노랑·빨강은 넘기지 않고 그대로 재도전합니다. */
   var AUTO_MS = 1150;
-  var autoTimer = null;
+  var autoTimer = null, recWatch = null;
   function autoOn() { return S.auto !== false; }
-  function clearAuto() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+  function clearAuto() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    if (recWatch) { clearTimeout(recWatch); recWatch = null; }
+  }
   function paintAuto() {
     var on = autoOn();
     [['#btnAuto', '읽기'], ['#vAuto', '영상']].forEach(function (p) {
@@ -1190,6 +1195,20 @@
       if (curScreen !== 'read' || !rd || rd.book !== rb) return;
       var pos = rd.queue ? rd.queue[rd.qpos] : rd.idx;
       if (pos !== ri) return;          /* 그새 다른 문장으로 옮겨 갔으면 넘기지 않음 */
+      nextSentence();
+    }, AUTO_MS);
+  }
+
+  /* 오디오북 만들기 — 내 녹음을 다시 들려준 뒤 끝나면 자동으로 다음 문장 (자동 넘김 ON일 때만) */
+  function autoAfterRec(url) {
+    if (!autoOn() || !rd) return;
+    var rb = rd.book, ri = rd.idx;
+    clearAuto();
+    autoTimer = setTimeout(function () {
+      autoTimer = null;
+      if (curScreen !== 'read' || !rd || rd.book !== rb || rd.idx !== ri) return;
+      if (url && rd.recs[ri] !== url) return;          /* 그새 다시 녹음했으면 넘기지 않음 */
+      if (curAudio && !curAudio.paused) return;        /* 비교 재생 등 다른 소리를 듣는 중이면 그대로 */
       nextSentence();
     }, AUTO_MS);
   }
@@ -1458,6 +1477,7 @@
   function startRecMode() {
     if (!canRecord()) { toast(REC_FAIL.unsupported); return; }
     stopSpeak(); stopAudio();
+    var ri0 = rd.idx;                 /* 녹음을 시작한 문장 — 재생이 끝날 때 자리가 그대로인지 비교 */
     var mic = $('#btnMic'), label = $('#micLabel');
     mic.classList.add('rec'); label.classList.add('live');
     label.textContent = '마이크 준비 중…';
@@ -1477,7 +1497,17 @@
         r.mode = 'rec';
         r.recN = Object.keys(rd.recs).length;
         save();
-        playUrl(url);
+        /* 내 목소리를 들려주고, 재생이 끝나면 자동 넘김 예약 (onended가 안 올 때를 대비해 여유 타이머도) */
+        var mine = playUrl(url);
+        var recDone = false;
+        var toNext = function () {
+          if (recDone) return; recDone = true;
+          if (recWatch) { clearTimeout(recWatch); recWatch = null; }
+          if (!rd || !rd.recs || rd.recs[ri0] !== url) return;
+          autoAfterRec(url);
+        };
+        if (mine) { try { mine.onended = toNext; } catch (e) {} }
+        recWatch = setTimeout(toNext, 6500);   /* 녹음 5초 + 여유 1.5초 */
       }, function (why) {
         mic.classList.remove('rec'); label.classList.remove('live');
         setMicIdle();
@@ -2238,7 +2268,24 @@
 
   function registerSW() {
     if (!('serviceWorker' in navigator)) return;
-    try { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); } catch (e) {}
+    var hadController = !!navigator.serviceWorker.controller;   /* 이 페이지를 열 때 이미 구버전 SW가 잡고 있었는지 */
+    var reloaded = false;
+    function reloadOnce() {
+      if (reloaded) return;
+      reloaded = true;
+      try { location.reload(); } catch (e) {}
+    }
+    try {
+      /* 새 SW가 활성화(claim)되면 딱 한 번만 최신 코드로 다시 열기 — 녹음·읽기 중 무한 새로고침 방지 */
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) return;      /* 첫 설치·첫 방문이면 그대로 씁니다 */
+        reloadOnce();
+      });
+      navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+        try { if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); } catch (e) {}
+        try { reg.update(); } catch (e) {}
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   var inited = false;
