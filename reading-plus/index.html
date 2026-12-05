@@ -18,7 +18,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <title>리딩+ 놀이터</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <div class="app">
@@ -264,18 +264,68 @@
     </div>
   </section>
 
-  <!-- 영상 따라 말하기 -->
+  <!-- 영상 따라 말하기 (영상 + 페이지별 대본 + 한 줄 발음 체크) -->
   <section id="scr-video" class="screen">
     <div class="top">
       <button class="iconbtn" type="button" id="videoBack" aria-label="뒤로">
         <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
-      <div class="tt"><h2 id="videoTitle">—</h2><p class="sub">영상 보며 따라 말하기</p></div>
+      <div class="tt"><h2 id="videoTitle">—</h2><p class="sub">영상 보며 대본으로 따라 읽기</p></div>
     </div>
     <div class="videoframe" id="videoFrame"></div>
-    <p style="margin:10px 2px 0;font-size:.77rem;font-weight:800;color:#8A98BE;line-height:1.5">영상을 보며 큰 소리로 따라 말해 봐요. 다 읽었으면 아래 버튼을 눌러요.
-      <a id="ytOpen" href="#" target="_blank" rel="noopener" style="color:#7DF3D9;font-weight:900">유튜브에서 열기 ↗</a></p>
-    <p style="margin:6px 2px 0;font-size:.71rem;font-weight:700;color:#7F8DB3;line-height:1.5">영상이 안 보이면 아래 ‘내 목소리 담기’로 그냥 따라 말해도 돼요.</p>
+    <p class="vhelp">영상을 보며 아래 대본을 한 줄씩 따라 읽어요.
+      <a id="ytOpen" href="#" target="_blank" rel="noopener">유튜브에서 열기 ↗</a></p>
+
+    <div class="vscript hidden" id="vScript">
+      <div class="vnav">
+        <button class="vbtn" type="button" id="vPrev" aria-label="이전 쪽">
+          <svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
+        </button>
+        <span class="vcount" id="vCount">1쪽 / 8쪽</span>
+        <button class="vbtn" type="button" id="vNext" aria-label="다음 쪽">
+          <svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5l7 7-7 7"/></svg>
+        </button>
+        <select class="vjump" id="vJump" aria-label="쪽 목록에서 고르기"></select>
+      </div>
+
+      <div class="vbubble">
+        <div class="sen vsen" id="vSen">—</div>
+        <div class="ko hidden" id="vKo">—</div>
+      </div>
+      <div class="thehint hidden" id="vThe" aria-live="polite"></div>
+
+      <div class="vtools">
+        <button class="tool vbtnlisten" type="button" id="vListen">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+          들어보기</button>
+        <button class="vtool" type="button" id="vMic">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+          <span id="vMicLabel">따라 읽기</span></button>
+        <button class="tool" type="button" id="vKoBtn">뜻</button>
+        <button class="tool" type="button" id="vRate">1.0x</button>
+      </div>
+      <div class="vmrow">
+        <div class="eq hidden" id="eqBars3" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="livebox hidden" id="liveText3" aria-live="polite"></div>
+      </div>
+      <div class="result hidden" id="vResultLine" aria-live="polite">
+        <span class="signal" id="vSignal"></span><span id="vSignalText">완벽해요!</span>
+      </div>
+      <div class="heard hidden" id="vHeard"></div>
+      <div class="tipline hidden" id="vTip"></div>
+      <div class="minirow">
+        <button class="mini" type="button" id="vMissed">틀린 낱말 듣기</button>
+        <button class="mini" type="button" id="vSelf">직접 읽고 넘어가기</button>
+      </div>
+      <div class="navrow">
+        <button class="btn ghost small" type="button" id="vPrevBtn">‹ 이전 쪽</button>
+        <button class="btn" type="button" id="vNextBtn">다음 쪽 ›</button>
+      </div>
+    </div>
+
+    <div class="vnoscript empty hidden" id="vNoScript">이 영상은 자막이 없어 대본을 준비 중이에요</div>
+    <p class="vhelp vetc hidden" id="vNoScriptHelp">영상을 보며 큰 소리로 따라 말해 봐요. 영상이 안 보이면 아래 ‘내 목소리 담기’로 그냥 따라 말해도 돼요.</p>
+
     <button class="btn green" type="button" id="videoDone" style="margin-top:16px">다 따라 읽었어요</button>
     <div class="navrow">
       <button class="btn ghost small" type="button" id="videoMic">
@@ -326,7 +376,7 @@
 <div id="toast"></div>
 <script src="judge.js?v=4"></script>
 <script src="phon.js?v=1"></script>
-<script src="data.js?v=2"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

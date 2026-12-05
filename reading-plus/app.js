@@ -221,7 +221,7 @@
     var pr = p.prog && p.prog[id];
     if (!pr || typeof pr !== 'object') return null;
     var i = Math.floor(+pr.i || 0);
-    return { mo: pr.mo === 'duet' ? 'duet' : 'read', i: i > 0 ? i : 0, role: pr.role === 'g' ? 'g' : 'p', at: +pr.at || 0 };
+    return { mo: pr.mo === 'duet' ? 'duet' : pr.mo === 'video' ? 'video' : 'read', i: i > 0 ? i : 0, role: pr.role === 'g' ? 'g' : 'p', at: +pr.at || 0 };
   }
   function saveProg(id, mo, idx, extra) {
     if (!id) return;
@@ -229,7 +229,7 @@
     if (!p.prog) p.prog = {};
     var prev = p.prog[id] || {};
     p.prog[id] = {
-      mo: mo === 'duet' ? 'duet' : 'read',
+      mo: mo === 'duet' ? 'duet' : mo === 'video' ? 'video' : 'read',
       i: Math.max(0, Math.floor(+idx || 0)),
       role: (extra && extra.role) || prev.role || 'p',
       at: Date.now()
@@ -264,13 +264,15 @@
     if (!b) return;
     var pr = resumePoint(b);
     if (!pr || !b.s || !b.s.length) { openBook(b); return; }
-    if (pr.mo === 'duet') startDuet(b, pr.i, pr.role);
+    if (pr.mo === 'video' && b.v) startVideo(b);
+    else if (pr.mo === 'duet') startDuet(b, pr.i, pr.role);
     else startRead(b, 'read', pr.i);
   }
   /* 지금 화면의 위치를 즉시 저장 (뒤로 가기·화면 끔·앱 종료) */
   function saveNow() {
     if (rd && rd.book && !rd.queue) saveProg(rd.book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
     else if (duet && duet.book) saveProg(duet.book.id, 'duet', duet.idx, { role: duet.child });
+    else if (curScreen === 'video' && vs && vs.book && vs.book.s && vs.book.s.length) saveProg(vs.book.id, 'video', vs.idx);
   }
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -532,12 +534,12 @@
   /* ---------------- 듣기 UI(파형 대신 호흡하는 막대) ---------------- */
   var listenUI = 1;
   function setEq(on) {
-    var eq = document.getElementById(listenUI === 2 ? 'eqBars2' : 'eqBars');
+    var eq = document.getElementById(listenUI === 2 ? 'eqBars2' : listenUI === 3 ? 'eqBars3' : 'eqBars');
     if (eq) eq.classList.toggle('hidden', !on);
     if (!on) setInterim(listenUI, '');
   }
   function setInterim(ui, text) {
-    var el = document.getElementById(ui === 2 ? 'liveText2' : 'liveText');
+    var el = document.getElementById(ui === 2 ? 'liveText2' : ui === 3 ? 'liveText3' : 'liveText');
     if (!el) return;
     if (text) { el.textContent = '“' + text + '”'; el.classList.remove('hidden'); }
     else { el.textContent = ''; el.classList.add('hidden'); }
@@ -974,7 +976,7 @@
     if (book.s.length) modes.push({ k: 'read', em: 'book', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
     if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
     if (book.s.length) modes.push({ k: 'rec', em: 'mic', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
-    if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '유튜브 영상으로 한 번 더' : '유튜브 영상을 보며 따라 읽어요' });
+    if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '영상 보며 대본으로 한 줄씩 발음 확인' : '유튜브 영상을 보며 따라 읽어요' });
     $('#bkModes').innerHTML = modes.map(function (m) {
       return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
@@ -1600,23 +1602,209 @@
     stepDuet();
   }
 
-  /* ---------------- 영상 따라 말하기 ---------------- */
-  var vid = null;
+  /* ---------------- 영상 따라 말하기 (영상 + 페이지별 대본 + 한 줄 발음 체크) ----------------
+     유튜브 영상을 위에 두고, 아래에 책에 적힌 영어 대본을 한 쪽(한 줄)씩 띄웁니다.
+     · ◀ ▶ · 쪽 목록으로 넘기고, 읽은 쪽은 saveProg(book.id,'video',idx)로 남겨 이어 읽기
+     · 🔊 들어보기(TTS) → 🎤 따라 읽기(SpeechRecognition) → RPJudge 3색 신호등·교정 팁 */
+  var vid = null, vs = null;
+  function vSn() { return vs && vs.book.s && vs.book.s[vs.idx]; }
   function startVideo(book) {
     if (!book || !book.v) { toast('이 책은 영상이 없어요. 직접 읽어 봐요!'); return; }
     curBook = book;
     vid = { book: book, recUrl: null };
+    var has = !!(book.s && book.s.length);
+    var pr = progOf(book.id);
+    var start = 0;
+    if (has && pr && pr.mo === 'video') start = Math.max(0, Math.min(pr.i, book.s.length - 1));
+    vs = { book: book, idx: start, ko: false, tokens: [], result: null };
     $('#videoTitle').textContent = book.t;
     $('#videoFb').textContent = '';
+    $('#videoFb').className = 'fb';
     var yt = $('#ytOpen');
     if (yt) yt.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(book.v);
     $('#videoFrame').innerHTML =
       '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(book.v) +
       '?rel=0&playsinline=1&modestbranding=1" title="' + esc(book.t) +
       '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+    $('#vScript').classList.toggle('hidden', !has);
+    $('#vNoScript').classList.toggle('hidden', has);
+    $('#vNoScriptHelp').classList.toggle('hidden', has);
+    /* 대본이 있으면 마지막 쪽의 '다 읽었어요 ›'가 끝내기라서 아래 큰 버튼은 숨깁니다 */
+    $('#videoDone').classList.toggle('hidden', has);
+    if (has) renderVScript();
+    else { stopListen(); stopSpeak(); }
     show('video');
   }
+  function renderVScript() {
+    if (!vs || !vSn()) return;
+    var b = vs.book, n = b.s.length, sn = b.s[vs.idx];
+    stopListen(); stopSpeak();
+    $('#vCount').textContent = (vs.idx + 1) + '쪽 / ' + n + '쪽';
+    $('#vPrev').disabled = vs.idx === 0;
+    $('#vNext').disabled = vs.idx >= n - 1;
+    var jump = $('#vJump');
+    if (jump.options.length !== n) {
+      var html = '';
+      for (var i = 0; i < n; i++) {
+        var short = String(b.s[i].e || '');
+        if (short.length > 26) short = short.slice(0, 26) + '…';
+        html += '<option value="' + i + '">' + (i + 1) + '쪽 · ' + esc(short) + '</option>';
+      }
+      jump.innerHTML = html;
+    }
+    jump.value = String(vs.idx);
+    vs.tokens = J.tokens(sn.e);
+    vs.result = null;
+    $('#vSen').innerHTML = vs.tokens.map(function (t, i) {
+      return '<span class="w" data-w="' + i + '">' + esc(t) + '</span>';
+    }).join(' ');
+    $('#vSen').querySelectorAll('.w').forEach(function (el) {
+      el.onclick = function () {
+        var w = vs.tokens[+this.getAttribute('data-w')];
+        this.classList.add('tap');
+        var self = this;
+        setTimeout(function () { self.classList.remove('tap'); }, 400);
+        speakWord(w, 0.7);
+      };
+    });
+    $('#vKo').textContent = sn.k || '';
+    $('#vKo').classList.toggle('hidden', !vs.ko);
+    $('#vKoBtn').classList.toggle('on', vs.ko);
+    var th = $('#vThe'), ths = J.theTips ? J.theTips(sn.e) : [];
+    if (ths.length) { th.textContent = ths[0].text; th.classList.remove('hidden'); }
+    else { th.textContent = ''; th.classList.add('hidden'); }
+    $('#vRate').textContent = S.rate === 1 ? '1.0x' : '0.75x';
+    $('#vRate').classList.toggle('on', S.rate === 0.75);
+    $('#vSignal').className = 'signal';
+    $('#vSignalText').textContent = '';
+    $('#vResultLine').classList.add('hidden');
+    $('#vHeard').classList.add('hidden');
+    $('#vTip').classList.add('hidden');
+    $('#vMissed').classList.add('hidden');
+    $('#vPrevBtn').disabled = vs.idx === 0;
+    $('#vNextBtn').textContent = vs.idx >= n - 1 ? '다 읽었어요 ›' : '다음 쪽 ›';
+    vMicIdle();
+    saveProg(b.id, 'video', vs.idx);
+  }
+  function vGo(i) {
+    if (!vs || !vs.book.s.length) return;
+    var n = vs.book.s.length;
+    i = Math.max(0, Math.min(i, n - 1));
+    if (i === vs.idx) return;
+    vs.idx = i;
+    renderVScript();
+    try { $('#vSen').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  }
+  function vMicIdle() {
+    var btn = $('#vMic');
+    if (btn) btn.classList.remove('live');
+    var lb = $('#vMicLabel');
+    if (lb) lb.textContent = '따라 읽기';
+    if (listenUI === 3) setEq(false);
+  }
+  function vPlay() { if (vSn()) speak(vSn().e, S.rate); }
+  function vHandleResult(alts, seconds) {
+    var sn = vSn();
+    if (!sn) return;
+    var res = J.score(sn.e, alts, seconds);
+    vs.result = res;
+    var els = $('#vSen').querySelectorAll('.w');
+    for (var i = 0; i < els.length; i++) {
+      var t = res.tokens[i];
+      els[i].classList.remove('ok', 'part', 'no');
+      if (!t) continue;
+      if (t.state === 'ok') els[i].classList.add('ok');
+      else if (t.state === 'part') els[i].classList.add('part');
+      else els[i].classList.add('no');
+    }
+    $('#vSignal').className = 'signal' + (res.grade ? ' ' + res.grade : '');
+    $('#vSignalText').textContent = res.message || (res.grade === 'green' ? '정말 잘 읽었어요!' : res.grade === 'yellow' ? '거의 다 맞았어요! 한 번 더 읽어볼까요?' : '한 번 더 천천히 읽어볼까요?');
+    $('#vResultLine').classList.remove('hidden');
+    if (res.heard) { $('#vHeard').classList.remove('hidden'); $('#vHeard').textContent = '들은 말: ' + res.heard; }
+    vTips(res);
+    $('#vMissed').classList.toggle('hidden', !res.tokens.some(function (t) { return t.state !== 'ok'; }));
+    var r = recOf(vs.book.id);
+    var prev = r.sc[vs.idx];
+    if (prev == null || res.acc > prev) r.sc[vs.idx] = res.acc;
+    var rank = { green: 3, yellow: 2, red: 1 };
+    if (!r.st[vs.idx] || rank[res.grade] > rank[r.st[vs.idx]]) r.st[vs.idx] = res.grade;
+    r.comp[vs.idx] = res.completeness;
+    if (res.fluency != null) r.flu[vs.idx] = res.fluency;
+    save();
+  }
+  function vTips(res) {
+    var box = $('#vTip');
+    var bad = (res.tokens || []).filter(function (t) { return t.state !== 'ok'; }).slice(0, 2);
+    var lines = [];
+    bad.forEach(function (t) {
+      var w = String(t.raw).replace(/[^A-Za-z' -]/g, '').trim();
+      var ph = J.phonTips(w, PHON)[0];
+      var base = J.wordTip(t.raw, t.heard);
+      var text = ph ? ph.text : (base || '');
+      if (text) lines.push({ w: w, text: text });
+    });
+    if (!lines.length) {
+      var toks = res.tokens || [];
+      for (var i = 0; i < toks.length && lines.length < 2; i++) {
+        var w0 = String(toks[i].raw).replace(/[^A-Za-z' -]/g, '').trim();
+        if (w0.length < 3) continue;
+        var ph0 = J.phonTips(w0, PHON)[0];
+        if (ph0) lines.push({ w: w0, text: ph0.text });
+      }
+    }
+    var sn = vSn();
+    if (sn && J.theTips) J.theTips(sn.e).slice(0, 2).forEach(function (t) { lines.push({ w: '', text: t.text }); });
+    if (!lines.length) {
+      if (res.grade === 'green') { box.textContent = ''; box.classList.add('hidden'); return; }
+      lines.push({ w: '', text: '천천히 한 번 더 또박또박 읽어 볼까요?' });
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = tipHtml(lines);
+  }
+  function vMicAction() {
+    if (!vs || !vSn()) return;
+    if (listening) { stopListen(); vMicIdle(); return; }
+    if (!hasSR()) {
+      $('#vSignal').className = 'signal red';
+      $('#vSignalText').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
+      $('#vResultLine').classList.remove('hidden');
+      toast(SR_FAIL.unsupported);
+      return;
+    }
+    stopSpeak(); stopAudio();
+    var btn = $('#vMic'), lb = $('#vMicLabel');
+    btn.classList.add('live');
+    if (lb) lb.textContent = '듣고 있어요…';
+    listenUI = 3; setEq(true); setInterim(3, '');
+    setTimeout(function () {
+      listen({
+        target: vSn() ? vSn().e : '',
+        onState: function (s) { if (s === 'speech' && lb) lb.textContent = '듣는 중!' },
+        onInterim: function (txt) { setInterim(3, txt); },
+        onEnd: function () { btn.classList.remove('live'); if (listenUI === 3) setEq(false); },
+        onResult: function (alts, seconds) {
+          vMicIdle();
+          if (alts && alts.length) vHandleResult(alts, seconds);
+          else {
+            $('#vSignal').className = 'signal red';
+            $('#vSignalText').textContent = '잘 못 들었어요. 다시!';
+            $('#vResultLine').classList.remove('hidden');
+          }
+        },
+        onFail: function (why) {
+          vMicIdle();
+          toast(SR_FAIL[why] || SR_FAIL.error);
+          $('#vSignal').className = 'signal red';
+          $('#vSignalText').textContent = why === 'no-speech' ? '소리가 안 들렸어요. 다시!' : '한 번 더 읽어 볼까요?';
+          $('#vResultLine').classList.remove('hidden');
+          if (SR_FAIL[why]) { $('#vTip').classList.remove('hidden'); $('#vTip').textContent = SR_FAIL[why]; }
+        }
+      });
+    }, 160);
+  }
   function videoDone() {
+    if (!vid) return;
+    stopListen(); stopSpeak();
     complete(vid.book);
   }
 
@@ -1872,9 +2060,51 @@
       renderDuet(); stepDuet();
     };
 
-    /* 영상 */
-    $('#videoBack').onclick = function () { renderHome(); show('home'); };
+    /* 영상 + 대본 */
+    $('#videoBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
     $('#videoDone').onclick = videoDone;
+    $('#vPrev').onclick = function () { if (vs) vGo(vs.idx - 1); };
+    $('#vNext').onclick = function () { if (vs) vGo(vs.idx + 1); };
+    $('#vPrevBtn').onclick = function () { if (vs) vGo(vs.idx - 1); };
+    $('#vNextBtn').onclick = function () {
+      if (!vs) return;
+      if (vs.idx >= vs.book.s.length - 1) videoDone();
+      else vGo(vs.idx + 1);
+    };
+    $('#vJump').onchange = function () { vGo(+this.value); };
+    $('#vListen').onclick = vPlay;
+    $('#vMic').onclick = vMicAction;
+    $('#vKoBtn').onclick = function () {
+      if (!vs) return;
+      vs.ko = !vs.ko;
+      $('#vKo').classList.toggle('hidden', !vs.ko);
+      this.classList.toggle('on', vs.ko);
+    };
+    $('#vRate').onclick = function () {
+      S.rate = S.rate === 1 ? 0.75 : 1;
+      save();
+      this.textContent = S.rate === 1 ? '1.0x' : '0.75x';
+      this.classList.toggle('on', S.rate === 0.75);
+      if (vSn()) speak(vSn().e, S.rate);
+    };
+    $('#vSelf').onclick = function () {
+      if (!vs || !vSn()) return;
+      var r = recOf(vs.book.id);
+      if (r.sc[vs.idx] == null) r.sc[vs.idx] = 0.7;
+      if (!r.st[vs.idx]) r.st[vs.idx] = 'yellow';
+      r.comp[vs.idx] = 1;
+      save();
+      $('#vSignal').className = 'signal yellow';
+      $('#vSignalText').textContent = '스스로 읽었어요!';
+      $('#vResultLine').classList.remove('hidden');
+      $('#vTip').classList.add('hidden');
+      $('#vHeard').classList.add('hidden');
+    };
+    $('#vMissed').onclick = function () {
+      if (!vs || !vs.result) return;
+      var words = vs.result.tokens.filter(function (t) { return t.state !== 'ok'; }).map(function (t) { return t.raw; });
+      if (words.length) speakWords(words, 0.7);
+    };
     $('#videoMic').onclick = function () {
       if (!canRecord()) { $('#videoFb').className = 'fb bad'; $('#videoFb').textContent = '이 브라우저는 녹음을 지원하지 않아요'; return; }
       stopSpeak(); stopAudio();
@@ -1961,6 +2191,8 @@
     state: function () { return S; }, openBook: openBook, startRead: startRead, startMode: startMode, byId: byId,
     judge: J, dict: dictLookup, phon: PHON,
     /* 검수용: 발음 결과 화면·저장 상태 확인 */
-    handleResult: handleResult, prog: progOf, saveNow: saveNow, screen: function () { return curScreen; }
+    handleResult: handleResult, prog: progOf, saveNow: saveNow, screen: function () { return curScreen; },
+    /* 영상 대본 검수용 */
+    startVideo: startVideo, vResult: vHandleResult, vState: function () { return vs; }, vGo: vGo
   };
 })();

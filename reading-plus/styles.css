@@ -334,6 +334,35 @@ canvas.wave{width:220px;height:44px;display:block}
 .videofallback{padding:16px;text-align:center;color:#B9C6E4;font-size:.8rem;font-weight:800;line-height:1.6}
 .videofallback a{color:#7DF3D9;font-weight:900}
 
+/* 영상 대본(페이지별) · 한 줄 발음 체크 */
+.vhelp{margin:10px 2px 0;font-size:.77rem;font-weight:800;color:#8A98BE;line-height:1.5}
+.vhelp a{color:#7DF3D9;font-weight:900}
+.vhelp.etc{font-size:.71rem;color:#7F8DB3}
+.vscript{margin-top:12px}
+.vnav{display:flex;align-items:center;gap:8px}
+.vbtn{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--mint);
+  background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.vbtn:active{transform:scale(.94);background:rgba(63,231,196,.14)}
+.vcount{flex:none;font-size:.78rem;font-weight:900;color:var(--muted);font-variant-numeric:tabular-nums}
+.vjump{flex:1;min-width:0;height:36px;border-radius:12px;padding:0 8px;font-size:.76rem;font-weight:800;
+  color:#CDEBFF;background:#0F1830;border:1px solid rgba(126,255,226,.22);
+  -webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.vbubble{margin-top:10px;border-radius:22px;padding:18px 15px;min-height:104px;display:flex;flex-direction:column;
+  justify-content:center;background:linear-gradient(180deg,#F8FDFF,#DDEDFF);
+  box-shadow:0 0 0 1px rgba(160,220,255,.45),0 22px 40px -26px rgba(0,0,0,.9)}
+.vsen{font-size:1.38rem;line-height:1.4}
+.vtools{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.vtool{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:900;color:#FFF;
+  background:linear-gradient(180deg,#FF9BC4,#FF4E93);border-radius:14px;padding:11px 14px;
+  box-shadow:0 4px 0 #A8255E}
+.vtool:active{transform:translateY(2px);box-shadow:0 2px 0 #A8255E}
+.vtool.live{animation:pulsePink 1.35s infinite}
+.vtoollisten{color:#04231F;background:linear-gradient(180deg,#5CF3D0,#12B79C);box-shadow:0 4px 0 #0A6B5E}
+.vtoollisten:active{box-shadow:0 2px 0 #0A6B5E}
+.vmrow{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px}
+.vnoscript{margin-top:14px;background:rgba(255,255,255,.04);border:1px dashed rgba(126,255,226,.28);
+  border-radius:18px;padding:20px 14px;color:#9FE8FF}
+
 /* ---------- 리포트 ---------- */
 .rhero{text-align:center;padding:14px 4px 6px}
 .rhero .sticker{width:116px;height:116px;margin:0 auto;display:grid;place-items:center;animation:pop .55s ease both}
