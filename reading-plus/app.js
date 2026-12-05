@@ -567,97 +567,151 @@
     try { if (r) r.abort(); } catch (e) {}
     setEq(false);
   }
-  /* SpeechRecognition 하나로 듣습니다 — getUserMedia를 함께 열지 않아 마이크 충돌이 없습니다. */
+  /* SpeechRecognition 하나로 듣습니다 — getUserMedia를 함께 열지 않아 마이크 충돌이 없습니다.
+     안드로이드 크롬 대응(v5):
+       ① continuous = false — 안드로이드에서는 continuous = true일 때 "a rug" 같은 1~2낱말을
+          final로 올리지 않고 onend로 넘겨 결과를 통째로 잃는 일이 잦습니다.
+          말끝 감지와 isFinal은 브라우저에 맡깁니다.
+       ② lastInterim — 그래도 isFinal 없이 끝나는 경우가 있어, 마지막 중간 인식 문자열을
+          버리지 않고 반드시 채점 후보에 넣습니다(finals가 비어 있어도 구제).
+       ③ 아무 소리도 못 듣고 1.2초 안에(또는 no-speech로) 끝나면 다시 누르지 않아도 1회 자동 재시도. */
   function listen(opts) {
     opts = opts || {};
     if (!hasSR()) { if (opts.onFail) opts.onFail('unsupported'); return; }
-    var Ctor = SRClass(), r;
-    try { r = new Ctor(); } catch (e) { if (opts.onFail) opts.onFail('unsupported'); return; }
-    recog = r;
     var token = listenToken;
-    r.lang = (S.lang === 'en-GB') ? 'en-GB' : 'en-US';
-    r.interimResults = true;      /* 말하는 동안 중간 글자를 바로 보여 줍니다 */
-    r.continuous = true;          /* 안드로이드에서 첫 소리 후 바로 끊기는 문제 완화 */
-    r.maxAlternatives = 5;
-    listening = true;
-    var finals = [], startedAt = Date.now(), ended = false, spoken = false, errCode = '';
-    var stopTimer = null, hardTimer = null;
+    var finals = [], lastInterim = '', ended = false, spoken = false, errCode = '';
+    var startedAt = Date.now(), tries = 0, tryStartedAt = startedAt;
+    var stopTimer = null, hardTimer = null, retryTimer = null, curR = null;
     /* 짧은 구절(a rug)은 다 읽고도 1.4초를 기다리면 너무 늦어서, 더 빨리 끝낸다 */
     var shortTarget = false;
     try {
       var tWords = opts.target ? J.tokens(opts.target).length : 0;
       shortTarget = tWords > 0 && tWords <= 2;
     } catch (e) {}
+    listening = true;
+
+    function clearTimers() {
+      clearTimeout(stopTimer); clearTimeout(hardTimer); clearTimeout(retryTimer);
+      stopTimer = hardTimer = retryTimer = null;
+    }
     function armSilence(ms) {
       clearTimeout(stopTimer);
-      stopTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, ms);
+      stopTimer = setTimeout(function () { try { if (curR) curR.stop(); } catch (e) {} }, ms);
+    }
+    /* 채점 후보 — final 조각들 + 마지막 중간 인식(isFinal이 안 온 경우의 구명줄) */
+    function collectAlts() {
+      var alts = [];
+      for (var i = 0; i < finals.length; i++) {
+        var f = finals[i] && finals[i].trim();
+        if (f) alts.push(f);
+      }
+      var li = (lastInterim || '').trim();
+      if (li) {
+        var dup = false;
+        for (var k = 0; k < alts.length; k++) {
+          if (alts[k].toLowerCase() === li.toLowerCase()) { dup = true; break; }
+        }
+        if (!dup) alts.push(li);
+      }
+      if (alts.length > 1) alts.push(alts.join(' '));   /* 문장을 끊어 읽어도 전체로도 채점 */
+      return alts;
     }
     function finish(forceFail) {
       if (ended) return;
       ended = true;
-      clearTimeout(stopTimer); clearTimeout(hardTimer);
+      clearTimers();
       listening = false;
-      if (recog === r) recog = null;
+      if (recog === curR) recog = null;
       if (token !== listenToken) return;   /* 중간에 그만두었으면 조용히 끝냅니다 */
       if (opts.onEnd) opts.onEnd();
-      var alts = finals.filter(function (x) { return x && x.trim(); });
-      if (alts.length > 1) alts.push(alts.join(' '));   /* 문장을 끊어 읽어도 전체로도 채점 */
+      var alts = collectAlts();
       if (alts.length) { if (opts.onResult) opts.onResult(alts, (Date.now() - startedAt) / 1000); return; }
       if (forceFail) { if (opts.onFail) opts.onFail(forceFail); return; }
       if (errCode && SR_ERR[errCode]) { if (opts.onFail) opts.onFail(SR_ERR[errCode]); return; }
       if (opts.onFail) opts.onFail(spoken ? 'no-result' : 'no-speech');
     }
-    r.onstart = function () { if (opts.onState) opts.onState('listening'); };
-    r.onaudiostart = function () { spoken = true; armSilence(5000); };
-    r.onsoundstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
-    r.onspeechstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
-    r.onspeechend = function () { armSilence(shortTarget ? 900 : 1400); };
-    r.onaudioend = function () { armSilence(900); };
-    r.onnomatch = function () { armSilence(900); };
-    r.onresult = function (ev) {
-      spoken = true;
-      var interim = '';
-      try {
-        var from = (typeof ev.resultIndex === 'number') ? ev.resultIndex : 0;
-        for (var i = from; i < ev.results.length; i++) {
-          var res = ev.results[i];
-          if (res.isFinal) {
-            for (var a = 0; a < res.length && a < 5; a++) {
-              var fa = (res[a] && res[a].transcript) || '';
-              if (fa.trim()) finals.push(fa.trim());
-            }
-          } else interim += (res[0] && res[0].transcript) || '';
+    function startTry() {
+      if (ended || token !== listenToken) return;
+      tries++;
+      tryStartedAt = Date.now();
+      var Ctor = SRClass(), r;
+      try { r = new Ctor(); } catch (e) { finish('unsupported'); return; }
+      curR = r;
+      recog = r;
+      r.lang = (S.lang === 'en-GB') ? 'en-GB' : 'en-US';
+      r.interimResults = true;      /* 말하는 동안 중간 글자를 바로 보여 줍니다 */
+      r.continuous = false;         /* 안드로이드 호환: 브라우저가 말끝을 감지해 isFinal을 올리게 */
+      r.maxAlternatives = 5;
+      r.onstart = function () { if (opts.onState) opts.onState('listening'); };
+      r.onaudiostart = function () { spoken = true; armSilence(5000); };
+      r.onsoundstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
+      r.onspeechstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
+      r.onspeechend = function () { armSilence(shortTarget ? 900 : 1400); };
+      r.onaudioend = function () { armSilence(900); };
+      r.onnomatch = function () { armSilence(900); };
+      r.onresult = function (ev) {
+        spoken = true;
+        var interim = '';
+        try {
+          var from = (typeof ev.resultIndex === 'number') ? ev.resultIndex : 0;
+          for (var i = from; i < ev.results.length; i++) {
+            var res = ev.results[i];
+            if (res.isFinal) {
+              for (var a = 0; a < res.length && a < 5; a++) {
+                var fa = (res[a] && res[a].transcript) || '';
+                if (fa.trim()) finals.push(fa.trim());
+              }
+            } else interim += (res[0] && res[0].transcript) || '';
+          }
+        } catch (e) {}
+        if (interim) lastInterim = interim;   /* ★ isFinal이 안 와도 이 말은 꼭 채점합니다 */
+        if (interim) {
+          if (opts.onInterim) opts.onInterim(interim);
+          var quick = false;
+          if (shortTarget) { try { quick = J.score(opts.target, [interim], null).acc >= 0.85; } catch (e) {} }
+          armSilence(quick ? 700 : 1800);
         }
-      } catch (e) {}
-      if (interim) {
-        if (opts.onInterim) opts.onInterim(interim);
-        var quick = false;
-        if (shortTarget) { try { quick = J.score(opts.target, [interim], null).acc >= 0.85; } catch (e) {} }
-        armSilence(quick ? 700 : 1800);
+        else if (finals.length) armSilence(650);
+      };
+      r.onerror = function (ev) {
+        errCode = (ev && ev.error) || 'error';
+        if (errCode === 'aborted') { ended = true; return; }
+        if (errCode === 'no-speech' && (finals.length || lastInterim)) return;
+        if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'network') {
+          try { r.abort(); } catch (e) {}
+          finish(SR_ERR[errCode]);
+          return;
+        }
+        armSilence(150);
+      };
+      r.onend = function () {
+        if (ended) return;
+        if (token !== listenToken) { finish(''); return; }
+        var heardSomething = finals.length > 0 || !!(lastInterim && lastInterim.trim());
+        var quick = (Date.now() - tryStartedAt) < 1200;
+        var soft = errCode === 'no-speech' || errCode === 'no-result' || !errCode;
+        /* 아무 것도 못 듣고 아주 빨리(또는 no-speech로) 끝났으면 딱 한 번 스스로 다시 듣습니다 */
+        if (!heardSomething && tries < 2 && soft && (quick || errCode === 'no-speech' || !spoken)) {
+          clearTimers();
+          listening = true;
+          retryTimer = setTimeout(startTry, quick ? 120 : 250);
+          return;
+        }
+        finish('');
+      };
+      try {
+        r.start();
+        armSilence(7000);          /* 아무 소리도 없으면 7초 뒤 정리 */
+        if (opts.onState && tries === 1) opts.onState('start');
+      } catch (e) {
+        if (tries < 2) { retryTimer = setTimeout(startTry, 250); return; }
+        ended = true; listening = false; recog = null;
+        if (opts.onFail) opts.onFail('error');
       }
-      else if (finals.length) armSilence(650);
-    };
-    r.onerror = function (ev) {
-      errCode = (ev && ev.error) || 'error';
-      if (errCode === 'aborted') { ended = true; return; }
-      if (errCode === 'no-speech' && finals.length) return;
-      if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'network') {
-        try { r.abort(); } catch (e) {}
-        finish(SR_ERR[errCode]);
-        return;
-      }
-      armSilence(150);
-    };
-    r.onend = function () { finish(''); };
-    hardTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 14000);
-    try {
-      r.start();
-      armSilence(7000);          /* 아무 소리도 없으면 7초 뒤 정리 */
-      if (opts.onState) opts.onState('start');
-    } catch (e) {
-      ended = true; listening = false; recog = null;
-      if (opts.onFail) opts.onFail('error');
     }
+    /* 전체 한 번 듣기는 최대 14초 */
+    hardTimer = setTimeout(function () { try { if (curR) curR.stop(); } catch (e) {} }, 14000);
+    startTry();
   }
 
   /* ---------------- 녹음 ---------------- */
@@ -915,12 +969,12 @@
     $('#bkMeta').textContent = brandOf(book).short + ' · ' + book.l;
     $('#bkCover').innerHTML = coverSVG(book);
     $('#bkTitle2').textContent = book.t;
-    $('#bkMeta2').textContent = brandOf(book).n + ' · ' + book.l + (book.s.length ? ' · ' + book.s.length + '문장' : ' · 영상 1편');
+    $('#bkMeta2').textContent = brandOf(book).n + ' · ' + book.l + (book.s.length ? ' · ' + book.s.length + '문장' : (book.v ? ' · 영상 1편' : ''));
     var modes = [];
     if (book.s.length) modes.push({ k: 'read', em: 'book', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
     if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
     if (book.s.length) modes.push({ k: 'rec', em: 'mic', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
-    modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '유튜브 영상으로 한 번 더' : '유튜브 영상을 보며 따라 읽어요' });
+    if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '유튜브 영상으로 한 번 더' : '유튜브 영상을 보며 따라 읽어요' });
     $('#bkModes').innerHTML = modes.map(function (m) {
       return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
@@ -1549,6 +1603,7 @@
   /* ---------------- 영상 따라 말하기 ---------------- */
   var vid = null;
   function startVideo(book) {
+    if (!book || !book.v) { toast('이 책은 영상이 없어요. 직접 읽어 봐요!'); return; }
     curBook = book;
     vid = { book: book, recUrl: null };
     $('#videoTitle').textContent = book.t;
@@ -1789,6 +1844,7 @@
     };
     $('#btnYt').onclick = function () {
       if (!rd) return;
+      if (!rd.book.v) { toast('이 책은 억양 영상이 없어요. 직접 읽어 봐요!'); return; }
       var url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(rd.book.v);
       try { window.open(url, '_blank', 'noopener'); } catch (e) { try { location.href = url; } catch (e2) {} }
       toast('원어민 영상으로 억양을 들어 봐요');

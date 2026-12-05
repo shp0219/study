@@ -241,7 +241,9 @@
      a  ← uh/ah/eh/oh/er/or/our/her/are (아이가 '어'라고 말할 때)
      the ← da/de/di/thee/ze/za (한국어 화자의 '더/디')
      a와 the는 아이가 꼭 배워야 할 구별이라 서로 섞지 않습니다. */
-  var ART_A = { a: 1, an: 1, uh: 1, ah: 1, eh: 1, oh: 1, er: 1, or: 1, our: 1, her: 1, are: 1, um: 1, un: 1, en: 1, in: 1 };
+  /* hey·hi·i 처럼 '에이/아이'로 들리는 소리도 a로 봅니다(짧은 구절에서 잦은 오인식). */
+  var ART_A = { a: 1, an: 1, uh: 1, ah: 1, eh: 1, oh: 1, er: 1, or: 1, our: 1, her: 1, are: 1, um: 1, un: 1, en: 1, in: 1,
+    hey: 1, heh: 1, ha: 1, hai: 1, aye: 1, ai: 1, i: 1, hi: 1 };
   var ART_THE = { the: 1, thee: 1, da: 1, de: 1, di: 1, du: 1, duh: 1, ze: 1, za: 1 };
   function isArticle(u) { return u === 'a' || u === 'an' || u === 'the'; }
   function articleMatch(target, heard) {
@@ -319,7 +321,8 @@
   /* 'arug'처럼 관사가 뒷낱말에 붙어 한 낱말로 들린 경우 'a rug'로 나눠 본다 */
   function gluedSplit(tok, targetUnits) {
     var w = canonWord(tok);
-    var arts = ['the', 'an', 'a'];
+    /* 'irug'·'uhrug'처럼 a가 모음 소리로 붙어 들린 경우도 나눠 봅니다 */
+    var arts = ['the', 'an', 'a', 'uh', 'ah', 'er', 'ir', 'i'];
     for (var t = 0; t < targetUnits.length; t++) if (targetUnits[t] === w) return null;  /* 목표 낱말 그대로면 나누지 않음 */
     for (var i = 0; i < arts.length; i++) {
       var ar = arts[i];
