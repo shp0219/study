@@ -244,16 +244,26 @@
     var r = P().books[b.id];
     return !!(r && r.done);
   }
-  function progNum(b) {
+  /* 이어할 지점 — 새로 저장된 진행이 없어도, 예전에 문장을 읽어 둔 책이면 처음 안 읽은 문장부터 */
+  function resumePoint(b) {
     var pr = progOf(b.id);
+    if (pr) return pr;
+    if (!b || !b.s || !b.s.length || bookDone(b)) return null;
+    var r = P().books[b.id];
+    var readN = r ? Object.keys(r.sc || {}).length : 0;
+    if (!readN) return null;
+    return { mo: 'read', i: firstUnread(b), role: 'p', at: 0 };
+  }
+  function progNum(b) {
+    var pr = resumePoint(b);
     if (!pr || !b.s || !b.s.length || bookDone(b)) return '';
     return (Math.min(pr.i, b.s.length - 1) + 1) + '/' + b.s.length;
   }
   /* 홈·최근 책에서 바로 이어 열기 */
   function resumeBook(b) {
     if (!b) return;
-    var pr = progOf(b.id);
-    if (!pr || bookDone(b) || !b.s || !b.s.length) { openBook(b); return; }
+    var pr = resumePoint(b);
+    if (!pr || !b.s || !b.s.length) { openBook(b); return; }
     if (pr.mo === 'duet') startDuet(b, pr.i, pr.role);
     else startRead(b, 'read', pr.i);
   }
@@ -795,7 +805,7 @@
       $('#heroMeta').textContent = '읽은 책 ' + done + '권';
       $('#heroCta').textContent = '다시 골라 보기';
     } else {
-      var pr = last ? progOf(hero.id) : null;
+      var pr = last ? resumePoint(hero) : null;
       heroResume = !!(pr && !bookDone(hero));
       if (heroResume) {
         $('#heroK').textContent = '이어서 읽기';
@@ -916,7 +926,7 @@
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
     }).join('');
     /* 이어할 곳이 있으면 맨 위에 바로가기 — 탭하면 워밍업 건너뛰고 그 문장으로 */
-    var pr = progOf(book.id);
+    var pr = resumePoint(book);
     var pn = progNum(book);
     if (pr && pn) {
       $('#bkModes').innerHTML =
@@ -1050,7 +1060,7 @@
   }
   function startMode(book, mode) {
     if (!book) return;
-    var pr = progOf(book.id);
+    var pr = resumePoint(book);
     var canResume = !!(pr && !bookDone(book) && book.s && book.s.length);
     if (mode === 'video') { startVideo(book); return; }
     /* 저장된 자리가 있으면 워밍업부터 다시 시키지 않고 그 문장으로 바로 */
