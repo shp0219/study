@@ -24,11 +24,132 @@
   var SENT_BOOKS = BOOKS.filter(function (b) { return b.s && b.s.length; });
 
   var CHARS = {
-    uni: { av: '🦄', nm: '유니', en: '가윤 · Amy', hi: '오늘도 읽어 볼까?' },
-    hyeoni: { av: '🦖', nm: '혀니', en: '강현 · Paul', hi: '같이 읽어 볼까?' }
+    uni: { nm: '유니', en: '가윤 · Amy', hi: '오늘도 읽어 볼까?' },
+    hyeoni: { nm: '혀니', en: '강현 · Paul', hi: '같이 읽어 볼까?' }
   };
-  var STICKER_POOL = ['🦄', '🦖', '🐣', '🐼', '🦊', '🐯', '🐨', '🐸', '🐙', '🦋', '🐳', '🦉',
-    '🐝', '🐢', '🦁', '🐰', '🐹', '🐧', '🦕', '🐲', '🌟', '🍀', '🚀', '🎈'];
+
+  /* ---------------- 그림(SVG) — 이모지 대신 직접 그린 일러스트 ---------------- */
+  var MASCOT = {
+    uni: '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+      '<defs><linearGradient id="uMane" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#7CFBE0"/><stop offset=".55" stop-color="#9B7BFF"/><stop offset="1" stop-color="#FF6FAE"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M36 48c-11 5-17 17-15 31 2 11 9 18 17 21-6-11-6-21-2-29 4-9 5-17 0-23z" fill="url(#uMane)"/>' +
+      '<path d="M41 34c-9 0-17 8-19 19 8-7 17-7 23-3 5 4 7 10 6 16 6-5 10-13 8-21-2-7-10-11-18-11z" fill="url(#uMane)" opacity=".92"/>' +
+      '<path d="M44 31 38 12c9 2 15 8 17 17z" fill="#FFD9EA"/>' +
+      '<path d="M77 31 85 13c-9 1-15 8-18 16z" fill="#FFD9EA"/>' +
+      '<path d="M60 7 69 33H51z" fill="#FFC94A"/>' +
+      '<path d="M56 20h8M54 26h12" stroke="#DC9C17" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<ellipse cx="60" cy="64" rx="30" ry="30" fill="#FFE8F3"/>' +
+      '<ellipse cx="60" cy="75" rx="20" ry="15" fill="#FFF7FC"/>' +
+      '<ellipse cx="49" cy="59" rx="4.3" ry="5.1" fill="#2B1C33"/>' +
+      '<ellipse cx="71" cy="59" rx="4.3" ry="5.1" fill="#2B1C33"/>' +
+      '<circle cx="50.6" cy="56.8" r="1.6" fill="#fff"/><circle cx="72.6" cy="56.8" r="1.6" fill="#fff"/>' +
+      '<ellipse cx="40" cy="71" rx="5" ry="2.8" fill="#FF9BC4" opacity=".75"/>' +
+      '<ellipse cx="80" cy="71" rx="5" ry="2.8" fill="#FF9BC4" opacity=".75"/>' +
+      '<circle cx="57" cy="74" r="1.5" fill="#D887AE"/><circle cx="63" cy="74" r="1.5" fill="#D887AE"/>' +
+      '<path d="M55 80c3 4 7 4 10 0" stroke="#C96D9A" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '</svg>',
+    hyeoni: '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+      '<defs><linearGradient id="dBody" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#6FF0C6"/><stop offset="1" stop-color="#26B992"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M37 33 40 13 53 26z" fill="#FF6FAE"/>' +
+      '<path d="M54 27 59 6 72 25z" fill="#FF6FAE"/>' +
+      '<path d="M73 26 82 14 85 33z" fill="#FF6FAE"/>' +
+      '<ellipse cx="60" cy="66" rx="32" ry="28" fill="url(#dBody)"/>' +
+      '<ellipse cx="60" cy="80" rx="24" ry="14" fill="#9BFFDC"/>' +
+      '<circle cx="49" cy="57" r="6.2" fill="#0C2A26"/><circle cx="71" cy="57" r="6.2" fill="#0C2A26"/>' +
+      '<circle cx="51" cy="54.6" r="2" fill="#fff"/><circle cx="73" cy="54.6" r="2" fill="#fff"/>' +
+      '<circle cx="52" cy="76" r="1.6" fill="#0E6B58"/><circle cx="68" cy="76" r="1.6" fill="#0E6B58"/>' +
+      '<path d="M50 83c4 4 9 4 13 0" stroke="#0E6B58" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M40 94c6 4 34 4 40 0" stroke="#1F9E80" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/>' +
+      '</svg>'
+  };
+  function mascot(k) { return MASCOT[k === 'hyeoni' ? 'hyeoni' : 'uni']; }
+  var ELEPHANT = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+    '<ellipse cx="13" cy="30" rx="9" ry="12" fill="#A9C4E8"/>' +
+    '<ellipse cx="51" cy="30" rx="9" ry="12" fill="#A9C4E8"/>' +
+    '<circle cx="32" cy="29" r="15" fill="#C7DBF5"/>' +
+    '<path d="M32 37v13c0 5 8 5 8 0v-4" stroke="#C7DBF5" stroke-width="6.5" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="26" cy="26" r="2.4" fill="#1E2B44"/><circle cx="38" cy="26" r="2.4" fill="#1E2B44"/>' +
+    '<circle cx="27" cy="25.2" r=".8" fill="#fff"/><circle cx="39" cy="25.2" r=".8" fill="#fff"/>' +
+    '</svg>';
+
+  /* 책 표지 — 브랜드 색 + 직접 그린 글리프 */
+  var BRAND_COLOR = {
+    tt: '#FF8A5B', raz: '#4EA8DE', ort: '#3DDC97', icr: '#FF6FAE', pyr: '#5CC8FF',
+    ngk: '#FFC94A', sch: '#8B7BFF', hr: '#4FD1C5', usb: '#C9A0FF', enp: '#FF94B8', pep: '#FF5FA2'
+  };
+  var brandColor = function (b) { return BRAND_COLOR[b] || '#4EA8DE'; };
+  var GLYPH = {
+    tt: '<rect x="10" y="17" width="17" height="12" rx="2.5"/><path d="M27 21h5l4 5v3h-9"/><circle cx="16" cy="31.5" r="3"/><circle cx="32" cy="31.5" r="3"/>',
+    raz: '<path d="M10 36 24 11l14 25"/><path d="M17.5 27h13"/>',
+    ort: '<path d="M24 8 33 22H15z"/><path d="M24 17 36 31H12z"/><path d="M24 31v8"/>',
+    icr: '<circle cx="16.5" cy="17" r="3"/><circle cx="24" cy="14" r="3"/><circle cx="31.5" cy="17" r="3"/><path d="M16 28c0-5 16-5 16 0 0 4.5-4 7-8 7s-8-2.5-8-7z"/>',
+    pyr: '<ellipse cx="24" cy="25" rx="9" ry="13"/><path d="M24 22v4M20 34h8"/><circle cx="21" cy="20" r="1.4" fill="#fff"/>',
+    ngk: '<circle cx="24" cy="24" r="12"/><path d="M12 24h24"/><path d="M24 12c6 6 6 18 0 24-6-6-6-18 0-24z"/>',
+    sch: '<path d="M24 16c-5-3-10-3-13-2v18c3-1 8-1 13 2 5-3 10-3 13-2V14c-3-1-8-1-13 2z"/><path d="M24 16v18"/>',
+    hr: '<rect x="10" y="13" width="20" height="6" rx="1.8"/><rect x="12" y="21" width="20" height="6" rx="1.8"/><rect x="9" y="29" width="22" height="6" rx="1.8"/>',
+    usb: '<path d="M14 21c0-5 4-9 10-9s10 4 10 9v7c0 5-4 9-10 9s-10-4-10-9z"/><circle cx="20" cy="22" r="2.2"/><circle cx="28" cy="22" r="2.2"/><path d="M23 28l1 2 1-2"/>',
+    enp: '<text x="24" y="21" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="15" font-weight="800" fill="#fff" stroke="none" letter-spacing="-.8">E&amp;P</text><path d="M14 27h20"/>',
+    pep: '<circle cx="24" cy="24" r="11"/><ellipse cx="24" cy="27" rx="5" ry="4"/><circle cx="22" cy="27" r="1.3" fill="#fff"/><circle cx="26" cy="27" r="1.3" fill="#fff"/><path d="M14 15l3 5M34 15l-3 5"/>'
+  };
+  function coverSVG(book) {
+    var c = brandColor(book.b);
+    return '<svg viewBox="0 0 48 48" role="img" aria-label="' + esc(book.t || '') + ' 표지">' +
+      '<rect width="48" height="48" fill="' + c + '"/>' +
+      '<circle cx="40" cy="7" r="10" fill="#fff" opacity=".14"/>' +
+      '<path d="M0 34h48v14H0z" fill="#000" opacity=".14"/>' +
+      '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".96">' +
+      (GLYPH[book.b] || GLYPH.sch) + '</g>' +
+      '<rect x="0" y="0" width="4" height="48" fill="#000" opacity=".22"/>' +
+      '</svg>';
+  }
+
+  /* 별 배지 8종 — 모두 커스텀 SVG */
+  var BADGES = [
+    { k: 'star', svg: '<path d="M32 6l7.4 15.6L56 24 44 35.4 47 53 32 45l-15 8 3-17.6L8 24l16.6-2.4z" fill="#FFC94A"/><path d="M32 15l4 8.4 8 .8-6 5.6 1.6 8.8L32 34.4 24.4 38.6 26 29.8l-6-5.6 8-.8z" fill="#FFF3C4" opacity=".85"/>' },
+    { k: 'shield', svg: '<path d="M32 6l20 6v16c0 14-9 24-20 29-11-5-20-15-20-29V12z" fill="#3FE7C4"/><path d="M32 15l13 4v9c0 9-6 16-13 20-7-4-13-11-13-20v-9z" fill="#0B3B33" opacity=".22"/><path d="M24 32l6 6 11-12" stroke="#04231F" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { k: 'diamond', svg: '<path d="M32 8l18 14-18 30L14 22z" fill="#5CC8FF"/><path d="M32 8l18 14H14z" fill="#9FE4FF"/><path d="M32 8v44M14 22h36" stroke="#0B2D45" stroke-width="1.4" opacity=".22"/>' },
+    { k: 'bolt', svg: '<path d="M37 4 13 36h13l-3 24 24-32H33z" fill="#FFC94A"/><path d="M37 4 13 36h11z" fill="#FFE79B"/>' },
+    { k: 'crown', svg: '<path d="M9 23l9 6 6-13 8 13 8-13 6 13 9-6-4 27H13z" fill="#9B7BFF"/><path d="M16 44h33l-1 6H17z" fill="#FFC94A"/><circle cx="9" cy="22" r="3.2" fill="#FFC94A"/><circle cx="55" cy="22" r="3.2" fill="#FFC94A"/><circle cx="32" cy="16" r="3.2" fill="#FFC94A"/>' },
+    { k: 'planet', svg: '<circle cx="32" cy="31" r="15" fill="#5CC8FF"/><circle cx="27" cy="26" r="4.2" fill="#B9ECFF" opacity=".8"/><ellipse cx="32" cy="33" rx="27" ry="9" fill="none" stroke="#FFC94A" stroke-width="4" transform="rotate(-18 32 33)"/>' },
+    { k: 'heart', svg: '<path d="M32 55C18 45 8 37 8 25a12 12 0 0 1 24-4 12 12 0 0 1 24 4c0 12-10 20-24 30z" fill="#FF6FAE"/><path d="M18 22c2-4 6-5 9-2" stroke="#FFD3E6" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+    { k: 'trophy', svg: '<path d="M18 10h28v10c0 8-6 14-14 14s-14-6-14-14z" fill="#FFC94A"/><path d="M18 14H10v4c0 6 4 9 9 9M46 14h8v4c0 6-4 9-9 9" stroke="#FFC94A" stroke-width="3.4" fill="none"/><path d="M32 34v10M22 52h20M26 44h12" stroke="#FFC94A" stroke-width="4.4" stroke-linecap="round"/>' },
+    { k: 'rocket', svg: '<path d="M32 5c9 7 13 16 13 25l-13 8-13-8c0-9 4-18 13-25z" fill="#5CC8FF"/><circle cx="32" cy="23" r="5" fill="#0B2D45"/><path d="M19 32 12 44l9-3M45 32l7 12-9-3" fill="#FF6FAE"/><path d="M28 42h8l-4 9z" fill="#FFC94A"/>' },
+    { k: 'cloud', svg: '<path d="M17 42a10 10 0 0 1 1-19.6A13.5 13.5 0 0 1 43 25a9 9 0 0 1 1 17z" fill="#B9ECFF"/><path d="M22 34h20" stroke="#5CC8FF" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>' },
+    { k: 'flower', svg: '<g fill="#FF8AC2"><circle cx="32" cy="14" r="8"/><circle cx="32" cy="50" r="8"/><circle cx="14" cy="32" r="8"/><circle cx="50" cy="32" r="8"/><circle cx="19" cy="19" r="7"/><circle cx="45" cy="19" r="7"/><circle cx="19" cy="45" r="7"/><circle cx="45" cy="45" r="7"/></g><circle cx="32" cy="32" r="9" fill="#FFC94A"/>' },
+    { k: 'openbook', svg: '<path d="M32 20c-6-4-13-4-17-2v26c4-2 11-2 17 2 6-4 13-4 17-2V18c-4-2-11-2-17 2z" fill="#8B7BFF"/><path d="M32 20v26" stroke="#3A2A6E" stroke-width="2.4"/><path d="M20 26h7M20 32h7M37 26h7M37 32h7" stroke="#E7E2FF" stroke-width="2.2" stroke-linecap="round"/>' }
+  ];
+  function badgeIndex(book) {
+    var h = 0, id = String(book.id || '');
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 99991;
+    return h % BADGES.length;
+  }
+  function badgeSVG(book, size, idx) {
+    var b = BADGES[typeof idx === 'number' && idx >= 0 ? idx % BADGES.length : badgeIndex(book)];
+    return '<svg viewBox="0 0 64 64" width="' + (size || 64) + '" height="' + (size || 64) +
+      '" role="img" aria-label="별 배지">' + b.svg + '</svg>';
+  }
+
+  /* 작은 아이콘 */
+  var ICONS = {
+    book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10v16H5.5A1.5 1.5 0 0 1 4 18.5zM14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14z"/>',
+    duet: '<path d="M4 6h9v7H8l-4 3zM20 9h-4v6h-4l4 4V15"/><circle cx="8" cy="9.5" r=".9" fill="currentColor"/><circle cx="11" cy="9.5" r=".9" fill="currentColor"/>',
+    mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>',
+    video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5 15 12l-5 2.5z"/>',
+    play: '<path d="M8 5.5 18 12 8 18.5z"/>',
+    star: '<path d="M12 3l2.5 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.8 19.6l1.1-6L3.5 9.4l6-.8z"/>',
+    speaker: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/>',
+    pieces: '<path d="M10 3h4v3a2 2 0 1 0 0 4v3h-4v-2a2 2 0 1 0 0-4z"/><path d="M14 13h3a2 2 0 1 0 4 0h2v4h-3a2 2 0 1 0-4 0h-2z"/>'
+  };
+  function icon(name, size) {
+    return '<svg class="ic" viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (ICONS[name] || '') + '</svg>';
+  }
 
   /* ---------------- 저장 ---------------- */
   function blankProfile() {
@@ -55,6 +176,13 @@
       if (src.streak) { t.streak.last = src.streak.last || ''; t.streak.n = +src.streak.n || 0; }
       if (src.goal) { t.goal.date = src.goal.date || ''; t.goal.done = !!src.goal.done; }
       t.comboBest = +src.comboBest || 0;
+      /* 예전에 받은 별은 받은 순서대로 배지를 돌려 입힙니다(같은 모양이 몰리지 않게) */
+      var sIds = Object.keys(t.stickers).sort(function (a, b) {
+        return String((t.stickers[a] || {}).at || '').localeCompare(String((t.stickers[b] || {}).at || '')) || String(a).localeCompare(String(b));
+      });
+      sIds.forEach(function (id, i) {
+        if (t.stickers[id] && typeof t.stickers[id].bi !== 'number') t.stickers[id].bi = i % BADGES.length;
+      });
     });
     return base;
   }
@@ -80,12 +208,7 @@
     if (!r.flu) r.flu = {};
     return r;
   }
-  function stickerFor(book) {
-    var h = 0;
-    for (var i = 0; i < book.id.length; i++) h = (h * 31 + book.id.charCodeAt(i)) % 99991;
-    return STICKER_POOL[h % STICKER_POOL.length];
-  }
-  function brandOf(b) { return BRANDS[b.b] || { em: '📘', short: b.b.toUpperCase(), n: b.b }; }
+  function brandOf(b) { return BRANDS[b.b] || { short: b.b.toUpperCase(), n: b.b }; }
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -103,12 +226,15 @@
     curScreen = id;
     try { window.scrollTo(0, 0); } catch (e) {}
   }
-  var toastT = null;
+  var toastT = null, toastC = null;
   function toast(msg) {
     var t = $('#toast');
     t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { t.classList.remove('on'); }, 1900);
+    clearTimeout(toastT); clearTimeout(toastC);
+    toastT = setTimeout(function () {
+      t.classList.remove('on');
+      toastC = setTimeout(function () { if (!t.classList.contains('on')) t.textContent = ''; }, 260);
+    }, 1900);
   }
 
   /* ---------------- 소리 ---------------- */
@@ -273,25 +399,28 @@
   }
 
   /* ---------------- 파형·음량 ---------------- */
-  var wv = { ctx: null, stream: null, raf: null, data: [], last: 0 };
-  function startWave(canvasId, onQuiet) {
+  var wv = { ctx: null, raf: null, data: [] };
+  function startWaveWithStream(stream, canvasId, onQuiet) {
     stopWave();
     var cv = document.getElementById(canvasId);
-    if (!cv) return;
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || !window.AudioContext) return;
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      wv.stream = stream;
-      var ctx = new (window.AudioContext || window.webkitAudioContext)();
-      wv.ctx = ctx;
+    if (!cv || !stream) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      var ctx = new Ctx();
+      /* 안드로이드에서 마이크 권한 직후 AudioContext가 suspended로 남는 경우가 있습니다 */
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
       var src = ctx.createMediaStreamSource(stream);
       var an = ctx.createAnalyser();
       an.fftSize = 512;
       src.connect(an);
+      wv.ctx = ctx;
       var buf = new Uint8Array(an.fftSize);
       wv.data = new Array(28).fill(0);
       cv.classList.remove('hidden');
       var quietSince = 0;
       function draw() {
+        if (!wv.ctx) return;
         an.getByteTimeDomainData(buf);
         var sum = 0;
         for (var i = 0; i < buf.length; i++) { var d = (buf[i] - 128) / 128; sum += d * d; }
@@ -306,7 +435,7 @@
             var v = Math.min(1, wv.data[k] * 9);
             var bh = Math.max(4, v * h * 0.9);
             var x = (w / wv.data.length) * k + 4;
-            c.fillStyle = v > 0.45 ? '#2fa86b' : (v > 0.14 ? '#ffb03a' : '#ffd3c0');
+            c.fillStyle = v > 0.45 ? '#3FE7C4' : (v > 0.14 ? '#5CC8FF' : 'rgba(150,180,230,.32)');
             c.beginPath();
             if (c.roundRect) c.roundRect(x, (h - bh) / 2, w / wv.data.length - 7, bh, 4);
             else c.rect(x, (h - bh) / 2, w / wv.data.length - 7, bh);
@@ -320,98 +449,225 @@
         wv.raf = requestAnimationFrame(draw);
       }
       draw();
-    }).catch(function () { /* 파형 없이도 진행 */ });
+    } catch (e) { /* 파형이 없어도 녹음은 계속 */ }
   }
   function stopWave() {
     if (wv.raf) { cancelAnimationFrame(wv.raf); wv.raf = null; }
-    try { if (wv.ctx) wv.ctx.close(); } catch (e) {}
-    wv.ctx = null;
-    try { if (wv.stream) wv.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-    wv.stream = null;
+    var ctx = wv.ctx; wv.ctx = null;
+    try { if (ctx && ctx.state !== 'closed') ctx.close(); } catch (e) {}
     var cvs = document.querySelectorAll('canvas.wave');
     for (var i = 0; i < cvs.length; i++) cvs[i].classList.add('hidden');
+  }
+  function cleanupStream(stream) {
+    if (!stream) return;
+    try {
+      var ts = stream.getTracks ? stream.getTracks() : [];
+      for (var i = 0; i < ts.length; i++) { try { ts[i].stop(); } catch (e) {} }
+    } catch (e) {}
+  }
+
+  /* ---------------- 듣기 UI(파형 대신 호흡하는 막대) ---------------- */
+  var listenUI = 1;
+  function setEq(on) {
+    var eq = document.getElementById(listenUI === 2 ? 'eqBars2' : 'eqBars');
+    if (eq) eq.classList.toggle('hidden', !on);
+    if (!on) setInterim(listenUI, '');
+  }
+  function setInterim(ui, text) {
+    var el = document.getElementById(ui === 2 ? 'liveText2' : 'liveText');
+    if (!el) return;
+    if (text) { el.textContent = '“' + text + '”'; el.classList.remove('hidden'); }
+    else { el.textContent = ''; el.classList.add('hidden'); }
   }
 
   /* ---------------- 음성 인식 ---------------- */
   function SRClass() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
   function hasSR() { return !!SRClass(); }
-  var listening = false, recog = null;
+  var SR_ERR = {
+    'not-allowed': 'denied', 'service-not-allowed': 'denied', 'audio-capture': 'no-mic',
+    'network': 'network', 'language-not-supported': 'unsupported'
+  };
+  var SR_FAIL = {
+    denied: '마이크 사용을 허락해 주세요. 주소창 옆 자물쇠에서 마이크를 켜면 돼요.',
+    'no-mic': '핸드폰 마이크를 찾지 못했어요. 이어폰을 빼고 다시 해 봐요.',
+    'network': '인터넷이 약해서 목소리를 못 알아들었어요. 잠시 뒤 다시!',
+    'no-speech': '소리가 안 들렸어요. 핸드폰을 입 가까이 대고 다시 읽어 봐요.',
+    'no-result': '잘 못 들었어요. 한 번 더 또박또박!',
+    'unsupported': '이 브라우저는 목소리 알아듣기를 못 해요. 직접 읽고 넘어가요.',
+    'error': '목소리를 알아듣지 못했어요. 다시 한 번!'
+  };
+  var listening = false, recog = null, listenToken = 0;
   function stopListen() {
     listening = false;
-    try { if (recog) recog.abort(); } catch (e) {}
-    recog = null;
-    stopWave();
+    listenToken++;                 /* 지금 듣던 인식은 결과를 버립니다(화면 이동·직접 중지) */
+    var r = recog; recog = null;
+    try { if (r) r.abort(); } catch (e) {}
+    setEq(false);
   }
+  /* SpeechRecognition 하나로 듣습니다 — getUserMedia를 함께 열지 않아 마이크 충돌이 없습니다. */
   function listen(opts) {
-    if (!hasSR()) { opts.onFail('unsupported'); return; }
-    var Ctor = SRClass();
-    try { recog = new Ctor(); } catch (e) { opts.onFail('unsupported'); return; }
-    recog.lang = (S.lang === 'en-GB') ? 'en-GB' : 'en-US';
-    recog.interimResults = false;
-    recog.continuous = false;
-    recog.maxAlternatives = 5;
+    opts = opts || {};
+    if (!hasSR()) { if (opts.onFail) opts.onFail('unsupported'); return; }
+    var Ctor = SRClass(), r;
+    try { r = new Ctor(); } catch (e) { if (opts.onFail) opts.onFail('unsupported'); return; }
+    recog = r;
+    var token = listenToken;
+    r.lang = (S.lang === 'en-GB') ? 'en-GB' : 'en-US';
+    r.interimResults = true;      /* 말하는 동안 중간 글자를 바로 보여 줍니다 */
+    r.continuous = true;          /* 안드로이드에서 첫 소리 후 바로 끊기는 문제 완화 */
+    r.maxAlternatives = 5;
     listening = true;
-    var t0 = Date.now(), done = false;
-    var timer = setTimeout(function () {
-      if (!done) { try { recog.stop(); } catch (e) {} opts.onFail('timeout'); }
-    }, 13000);
-    recog.onstart = function () { opts.onState('listening'); };
-    recog.onresult = function (ev) {
-      done = true;
-      clearTimeout(timer);
-      var alts = [];
-      try {
-        var res = ev.results[0];
-        for (var i = 0; i < res.length && i < 5; i++) alts.push(res[i].transcript);
-      } catch (e) {}
-      opts.onResult(alts, (Date.now() - t0) / 1000);
-    };
-    recog.onerror = function (ev) {
-      done = true;
-      clearTimeout(timer);
-      var er = (ev && ev.error) || '';
-      if (er === 'aborted') return;
-      opts.onFail(er === 'no-speech' ? 'no-speech' : (er === 'not-allowed' || er === 'service-not-allowed' || er === 'audio-capture') ? 'denied' : 'error');
-    };
-    recog.onend = function () {
-      clearTimeout(timer);
+    var finals = [], startedAt = Date.now(), ended = false, spoken = false, errCode = '';
+    var stopTimer = null, hardTimer = null;
+    function armSilence(ms) {
+      clearTimeout(stopTimer);
+      stopTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, ms);
+    }
+    function finish(forceFail) {
+      if (ended) return;
+      ended = true;
+      clearTimeout(stopTimer); clearTimeout(hardTimer);
       listening = false;
-      stopWave();
-      opts.onEnd && opts.onEnd();
+      if (recog === r) recog = null;
+      if (token !== listenToken) return;   /* 중간에 그만두었으면 조용히 끝냅니다 */
+      if (opts.onEnd) opts.onEnd();
+      var alts = finals.filter(function (x) { return x && x.trim(); });
+      if (alts.length > 1) alts.push(alts.join(' '));   /* 문장을 끊어 읽어도 전체로도 채점 */
+      if (alts.length) { if (opts.onResult) opts.onResult(alts, (Date.now() - startedAt) / 1000); return; }
+      if (forceFail) { if (opts.onFail) opts.onFail(forceFail); return; }
+      if (errCode && SR_ERR[errCode]) { if (opts.onFail) opts.onFail(SR_ERR[errCode]); return; }
+      if (opts.onFail) opts.onFail(spoken ? 'no-result' : 'no-speech');
+    }
+    r.onstart = function () { if (opts.onState) opts.onState('listening'); };
+    r.onaudiostart = function () { spoken = true; armSilence(5000); };
+    r.onsoundstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
+    r.onspeechstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
+    r.onspeechend = function () { armSilence(1400); };
+    r.onaudioend = function () { armSilence(900); };
+    r.onnomatch = function () { armSilence(900); };
+    r.onresult = function (ev) {
+      spoken = true;
+      var interim = '';
+      try {
+        var from = (typeof ev.resultIndex === 'number') ? ev.resultIndex : 0;
+        for (var i = from; i < ev.results.length; i++) {
+          var res = ev.results[i];
+          if (res.isFinal) {
+            for (var a = 0; a < res.length && a < 5; a++) {
+              var fa = (res[a] && res[a].transcript) || '';
+              if (fa.trim()) finals.push(fa.trim());
+            }
+          } else interim += (res[0] && res[0].transcript) || '';
+        }
+      } catch (e) {}
+      if (interim) { if (opts.onInterim) opts.onInterim(interim); armSilence(1800); }
+      else if (finals.length) armSilence(650);
     };
-    try { recog.start(); opts.onState('start'); } catch (e) { opts.onFail('error'); }
+    r.onerror = function (ev) {
+      errCode = (ev && ev.error) || 'error';
+      if (errCode === 'aborted') { ended = true; return; }
+      if (errCode === 'no-speech' && finals.length) return;
+      if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'network') {
+        try { r.abort(); } catch (e) {}
+        finish(SR_ERR[errCode]);
+        return;
+      }
+      armSilence(150);
+    };
+    r.onend = function () { finish(''); };
+    hardTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 14000);
+    try {
+      r.start();
+      armSilence(7000);          /* 아무 소리도 없으면 7초 뒤 정리 */
+      if (opts.onState) opts.onState('start');
+    } catch (e) {
+      ended = true; listening = false; recog = null;
+      if (opts.onFail) opts.onFail('error');
+    }
   }
 
   /* ---------------- 녹음 ---------------- */
   function canRecord() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
-  var rec = { obj: null, chunks: [], timer: null };
-  function recordStart(maxMs, onDone, onFail) {
+  function pickRecordMime() {
+    if (!window.MediaRecorder) return '';
+    if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+    var list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {} }
+    return '';
+  }
+  function mapMediaErr(err) {
+    var n = (err && (err.name || err.code)) || '';
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') return 'denied';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'no-mic';
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'busy';
+    if (n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError') return 'busy';
+    return 'error';
+  }
+  var REC_FAIL = {
+    denied: '마이크 사용을 허락해 주세요. 주소창 옆 자물쇠에서 마이크를 켜 주세요.',
+    'no-mic': '핸드폰 마이크를 찾지 못했어요. 이어폰을 빼고 다시 해 봐요.',
+    'busy': '다른 앱이 마이크를 쓰고 있어요. 통화·녹음 앱을 닫고 다시 해 봐요.',
+    'unsupported': '이 브라우저는 녹음을 지원하지 않아요. 직접 읽고 넘어가요.',
+    'empty': '소리가 담기지 않았어요. 마이크 가까이에서 다시 읽어 봐요.',
+    'rec-error': '녹음이 중간에 멈췄어요. 한 번 더 해 볼까요?',
+    'error': '녹음을 시작하지 못했어요. 한 번 더 해 볼까요?'
+  };
+  var rec = { obj: null, timer: null, stream: null, perms: null, discard: null };
+  var recSeq = 0;
+  function recordStart(maxMs, onDone, onFail, opts) {
+    opts = opts || {};
     if (!canRecord()) { onFail('unsupported'); return; }
     recordStop();
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      var chunks = [];
-      try { rec.obj = new MediaRecorder(stream); } catch (e) { onFail('unsupported'); return; }
-      rec.chunks = chunks;
-      rec.obj.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.obj.onstop = function () {
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-        var blob = new Blob(chunks, { type: (rec.obj && rec.obj.mimeType) || 'audio/webm' });
-        onDone(URL.createObjectURL(blob), blob);
-      };
-      rec.obj.start();
-      rec.timer = setTimeout(function () { try { rec.obj.stop(); } catch (e) {} }, maxMs || 5000);
-    }).catch(function () { onFail('denied'); });
+    var my = ++recSeq;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .then(function (stream) {
+        var tracks = [];
+        try { tracks = stream.getAudioTracks ? stream.getAudioTracks() : []; } catch (e) {}
+        if (!tracks.length) { cleanupStream(stream); onFail('no-mic'); return; }
+        var mime = pickRecordMime();
+        var chunks = [], discarded = false, mr = null;
+        try { mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream); }
+        catch (e) {
+          try { mr = new MediaRecorder(stream); } catch (e2) { cleanupStream(stream); onFail('unsupported'); return; }
+        }
+        rec.obj = mr; rec.stream = stream; rec.discard = function () { discarded = true; };
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onerror = function () {
+          cleanupStream(stream);
+          if (my !== recSeq || discarded) return;
+          clearTimeout(rec.timer); rec.timer = null; rec.obj = null; rec.stream = null; stopWave();
+          onFail('rec-error');
+        };
+        mr.onstop = function () {
+          var type = mr.mimeType || mime || 'audio/webm';
+          cleanupStream(stream);
+          if (my !== recSeq || discarded) return;
+          clearTimeout(rec.timer); rec.timer = null; rec.obj = null; rec.stream = null;
+          stopWave();
+          var blob = new Blob(chunks, { type: type });
+          if (!blob.size) { onFail('empty'); return; }
+          onDone(URL.createObjectURL(blob), blob);
+        };
+        try { mr.start(250); } catch (e) { cleanupStream(stream); onFail('rec-error'); return; }
+        if (opts.canvas) startWaveWithStream(stream, opts.canvas, opts.onQuiet);
+        rec.timer = setTimeout(function () { try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {} }, maxMs || 5000);
+      })
+      .catch(function (err) { onFail(mapMediaErr(err)); });
   }
   function recordStop() {
-    clearTimeout(rec.timer);
-    rec.timer = null;
-    try { if (rec.obj && rec.obj.state !== 'inactive') rec.obj.stop(); } catch (e) {}
+    clearTimeout(rec.timer); rec.timer = null;
+    if (rec.discard) { try { rec.discard(); } catch (e) {} rec.discard = null; }
+    var mr = rec.obj; rec.obj = null;
+    var stream = rec.stream; rec.stream = null;
+    if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (e) {} }
+    cleanupStream(stream);
+    stopWave();
   }
 
   /* ---------------- 홈 ---------------- */
   function applyChar() {
     var c = CHARS[S.char || 'uni'];
-    $('#homeAv').textContent = c.av;
+    $('#homeAv').innerHTML = mascot(S.char || 'uni');
     $('#homeHi').textContent = c.nm + ', ' + c.hi;
   }
   function doneCount() {
@@ -442,13 +698,32 @@
     $('#stStickers').textContent = Object.keys(p.stickers || {}).length;
     $('#stStreak').textContent = p.streak.n || 0;
 
+    /* 최근 읽은 책 3권 */
+    var recents = [];
+    for (var rid in p.books) {
+      var rr = p.books[rid];
+      if (rr && rr.at && byId[rid]) recents.push({ b: byId[rid], at: rr.at });
+    }
+    recents.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    recents = recents.slice(0, 3);
+    var rw = $('#homeRecentWrap');
+    if (rw) {
+      if (recents.length) {
+        rw.classList.remove('hidden');
+        $('#homeRecent').innerHTML = recents.map(function (x) {
+          return '<button class="rc" type="button" data-open="' + x.b.id + '"><span class="c">' + coverSVG(x.b) +
+            '</span><b>' + esc(x.b.t) + '</b></button>';
+        }).join('');
+      } else rw.classList.add('hidden');
+    }
+
     var last = S.last && byId[S.last] ? byId[S.last] : null;
     var hero = last || recommend();
     if (!hero) {
       $('#heroK').textContent = '모두 읽었어요';
-      $('#heroTitle').textContent = '축하해요! 🏆';
+      $('#heroTitle').textContent = '축하해요!';
       $('#heroMeta').textContent = '읽은 책 ' + done + '권';
-      $('#heroCta').textContent = '📚 다시 골라 보기';
+      $('#heroCta').textContent = '다시 골라 보기';
     } else {
       var r = p.books[hero.id];
       var readN = r ? Object.keys(r.sc || {}).length : 0;
@@ -457,7 +732,7 @@
       $('#heroTitle').textContent = hero.t;
       $('#heroMeta').textContent = brandOf(hero).short + ' · ' + hero.l +
         (hero.s.length ? ' · ' + readN + '/' + hero.s.length + '문장' : ' · 영상 따라 말하기');
-      $('#heroCta').textContent = isCont ? '📖 이어서 하기' : '📖 시작하기';
+      $('#heroCta').textContent = isCont ? '이어서 하기' : '시작하기';
     }
     heroBook = hero;
     $('#heroCard').onclick = function () {
@@ -468,30 +743,41 @@
   var heroBook = null;
 
   /* ---------------- 책 고르기 ---------------- */
-  var libState = { brand: 'all', level: 'all', limit: 40, sentOnly: false };
+  var libState = { brand: 'all', level: 'all', limit: 40, sentOnly: false, q: '' };
   function brandKeys() {
     var out = [];
     BOOKS.forEach(function (b) { if (out.indexOf(b.b) < 0) out.push(b.b); });
     return out;
   }
+  function normQ(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function libMatch(b, q) {
+    if (!q) return true;
+    var br = BRANDS[b.b];
+    var hay = [b.t, b.l, b.lraw || '', b.b, br ? br.n : '', br ? br.short : ''].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
   function libFiltered() {
+    var q = normQ(libState.q);
     return BOOKS.filter(function (b) {
       if (libState.sentOnly && !(b.s && b.s.length)) return false;
       if (libState.brand !== 'all' && b.b !== libState.brand) return false;
       if (libState.level !== 'all' && b.l !== libState.level) return false;
+      if (!libMatch(b, q)) return false;
       return true;
     });
   }
   function renderLib() {
     var keys = brandKeys();
     var sentN = SENT_BOOKS.length;
+    var q = normQ(libState.q);
     $('#brandChips').innerHTML =
-      '<button class="chip' + (libState.brand === 'all' ? ' on' : '') + '" type="button" data-brand="all">전체 ' + BOOKS.length + '</button>' +
-      '<button class="chip' + (libState.sentOnly ? ' on' : '') + '" type="button" data-sent="1">🎤 문장 있는 책 ' + sentN + '</button>' +
+      '<button class="chip' + (libState.brand === 'all' ? ' on' : '') + '" type="button" data-brand="all">전체 <span class="cn">' + BOOKS.length + '</span></button>' +
+      '<button class="chip' + (libState.sentOnly ? ' on' : '') + '" type="button" data-sent="1">소리내어 읽기 <span class="cn">' + sentN + '</span></button>' +
       keys.map(function (k) {
         var n = BOOKS.filter(function (b) { return b.b === k; }).length;
         return '<button class="chip' + (libState.brand === k ? ' on' : '') + '" type="button" data-brand="' + k + '">' +
-          esc(brandOf({ b: k }).em) + ' ' + esc(brandOf({ b: k }).short) + ' ' + n + '</button>';
+          '<span style="width:8px;height:8px;border-radius:50%;background:' + brandColor(k) + ';display:inline-block;flex:none"></span>' +
+          esc(brandOf({ b: k }).short) + ' <span class="cn">' + n + '</span></button>';
       }).join('');
 
     var levels = [];
@@ -506,25 +792,27 @@
       }).join('');
 
     var list = libFiltered();
-    $('#libMeta').textContent = (libState.sentOnly ? '문장 있는 책 ' : '') + list.length + '권';
+    $('#libMeta').textContent = (q ? '“' + libState.q.trim() + '” ' : (libState.sentOnly ? '소리내어 읽기 ' : '')) + list.length + '권';
     var slice = list.slice(0, libState.limit);
     var html = slice.map(function (b) {
       var p = P();
       var r = p.books[b.id];
       var readN = r ? Object.keys(r.sc || {}).length : 0;
-      var mark = r && r.done ? '🏅' : (readN ? '📖' : '');
+      var mark = r && r.done ? '<span class="dot">' + icon('star', 15) + '</span>' : (readN ? '<span class="dot">' + icon('book', 14) + '</span>' : '');
       return '<button class="book" type="button" data-open="' + b.id + '">' +
-        '<div class="em">' + esc(brandOf(b).em) + '</div>' +
-        '<div class="tx"><b>' + esc(b.t) + '</b><span>' + esc(brandOf(b).short + ' · ' + b.l) +
-        (b.s.length ? ' · ' + b.s.length + '문장' : ' · 영상') + '</span></div>' +
-        '<div class="rt"><span class="dot">' + mark + '</span>' + (readN && b.s.length ? readN + '/' + b.s.length : '') + '</div>' +
+        '<span class="cov">' + coverSVG(b) + '</span>' +
+        '<span class="tx"><b>' + esc(b.t) + '</b><span>' + esc(brandOf(b).short + ' · ' + b.l) +
+        (b.s.length ? ' · ' + b.s.length + '문장' : ' · 영상') + '</span></span>' +
+        '<span class="rt">' + mark + (readN && b.s.length ? readN + '/' + b.s.length : '') + '</span>' +
         '</button>';
     }).join('');
     if (list.length > slice.length) {
       html += '<button class="more" type="button" data-more="1">더 보기 (' + (list.length - slice.length) + '권)</button>';
     }
-    if (!list.length) html = '<div class="empty">조건에 맞는 책이 없어요.<br>다른 단계를 골라 보세요.</div>';
+    if (!list.length) html = '<div class="empty">조건에 맞는 책이 없어요.<br>검색어나 단계를 바꿔 보세요.</div>';
     $('#libList').innerHTML = html;
+    var sx = $('#libSearchClear');
+    if (sx) sx.classList.toggle('hidden', !libState.q);
   }
 
   /* ---------------- 책 표지 ---------------- */
@@ -535,20 +823,20 @@
     S.last = book.id; save();
     $('#bkTitle').textContent = book.t;
     $('#bkMeta').textContent = brandOf(book).short + ' · ' + book.l;
-    $('#bkCover').textContent = brandOf(book).em;
+    $('#bkCover').innerHTML = coverSVG(book);
     $('#bkTitle2').textContent = book.t;
     $('#bkMeta2').textContent = brandOf(book).n + ' · ' + book.l + (book.s.length ? ' · ' + book.s.length + '문장' : ' · 영상 1편');
     var modes = [];
-    if (book.s.length) modes.push({ k: 'read', em: '📖', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
-    if (book.mode === 'duet') modes.push({ k: 'duet', em: '🎭', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
-    if (book.s.length) modes.push({ k: 'rec', em: '🎙', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
-    modes.push({ k: 'video', em: '📺', t: '영상 따라 말하기', d: book.s.length ? '유튜브 영상으로 한 번 더' : '유튜브 영상을 보며 따라 읽어요' });
+    if (book.s.length) modes.push({ k: 'read', em: 'book', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
+    if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
+    if (book.s.length) modes.push({ k: 'rec', em: 'mic', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
+    modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '유튜브 영상으로 한 번 더' : '유튜브 영상을 보며 따라 읽어요' });
     $('#bkModes').innerHTML = modes.map(function (m) {
-      return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + m.em + '</span>' +
+      return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
     }).join('');
     $('#bkNote').textContent = book.src === '자체작성'
-      ? '✍️ 이 책의 대화 문장은 원문을 확인하지 못해 제목·시리즈에 맞춰 자체 작성했어요.'
+      ? '이 책의 대화 문장은 원문을 확인하지 못해 제목·시리즈에 맞춰 자체 작성했어요.'
       : '';
     show('book');
   }
@@ -615,10 +903,12 @@
     var sound = it.type === 'sound';
     $('#warmTag').textContent = sound ? '잘 듣고, 들린 낱말을 골라요' : '이 낱말의 뜻은?';
     var wEl = $('#warmWord');
-    wEl.textContent = sound ? '🔊' : it.word;
+    if (sound) {
+      wEl.innerHTML = '<span style="color:#FFC94A;display:inline-flex">' + icon('speaker', 58) + '</span>';
+    } else wEl.textContent = it.word;
     wEl.className = 'word' + (sound ? ' small' : '');
     $('#warmHint').textContent = sound ? '소리를 듣고 같은 낱말을 찾아요' : '뜻을 골라 보세요';
-    $('#warmSpk').textContent = sound ? '🔊 다시 듣기' : '🔊 낱말 듣기';
+    $('#warmSpk').innerHTML = icon('speaker', 17) + (sound ? ' 다시 듣기' : ' 낱말 듣기');
     $('#warmSpk').onclick = function () { speak(it.word, 0.78); };
     $('#warmOpts').innerHTML = it.opts.map(function (o, i) {
       return '<button class="opt" type="button" data-opt="' + i + '"><span class="n">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
@@ -770,6 +1060,7 @@
     var mic = $('#btnMic');
     mic.classList.remove('live', 'rec');
     $('#micLabel').classList.remove('live');
+    if (listenUI === 1) setEq(false);
     if (!rd) return;
     if (rd.mode === 'rec') $('#micLabel').textContent = '누르면 내 목소리를 5초 담아요';
     else if (!hasSR()) $('#micLabel').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
@@ -833,7 +1124,7 @@
   function updateLangBtn() {
     var b = $('#btnLang');
     if (!b) return;
-    b.textContent = S.lang === 'en-GB' ? '🇬🇧 UK' : '🇺🇸 US';
+    b.textContent = S.lang === 'en-GB' ? 'UK' : 'US';
   }
 
   function handleResult(alts, seconds) {
@@ -841,17 +1132,14 @@
     var res = J.score(sn.e, alts, seconds);
     rd.result = res;
     paintWords(res.tokens);
-    var sig = res.grade === 'green' ? '🟢' : res.grade === 'yellow' ? '🟡' : '🔴';
     var txt = res.grade === 'green' ? '완벽해요!' : res.grade === 'yellow' ? '좋아요!' : '한 번 더!';
-    $('#signal').textContent = sig;
-    $('#signalText').textContent = txt;
-    $('#resultLine').classList.remove('hidden');
+    showSignal(res.grade, txt);
     if (res.grade !== 'red') {
       rd.combo++;
       if (rd.combo > (P().comboBest || 0)) { P().comboBest = rd.combo; save(); }
       if (rd.combo >= 2) {
         $('#comboPill').classList.remove('hidden');
-        $('#comboPill').textContent = '🔥 ' + rd.combo + ' 연속';
+        $('#comboPill').textContent = rd.combo + ' 연속';
       }
     } else {
       rd.combo = 0;
@@ -874,25 +1162,67 @@
     save();
   }
 
+  function showSignal(grade, text) {
+    var el = $('#signal');
+    if (el) el.className = 'signal' + (grade ? ' ' + grade : '');
+    $('#signalText').textContent = text || '';
+    $('#resultLine').classList.remove('hidden');
+  }
+  function failMic(why) {
+    var msg = SR_FAIL[why] || SR_FAIL.error;
+    $('#btnSelf').classList.add('on');
+    $('#btnCompare').classList.toggle('hidden', !canRecord());
+    if (why === 'denied' || why === 'no-mic' || why === 'busy' || why === 'unsupported') {
+      toast(msg);
+      showSignal('red', '직접 읽고 넘어가도 돼요');
+    } else {
+      showSignal('red', why === 'no-speech' ? '소리가 안 들렸어요. 다시!' : '한 번 더 읽어 볼까요?');
+      $('#tipLine').classList.remove('hidden');
+      $('#tipLine').textContent = msg;
+    }
+  }
+
   function micAction() {
     if (!rd) return;
-    if (rd.mode === 'rec') {
-      if (!canRecord()) { toast('이 브라우저는 녹음을 지원하지 않아요'); return; }
-      $('#btnMic').classList.add('rec');
-      $('#micLabel').classList.add('live');
-      $('#micLabel').textContent = '녹음 중… 5초 동안 읽어 보세요';
-      startWave('wave', function () { $('#micLabel').textContent = '조금만 더 크게 말해보자! 🔊'; });
+    if (rd.mode === 'rec') { startRecMode(); return; }
+    if (listening) { stopListen(); setMicIdle(); return; }
+    if (!hasSR()) { failMic('unsupported'); return; }
+    /* TTS·사전 MP3를 완전히 멈추고 살짝 쉬었다가 마이크를 엽니다(오디오 세션 충돌 방지) */
+    stopSpeak(); stopAudio();
+    var mic = $('#btnMic'), label = $('#micLabel');
+    mic.classList.add('live'); label.classList.add('live');
+    label.textContent = '듣고 있어요… 크게 읽어 봐요!';
+    listenUI = 1; setEq(true); setInterim(1, '');
+    setTimeout(function () {
+      listen({
+        onState: function (s) { if (s === 'speech') label.textContent = '잘 듣고 있어요!'; },
+        onInterim: function (txt) { setInterim(1, txt); },
+        onEnd: function () { mic.classList.remove('live'); label.classList.remove('live'); setEq(false); },
+        onResult: function (alts, seconds) {
+          setMicIdle();
+          if (alts && alts.length) handleResult(alts, seconds);
+          else showSignal('red', '잘 못 들었어요. 다시!');
+        },
+        onFail: function (why) { setMicIdle(); failMic(why); }
+      });
+    }, 160);
+  }
+
+  function startRecMode() {
+    if (!canRecord()) { toast(REC_FAIL.unsupported); return; }
+    stopSpeak(); stopAudio();
+    var mic = $('#btnMic'), label = $('#micLabel');
+    mic.classList.add('rec'); label.classList.add('live');
+    label.textContent = '마이크 준비 중…';
+    setTimeout(function () {
+      label.textContent = '녹음 중… 5초 동안 또박또박 읽어 보세요';
       recordStart(5000, function (url) {
-        stopWave();
-        $('#btnMic').classList.remove('rec');
-        $('#micLabel').classList.remove('live');
+        mic.classList.remove('rec'); label.classList.remove('live');
         rd.recs[rd.idx] = url;
         storeRec(rd.book.id, rd.idx, url);
-        $('#micLabel').textContent = '녹음 완료! ▶ 로 들어 보세요';
+        label.textContent = '녹음 완료! 내 소리와 비교해 봐요';
         $('#btnCompare').classList.remove('hidden');
-        $('#resultLine').classList.remove('hidden');
-        $('#signal').textContent = '🎙';
-        $('#signalText').textContent = '내 목소리를 담았어요';
+        showSignal('', '내 목소리를 담았어요');
         var r = recOf(rd.book.id);
         if (r.sc[rd.idx] == null) r.sc[rd.idx] = 0.75;
         if (!r.st[rd.idx]) r.st[rd.idx] = 'yellow';
@@ -902,41 +1232,16 @@
         save();
         playUrl(url);
       }, function (why) {
-        stopWave();
-        rd.mode = 'read';
+        mic.classList.remove('rec'); label.classList.remove('live');
         setMicIdle();
-        toast(why === 'denied' ? '마이크를 쓸 수 없어요. 직접 읽고 넘어가요.' : '녹음을 시작하지 못했어요');
+        toast(REC_FAIL[why] || REC_FAIL.error);
         $('#btnSelf').classList.add('on');
+        if (why === 'denied' || why === 'unsupported') { rd.mode = 'read'; setActionForMode(); }
+      }, {
+        canvas: 'wave',
+        onQuiet: function () { label.textContent = '조금만 더 크게 말해 보자!'; }
       });
-      return;
-    }
-    if (listening) { stopListen(); setMicIdle(); return; }
-    $('#btnMic').classList.add('live');
-    $('#micLabel').classList.add('live');
-    $('#micLabel').textContent = '잘 듣고 있어요… 크게 읽어 봐요!';
-    startWave('wave', function () { $('#micLabel').textContent = '조금만 더 크게 말해보자! 🔊'; });
-    listen({
-      onState: function (s) { if (s === 'listening') $('#micLabel').textContent = '잘 듣고 있어요… 크게 읽어 봐요!'; },
-      onResult: function (alts, seconds) {
-        stopWave();
-        $('#btnMic').classList.remove('live');
-        $('#micLabel').classList.remove('live');
-        setMicIdle();
-        if (alts && alts.length) handleResult(alts, seconds);
-        else { $('#resultLine').classList.remove('hidden'); $('#signal').textContent = '🔴'; $('#signalText').textContent = '잘 못 들었어요. 다시!'; }
-      },
-      onFail: function (why) {
-        stopWave();
-        $('#btnMic').classList.remove('live');
-        setMicIdle();
-        $('#btnSelf').classList.add('on');
-        $('#btnCompare').classList.toggle('hidden', !canRecord());
-        if (why === 'denied') toast('마이크를 쓸 수 없어요. 직접 읽고 넘어가요.');
-        else if (why === 'no-speech') { $('#resultLine').classList.remove('hidden'); $('#signal').textContent = '🔴'; $('#signalText').textContent = '소리가 안 들렸어요. 다시!'; }
-        else if (why === 'timeout') { $('#resultLine').classList.remove('hidden'); $('#signal').textContent = '🔴'; $('#signalText').textContent = '다시 한 번 읽어 볼까요?'; }
-        else toast('목소리를 알아듣지 못했어요. 직접 읽고 넘어가요.');
-      }
-    });
+    }, 260);
   }
 
   function selfMark() {
@@ -945,9 +1250,9 @@
     if (!r.st[rd.idx]) r.st[rd.idx] = 'yellow';
     r.comp[rd.idx] = 1;
     save();
-    $('#resultLine').classList.remove('hidden');
-    $('#signal').textContent = '🟡';
-    $('#signalText').textContent = '스스로 읽었어요!';
+    showSignal('yellow', '스스로 읽었어요!');
+    $('#tipLine').classList.add('hidden');
+    $('#heardLine').classList.add('hidden');
     var els = $('#senText').querySelectorAll('.w');
     for (var i = 0; i < els.length; i++) els[i].classList.remove('no');
   }
@@ -978,12 +1283,12 @@
     if (!idxs.length) { toast('아직 담은 목소리가 없어요'); return; }
     var i = 0;
     function next() {
-      if (i >= idxs.length) { toast('내가 더빙한 책 끝! 🎧'); return; }
+      if (i >= idxs.length) { toast('내가 더빙한 책 끝!'); return; }
       var a = playUrl(map[idxs[i]]);
       i++;
       if (a) a.onended = next; else next();
     }
-    toast('내가 더빙한 책을 들려줄게요 🎧');
+    toast('내가 더빙한 책을 들려줄게요');
     next();
   }
 
@@ -1022,7 +1327,7 @@
     $('#duetLines').innerHTML = b.s.slice(0, 12).map(function (sn, i) {
       var me = sn.spk === duet.child;
       return '<div class="line' + (me ? ' me' : '') + (i === duet.idx ? ' on' : '') + '">' +
-        '<div class="who">' + (me ? CHARS[S.char || 'uni'].av : '🐘') + '</div>' +
+        '<div class="who">' + (me ? mascot(S.char || 'uni') : ELEPHANT) + '</div>' +
         '<div class="txt">' + esc(sn.e) + (koOn ? '<span class="ko">' + esc(sn.k) + '</span>' : '') + '</div>' +
         '</div>';
     }).join('');
@@ -1030,7 +1335,7 @@
     var mine = sn && sn.spk === duet.child;
     $('#duetLabel').textContent = mine ? '네 차례! 마이크를 눌러요' : '제럴드가 말해요…';
     $('#duetMic').classList.toggle('hidden', !mine);
-    $('#btnSwap').textContent = duet.child === 'p' ? '🔄 제럴드 역으로' : '🔄 피기 역으로';
+    $('#btnSwap').textContent = duet.child === 'p' ? '제럴드 역으로' : '피기 역으로';
   }
   function stepDuet() {
     var b = duet.book;
@@ -1053,41 +1358,48 @@
     if (!duet) return;
     var sn = duet.book.s[duet.idx];
     if (!sn || sn.spk !== duet.child) return;
+    if (listening) {
+      stopListen();
+      $('#duetMic').classList.remove('live');
+      $('#duetLabel').textContent = '네 차례! 마이크를 눌러요';
+      return;
+    }
     if (!hasSR()) {
       $('#duetLabel').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
       $('#duetResult').classList.remove('hidden');
-      $('#duetSignal').textContent = '🟡';
+      $('#duetSignal').className = 'signal yellow';
       $('#duetText').textContent = '직접 읽고 다음을 눌러요';
       return;
     }
-    $('#duetMic').classList.add('live');
-    $('#duetLabel').textContent = '잘 듣고 있어요…';
-    startWave('wave2', function () { $('#duetLabel').textContent = '조금만 더 크게 말해보자! 🔊'; });
-    listen({
-      onState: function () {},
-      onResult: function (alts, seconds) {
-        stopWave();
-        $('#duetMic').classList.remove('live');
-        var res = J.score(sn.e, alts, seconds);
-        var sig = res.grade === 'green' ? '🟢' : res.grade === 'yellow' ? '🟡' : '🔴';
-        $('#duetResult').classList.remove('hidden');
-        $('#duetSignal').textContent = sig;
-        $('#duetText').textContent = res.grade === 'green' ? '완벽해요!' : res.grade === 'yellow' ? '좋아요!' : '한 번 더!';
-        var r = recOf(duet.book.id);
-        r.sc[duet.idx] = Math.max(r.sc[duet.idx] || 0, res.acc);
-        r.st[duet.idx] = r.st[duet.idx] || res.grade;
-        save();
-        $('#duetLabel').textContent = '다음을 누르면 제럴드가 대답해요';
-      },
-      onFail: function (why) {
-        stopWave();
-        $('#duetMic').classList.remove('live');
-        $('#duetLabel').textContent = why === 'denied' ? '마이크를 쓸 수 없어요. 직접 읽고 다음!' : '다시 한 번 읽어 볼까요?';
-        $('#duetResult').classList.remove('hidden');
-        $('#duetSignal').textContent = '🟡';
-        $('#duetText').textContent = '직접 읽고 다음을 눌러도 돼요';
-      }
-    });
+    stopSpeak(); stopAudio();
+    var mic = $('#duetMic'), label = $('#duetLabel');
+    mic.classList.add('live');
+    label.textContent = '듣고 있어요… 내 대사를 읽어 봐요';
+    listenUI = 2; setEq(true); setInterim(2, '');
+    setTimeout(function () {
+      listen({
+        onState: function (s) { if (s === 'speech') label.textContent = '잘 듣고 있어요!'; },
+        onInterim: function (txt) { setInterim(2, txt); },
+        onEnd: function () { mic.classList.remove('live'); setEq(false); },
+        onResult: function (alts, seconds) {
+          var res = J.score(sn.e, alts, seconds);
+          $('#duetResult').classList.remove('hidden');
+          $('#duetSignal').className = 'signal ' + res.grade;
+          $('#duetText').textContent = res.grade === 'green' ? '완벽해요!' : res.grade === 'yellow' ? '좋아요!' : '한 번 더!';
+          var r = recOf(duet.book.id);
+          r.sc[duet.idx] = Math.max(r.sc[duet.idx] || 0, res.acc);
+          r.st[duet.idx] = r.st[duet.idx] || res.grade;
+          save();
+          label.textContent = '다음을 누르면 제럴드가 대답해요';
+        },
+        onFail: function (why) {
+          label.textContent = why === 'denied' ? '마이크 사용을 허락해 주세요' : '다시 한 번 읽어 볼까요?';
+          $('#duetResult').classList.remove('hidden');
+          $('#duetSignal').className = 'signal yellow';
+          $('#duetText').textContent = why === 'no-speech' ? '소리가 안 들렸어요 · 직접 읽어도 돼요' : '직접 읽고 다음을 눌러도 돼요';
+        }
+      });
+    }, 160);
   }
   function duetNext() {
     if (!duet) return;
@@ -1134,7 +1446,8 @@
     var p = P();
     var first = !p.stickers[book.id];
     if (first) {
-      p.stickers[book.id] = { e: stickerFor(book), at: today(), t: book.t };
+      var bi = Object.keys(p.stickers).length % BADGES.length;
+      p.stickers[book.id] = { bi: bi, k: BADGES[bi].k, at: today(), t: book.t };
       p.goal.date = today(); p.goal.done = true;
       if (p.streak.last !== today()) {
         p.streak.n = p.streak.last === yesterday() ? (p.streak.n || 0) + 1 : 1;
@@ -1143,13 +1456,13 @@
       save();
     }
     showReport(book);
-    if (first) toast('🎉 새 스티커를 받았어요!');
+    if (first) toast('새 별을 받았어요!');
   }
   function showReport(book) {
     var r = recOf(book.id);
     var p = P();
     var st = p.stickers[book.id];
-    $('#rSticker').textContent = st ? st.e : stickerFor(book);
+    $('#rSticker').innerHTML = badgeSVG(book, 116, st && typeof st.bi === 'number' ? st.bi : undefined);
     $('#rTitle').textContent = '책을 다 읽었어요!';
     $('#rBook').textContent = book.t + ' · ' + brandOf(book).short + ' ' + book.l;
 
@@ -1180,17 +1493,17 @@
       var recN = Math.min(+r.recN || 0, book.s.length);
       dims.classList.remove('hidden');
       dims.innerHTML =
-        dim(Math.round(recN / book.s.length * 100), '🎙', '녹음') +
-        dim(Math.round(compSum / Math.max(1, n) * 100), '🧩', '완성도');
+        dim(Math.round(recN / book.s.length * 100), 'mic', '녹음') +
+        dim(Math.round(compSum / Math.max(1, n) * 100), 'pieces', '완성도');
     } else if (n) {
       var acc = Math.round(accSum / n * 100);
       var comp = Math.round(compSum / n * 100);
       var flu = fluSum ? Math.round(fluSum / n * 100) : null;
       dims.classList.remove('hidden');
       dims.innerHTML =
-        dim(acc, '🎯', '정확성') +
-        dim(comp, '🧩', '완성도') +
-        (flu == null ? '' : dim(flu, '💨', '유창성'));
+        dim(acc, 'target', '정확성') +
+        dim(comp, 'pieces', '완성도') +
+        (flu == null ? '' : dim(flu, 'star', '유창성'));
     } else {
       dims.classList.add('hidden');
     }
@@ -1210,8 +1523,8 @@
     reportBook = book;
     show('report');
   }
-  function dim(val, em, name) {
-    return '<div class="dim"><span class="ico">' + em + '</span><span class="nm">' + name + '</span>' +
+  function dim(val, ic, name) {
+    return '<div class="dim"><span class="ico">' + icon(ic, 16) + '</span><span class="nm">' + name + '</span>' +
       '<span class="bar"><i style="width:' + val + '%"></i></span><span class="val">' + val + '%</span></div>';
   }
   var reportBook = null;
@@ -1220,18 +1533,19 @@
   function renderAlbum() {
     var p = P();
     var ids = Object.keys(p.stickers || {});
-    $('#albumMeta').textContent = ids.length + ' / ' + BOOKS.length + '권';
+    $('#albumMeta').textContent = ids.length.toLocaleString('ko-KR') + ' / ' + BOOKS.length.toLocaleString('ko-KR') + '권';
     $('#albumEmpty').classList.toggle('hidden', ids.length > 0);
     var sorted = ids.slice().sort(function (a, b) {
       return (p.stickers[b].at || '').localeCompare(p.stickers[a].at || '');
     });
     var cells = sorted.map(function (id) {
       var s = p.stickers[id];
-      return '<div class="cell"><div class="e">' + esc(s.e) + '</div><span class="t">' + esc(s.t || id) + '</span></div>';
+      var bk = byId[id] || { id: id, t: id };
+      return '<div class="cell"><div class="e">' + badgeSVG(bk, 56, typeof s.bi === 'number' ? s.bi : undefined) + '</div><span class="t">' + esc(s.t || bk.t || id) + '</span></div>';
     });
     var target = Math.max(9, cells.length);
     while (cells.length < target) {
-      cells.push('<div class="cell lock"><div class="e">❔</div><span class="t">다음 책에서</span></div>');
+      cells.push('<div class="cell lock"><div class="e"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 6"/><text x="32" y="41" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor">?</text></svg></div><span class="t">다음 책에서</span></div>');
     }
     $('#albumGrid').innerHTML = cells.join('');
   }
@@ -1253,6 +1567,28 @@
     };
     $('#btnLib').onclick = function () { renderLib(); show('lib'); };
     $('#btnStickers').onclick = function () { renderAlbum(); show('stickers'); };
+
+    /* 책 검색 */
+    var si = $('#libSearch'), sx = $('#libSearchClear');
+    if (si) {
+      si.value = libState.q || '';
+      si.addEventListener('input', function () {
+        libState.q = this.value; libState.limit = 40; renderLib();
+      });
+      si.addEventListener('search', function () {
+        libState.q = this.value; libState.limit = 40; renderLib();
+      });
+      si.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
+      });
+    }
+    if (sx) {
+      sx.onclick = function () {
+        libState.q = ''; libState.limit = 40;
+        if (si) { si.value = ''; try { si.focus(); } catch (e) {} }
+        renderLib();
+      };
+    }
 
     document.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('[data-back],[data-brand],[data-level],[data-sent],[data-more],[data-open],[data-mode]') : null;
@@ -1299,7 +1635,7 @@
     $('#btnLang').onclick = function () {
       S.lang = S.lang === 'en-GB' ? 'en-US' : 'en-GB';
       save(); updateLangBtn();
-      toast(S.lang === 'en-GB' ? '영국 발음으로 들려줄게요 🇬🇧' : '미국 발음으로 들려줄게요 🇺🇸');
+      toast(S.lang === 'en-GB' ? '영국 발음으로 들려줄게요' : '미국 발음으로 들려줄게요');
       if (rd) speak(rd.book.s[rd.idx].e, S.rate);
       if (duet && duet.book.s[duet.idx]) speak(duet.book.s[duet.idx].e, S.rate);
     };
@@ -1307,7 +1643,7 @@
       if (!rd) return;
       var url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(rd.book.v);
       try { window.open(url, '_blank', 'noopener'); } catch (e) { try { location.href = url; } catch (e2) {} }
-      toast('원어민 영상으로 억양을 들어 봐요 🎬');
+      toast('원어민 영상으로 억양을 들어 봐요');
     };
     $('#btnMic').onclick = micAction;
     $('#btnSelf').onclick = selfMark;
@@ -1337,14 +1673,22 @@
     $('#videoDone').onclick = videoDone;
     $('#videoMic').onclick = function () {
       if (!canRecord()) { $('#videoFb').className = 'fb bad'; $('#videoFb').textContent = '이 브라우저는 녹음을 지원하지 않아요'; return; }
-      recordStart(8000, function (url) {
-        vid.recUrl = url;
-        $('#videoFb').className = 'fb good';
-        $('#videoFb').textContent = '내 목소리를 담았어요';
-        storeRec(vid.book.id, 0, url);
-        $('#btnAlbum').classList.remove('hidden');
-        playUrl(url);
-      }, function () { $('#videoFb').className = 'fb bad'; $('#videoFb').textContent = '마이크를 쓸 수 없어요'; });
+      stopSpeak(); stopAudio();
+      $('#videoFb').className = 'fb';
+      $('#videoFb').textContent = '마이크 준비 중…';
+      setTimeout(function () {
+        recordStart(8000, function (url) {
+          vid.recUrl = url;
+          $('#videoFb').className = 'fb good';
+          $('#videoFb').textContent = '내 목소리를 담았어요';
+          storeRec(vid.book.id, 0, url);
+          $('#btnAlbum').classList.remove('hidden');
+          playUrl(url);
+        }, function (why) {
+          $('#videoFb').className = 'fb bad';
+          $('#videoFb').textContent = REC_FAIL[why] || REC_FAIL.error;
+        });
+      }, 260);
     };
 
     /* 리포트 */
@@ -1391,6 +1735,10 @@
     inited = true;
     bind();
     registerSW();
+    $('#charBtns').querySelectorAll('.charbtn').forEach(function (b) {
+      var art = b.querySelector('.art');
+      if (art) art.innerHTML = mascot(b.getAttribute('data-char'));
+    });
     $('#btnRate').textContent = S.rate === 1 ? '1.0x' : '0.75x';
     $('#btnRate').classList.toggle('on', S.rate === 0.75);
     updateLangBtn();
