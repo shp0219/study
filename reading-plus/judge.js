@@ -1,6 +1,7 @@
-/* 리딩+ 놀이터 — 발음 판정 순수 함수 모음 (v2, 2026-12-05)
+/* 리딩+ 놀이터 — 발음 판정 순수 함수 모음 (v3, 2026-12-05)
    · 마이크·브라우저 없이도 돌아가도록 정규화·정렬·3단계 판정·유창성 계산을
      모두 이 파일의 순수 함수로 분리했습니다. (node 단위 테스트: tools/test_judge.js)
+   · v3: 짧은 관사(a·an·the) 인식 보강 + the의 '더/디' 발음 팁.
    · v2: 사람(아이) 목소리를 참고하는 관대한 채점.
      - 한국어 화자·초등 저학년이 자주 내는 소리(r/l, f/p, v/b, th→s·d, p/b, t/d, k/g, z/j 등)를
        '같은 소리'로 보고, 한 글자만 다른 낱말은 부분 점수를 줍니다.
@@ -235,10 +236,25 @@
     return s;
   }
 
+  /* ---------- 관사 a·an·the ----------
+     Web Speech API는 짧고 강세 없는 관사를 다른 소리로 적는 일이 잦습니다.
+     a  ← uh/ah/eh/oh/er/or/our/her/are (아이가 '어'라고 말할 때)
+     the ← da/de/di/thee/ze/za (한국어 화자의 '더/디')
+     a와 the는 아이가 꼭 배워야 할 구별이라 서로 섞지 않습니다. */
+  var ART_A = { a: 1, an: 1, uh: 1, ah: 1, eh: 1, oh: 1, er: 1, or: 1, our: 1, her: 1, are: 1, um: 1, un: 1, en: 1, in: 1 };
+  var ART_THE = { the: 1, thee: 1, da: 1, de: 1, di: 1, du: 1, duh: 1, der: 1, ze: 1, za: 1, ther: 1 };
+  function isArticle(u) { return u === 'a' || u === 'an' || u === 'the'; }
+  function articleMatch(target, heard) {
+    if (target === 'the') return !!ART_THE[heard];
+    return !!ART_A[heard];
+  }
+
   /* 낱말 하나의 닮은 정도 0~1 */
   function simScore(a, b) {
     if (!a || !b) return 0;
     if (a === b) return 1;
+    /* 0) 관사 오인식 — a/an과 the는 각자의 소리만 인정 */
+    if (isArticle(a) && articleMatch(a, b)) return 0.9;
 
     /* 1) 복수·시제 꼬리만 다른 경우 (pigs/pig, walked/walk, running/run) */
     var sa = stem(a), sb = stem(b);
@@ -300,6 +316,43 @@
     return prev[n];
   }
 
+  /* 'arug'처럼 관사가 뒷낱말에 붙어 한 낱말로 들린 경우 'a rug'로 나눠 본다 */
+  function gluedSplit(tok, targetUnits) {
+    var w = canonWord(tok);
+    var arts = ['the', 'an', 'a'];
+    for (var t = 0; t < targetUnits.length; t++) if (targetUnits[t] === w) return null;  /* 목표 낱말 그대로면 나누지 않음 */
+    for (var i = 0; i < arts.length; i++) {
+      var ar = arts[i];
+      if (w.indexOf(ar) !== 0) continue;
+      var rest = w.slice(ar.length);
+      if (rest.length < 2) continue;
+      for (var j = 0; j < targetUnits.length; j++) {
+        if (isArticle(targetUnits[j])) continue;
+        /* 뒷낱말이 거의 그대로일 때만 나눔 ('apple'을 'a pple'로 쪼개지 않게) */
+        if (simScore(targetUnits[j], rest) >= 0.85) return [ar, rest];
+      }
+    }
+    return null;
+  }
+  function heardVariants(alt, targetUnits) {
+    var toks = tokens(alt);
+    var hasArt = false;
+    for (var k = 0; k < targetUnits.length; k++) if (isArticle(targetUnits[k])) hasArt = true;
+    var list = [toks];
+    if (hasArt) {
+      for (var i = 0; i < toks.length && list.length < 8; i++) {
+        var sp = gluedSplit(toks[i], targetUnits);
+        if (!sp) continue;
+        var cur = list.slice();
+        for (var c = 0; c < cur.length && list.length < 8; c++) {
+          list.push(cur[c].slice(0, i).concat(sp, cur[c].slice(i + 1)));
+        }
+      }
+    }
+    var out = list.map(function (t) { return t.join(' '); });
+    return out.filter(function (v, i2, a) { return a.indexOf(v) === i2; });
+  }
+
   function emptyBest(T) {
     return {
       acc: 0, matched: [], heard: '', heardUnits: [], contentHit: 0, wordHit: 0,
@@ -316,9 +369,11 @@
     for (i = 0; i < n; i++) { wt[i] = weight(T.toks[T.units[i].ti]); wsum += wt[i]; }
     var best = emptyBest(T);
     if (!n || !wsum) return best;
+    var tUnits = T.units.map(function (u) { return u.n; });
 
     (alts || []).forEach(function (alt) {
-      var H = unitize(alt);
+      heardVariants(alt, tUnits).forEach(function (hv) {
+      var H = unitize(hv);
       var m = H.units.length;
       if (!m) return;
       var dp = [], sim = [];
@@ -344,6 +399,22 @@
           hue[i] = j; hsim[i] = s; i++; j++;
         } else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
         else j++;
+      }
+      /* 짧은 구절(a rug·an apple)에서 관사가 통째로 안 들렸어도 핵심 낱말이 다 맞으면
+         관사를 읽은 것으로 본다. 다른 관사가 또렷이 들린 경우(a↔the)에는 채점하지 않는다. */
+      var heardArt = false;
+      for (j = 0; j < m; j++) if (isArticle(H.units[j].n)) { heardArt = true; break; }
+      if (!heardArt && T.toks.length <= 3) {
+        var contentAll = true, hasArtU = false;
+        for (i = 0; i < n; i++) {
+          if (isArticle(T.units[i].n)) { hasArtU = true; continue; }
+          if (hsim[i] < 0.8) contentAll = false;
+        }
+        if (hasArtU && contentAll) {
+          for (i = 0; i < n; i++) {
+            if (isArticle(T.units[i].n) && hue[i] < 0) hsim[i] = 0.9;
+          }
+        }
       }
       var total = 0;
       for (i = 0; i < n; i++) total += hsim[i] * wt[i];
@@ -382,6 +453,7 @@
           tokens: toks
         };
       }
+      });
     });
     return best;
   }
@@ -475,6 +547,36 @@
     return null;
   }
 
+  /* the + 다음 낱말의 첫소리 → '더'/'디' 한 줄 팁
+     모음 소리 앞이면 '디'(/ðiː/), 자음 소리 앞이면 '더'("더").
+     hour·honest처럼 h가 조용한 말과 university·one처럼 /juː/·/w/로 시작하는 말은 예외로 다룹니다. */
+  var THE_SILENT_H = /^(hour|honest|honor|honour|heir)/;
+  var THE_YOU_SOUND = /^(uni|use|usu|uten|eu|uk|one\b|once|ouija)/;
+  function theSay(next) {
+    var w = clean(next);
+    if (!w) return '';
+    if (THE_SILENT_H.test(w)) return 'vowel';
+    if (THE_YOU_SOUND.test(w)) return 'cons';
+    if (/^[aeiou]/.test(w)) return 'vowel';
+    return 'cons';
+  }
+  function theTips(text) {
+    var toks = tokens(text);
+    var out = [];
+    for (var i = 0; i < toks.length - 1; i++) {
+      if (canonWord(toks[i]) !== 'the') continue;
+      var next = clean(toks[i + 1]);
+      if (!next) continue;
+      var kind = theSay(next);
+      out.push({
+        word: 'the ' + next, next: next, kind: kind,
+        text: '💡 the + ' + (kind === 'vowel' ? '모음' : '자음') + '(' + next + ') → \'' +
+          (kind === 'vowel' ? '디' : '더') + '\'라고 읽어요!'
+      });
+    }
+    return out;
+  }
+
   /* CMUdict 음소로 보는 묵음·강세·th 팁 (사전에 없는 낱말은 빈 배열) */
   function phonTips(word, dict) {
     var w = clean(word);
@@ -555,6 +657,8 @@
     fluencySeconds: fluencySeconds,
     completeness: completeness,
     wordTip: wordTip,
+    theTips: theTips,
+    theSay: theSay,
     phonTips: phonTips,
     tips: tips,
     score: score

@@ -1,5 +1,6 @@
-/* 리딩+ 놀이터 — 앱 로직 v3 (2026-12-05)
-   · v3: 발음 판정을 아이 목소리에 맞춰 관대하게(judge.js v2) — 격려 문구를 judge의 message로 표시
+/* 리딩+ 놀이터 — 앱 로직 v4 (2026-12-05)
+   · v4: 뒤로 가거나 앱을 꺼도 마지막 책·모드·문장·더빙 역할 그대로 이어하기
+   · v3: 발음 판정을 아이 목소리에 맞춰 관대하게(judge.js) — 격려 문구를 judge의 message로 표시
    · 1,016권 전체: 문장 있는 책은 한 문장씩 읽기 / 없는 책은 영상 따라 말하기
    · 역할 더빙 · 내 오디오북 · 3색 신호등+콤보 · 스티커 도감
    · 발음 판정은 judge.js 의 순수 함수(RPJudge)로 처리합니다. */
@@ -154,7 +155,7 @@
 
   /* ---------------- 저장 ---------------- */
   function blankProfile() {
-    return { books: {}, stickers: {}, streak: { last: '', n: 0 }, goal: { date: '', done: false }, comboBest: 0 };
+    return { books: {}, stickers: {}, streak: { last: '', n: 0 }, goal: { date: '', done: false }, comboBest: 0, prog: {} };
   }
   function blankState() {
     return { v: 2, char: null, rate: 1, lang: 'en-US', last: '', p: { uni: blankProfile(), hyeoni: blankProfile() } };
@@ -177,6 +178,7 @@
       if (src.streak) { t.streak.last = src.streak.last || ''; t.streak.n = +src.streak.n || 0; }
       if (src.goal) { t.goal.date = src.goal.date || ''; t.goal.done = !!src.goal.done; }
       t.comboBest = +src.comboBest || 0;
+      t.prog = (src.prog && typeof src.prog === 'object') ? src.prog : {};
       /* 예전에 받은 별은 받은 순서대로 배지를 돌려 입힙니다(같은 모양이 몰리지 않게) */
       var sIds = Object.keys(t.stickers).sort(function (a, b) {
         return String((t.stickers[a] || {}).at || '').localeCompare(String((t.stickers[b] || {}).at || '')) || String(a).localeCompare(String(b));
@@ -210,6 +212,56 @@
     return r;
   }
   function brandOf(b) { return BRANDS[b.b] || { short: b.b.toUpperCase(), n: b.b }; }
+
+  /* ---------------- 이어하기 진행 저장 ----------------
+     책마다 마지막으로 보던 모드(read·duet)·문장 위치·더빙 역할을 남겨,
+     뒤로 가거나 앱을 꺼도 딱 멈춘 자리에서 이어 갑니다. */
+  function progOf(id) {
+    var p = P();
+    var pr = p.prog && p.prog[id];
+    if (!pr || typeof pr !== 'object') return null;
+    var i = Math.floor(+pr.i || 0);
+    return { mo: pr.mo === 'duet' ? 'duet' : 'read', i: i > 0 ? i : 0, role: pr.role === 'g' ? 'g' : 'p', at: +pr.at || 0 };
+  }
+  function saveProg(id, mo, idx, extra) {
+    if (!id) return;
+    var p = P();
+    if (!p.prog) p.prog = {};
+    var prev = p.prog[id] || {};
+    p.prog[id] = {
+      mo: mo === 'duet' ? 'duet' : 'read',
+      i: Math.max(0, Math.floor(+idx || 0)),
+      role: (extra && extra.role) || prev.role || 'p',
+      at: Date.now()
+    };
+    save();
+  }
+  function clearProg(id) {
+    var p = P();
+    if (p.prog && p.prog[id]) { delete p.prog[id]; save(); }
+  }
+  function bookDone(b) {
+    var r = P().books[b.id];
+    return !!(r && r.done);
+  }
+  function progNum(b) {
+    var pr = progOf(b.id);
+    if (!pr || !b.s || !b.s.length || bookDone(b)) return '';
+    return (Math.min(pr.i, b.s.length - 1) + 1) + '/' + b.s.length;
+  }
+  /* 홈·최근 책에서 바로 이어 열기 */
+  function resumeBook(b) {
+    if (!b) return;
+    var pr = progOf(b.id);
+    if (!pr || bookDone(b) || !b.s || !b.s.length) { openBook(b); return; }
+    if (pr.mo === 'duet') startDuet(b, pr.i, pr.role);
+    else startRead(b, 'read', pr.i);
+  }
+  /* 지금 화면의 위치를 즉시 저장 (뒤로 가기·화면 끔·앱 종료) */
+  function saveNow() {
+    if (rd && rd.book && !rd.queue) saveProg(rd.book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
+    else if (duet && duet.book) saveProg(duet.book.id, 'duet', duet.idx, { role: duet.child });
+  }
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -520,6 +572,12 @@
     listening = true;
     var finals = [], startedAt = Date.now(), ended = false, spoken = false, errCode = '';
     var stopTimer = null, hardTimer = null;
+    /* 짧은 구절(a rug)은 다 읽고도 1.4초를 기다리면 너무 늦어서, 더 빨리 끝낸다 */
+    var shortTarget = false;
+    try {
+      var tWords = opts.target ? J.tokens(opts.target).length : 0;
+      shortTarget = tWords > 0 && tWords <= 2;
+    } catch (e) {}
     function armSilence(ms) {
       clearTimeout(stopTimer);
       stopTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, ms);
@@ -543,7 +601,7 @@
     r.onaudiostart = function () { spoken = true; armSilence(5000); };
     r.onsoundstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
     r.onspeechstart = function () { spoken = true; if (opts.onState) opts.onState('speech'); armSilence(2400); };
-    r.onspeechend = function () { armSilence(1400); };
+    r.onspeechend = function () { armSilence(shortTarget ? 900 : 1400); };
     r.onaudioend = function () { armSilence(900); };
     r.onnomatch = function () { armSilence(900); };
     r.onresult = function (ev) {
@@ -561,7 +619,12 @@
           } else interim += (res[0] && res[0].transcript) || '';
         }
       } catch (e) {}
-      if (interim) { if (opts.onInterim) opts.onInterim(interim); armSilence(1800); }
+      if (interim) {
+        if (opts.onInterim) opts.onInterim(interim);
+        var quick = false;
+        if (shortTarget) { try { quick = J.score(opts.target, [interim], null).acc >= 0.85; } catch (e) {} }
+        armSilence(quick ? 700 : 1800);
+      }
       else if (finals.length) armSilence(650);
     };
     r.onerror = function (ev) {
@@ -712,32 +775,43 @@
       if (recents.length) {
         rw.classList.remove('hidden');
         $('#homeRecent').innerHTML = recents.map(function (x) {
-          return '<button class="rc" type="button" data-open="' + x.b.id + '"><span class="c">' + coverSVG(x.b) +
-            '</span><b>' + esc(x.b.t) + '</b></button>';
+          var pn = progNum(x.b);
+          return '<button class="rc" type="button" data-' + (pn ? 'resume' : 'open') + '="' + x.b.id + '"><span class="c">' + coverSVG(x.b) +
+            '</span><b>' + esc(x.b.t) + '</b>' + (pn ? '<span class="rcp">' + pn + ' 이어하기</span>' : '') + '</button>';
         }).join('');
       } else rw.classList.add('hidden');
     }
 
     var last = S.last && byId[S.last] ? byId[S.last] : null;
     var hero = last || recommend();
+    var heroResume = false;
     if (!hero) {
       $('#heroK').textContent = '모두 읽었어요';
       $('#heroTitle').textContent = '축하해요!';
       $('#heroMeta').textContent = '읽은 책 ' + done + '권';
       $('#heroCta').textContent = '다시 골라 보기';
     } else {
-      var r = p.books[hero.id];
-      var readN = r ? Object.keys(r.sc || {}).length : 0;
-      var isCont = !!(last && r && readN > 0 && !r.done);
-      $('#heroK').textContent = isCont ? '이어서 읽기' : '오늘의 책';
-      $('#heroTitle').textContent = hero.t;
-      $('#heroMeta').textContent = brandOf(hero).short + ' · ' + hero.l +
-        (hero.s.length ? ' · ' + readN + '/' + hero.s.length + '문장' : ' · 영상 따라 말하기');
-      $('#heroCta').textContent = isCont ? '이어서 하기' : '시작하기';
+      var pr = last ? progOf(hero.id) : null;
+      heroResume = !!(pr && !bookDone(hero));
+      if (heroResume) {
+        $('#heroK').textContent = '이어서 읽기';
+        $('#heroTitle').textContent = hero.t;
+        $('#heroMeta').textContent = (pr.mo === 'duet' ? '역할 더빙' : '한 문장씩 읽기') + ' · ' +
+          (Math.min(pr.i, hero.s.length - 1) + 1) + '/' + hero.s.length + '문장에서 멈췄어요';
+        $('#heroCta').textContent = '이어서 하기';
+      } else {
+        var r = p.books[hero.id];
+        var readN = r ? Object.keys(r.sc || {}).length : 0;
+        $('#heroK').textContent = '오늘의 책';
+        $('#heroTitle').textContent = hero.t;
+        $('#heroMeta').textContent = brandOf(hero).short + ' · ' + hero.l +
+          (hero.s.length ? ' · ' + readN + '/' + hero.s.length + '문장' : ' · 영상 따라 말하기');
+        $('#heroCta').textContent = '시작하기';
+      }
     }
     heroBook = hero;
     $('#heroCard').onclick = function () {
-      if (heroBook) openBook(heroBook);
+      if (heroBook) { if (heroResume) resumeBook(heroBook); else openBook(heroBook); }
       else { libState.brand = 'all'; renderLib(); show('lib'); }
     };
   }
@@ -800,10 +874,11 @@
       var r = p.books[b.id];
       var readN = r ? Object.keys(r.sc || {}).length : 0;
       var mark = r && r.done ? '<span class="dot">' + icon('star', 15) + '</span>' : (readN ? '<span class="dot">' + icon('book', 14) + '</span>' : '');
+      var pn = progNum(b);
       return '<button class="book" type="button" data-open="' + b.id + '">' +
         '<span class="cov">' + coverSVG(b) + '</span>' +
         '<span class="tx"><b>' + esc(b.t) + '</b><span>' + esc(brandOf(b).short + ' · ' + b.l) +
-        (b.s.length ? ' · ' + b.s.length + '문장' : ' · 영상') + '</span></span>' +
+        (b.s.length ? ' · ' + b.s.length + '문장' : ' · 영상') + (pn ? ' · ' + pn + ' 이어하기' : '') + '</span></span>' +
         '<span class="rt">' + mark + (readN && b.s.length ? readN + '/' + b.s.length : '') + '</span>' +
         '</button>';
     }).join('');
@@ -836,6 +911,18 @@
       return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
     }).join('');
+    /* 이어할 곳이 있으면 맨 위에 바로가기 — 탭하면 워밍업 건너뛰고 그 문장으로 */
+    var pr = progOf(book.id);
+    var pn = progNum(book);
+    if (pr && pn) {
+      $('#bkModes').innerHTML =
+        '<button class="mode resume" type="button" data-resume="' + book.id + '">' +
+        '<span class="em">' + icon('play', 22) + '</span>' +
+        '<span><b>이어서 ' + (pr.mo === 'duet' ? '더빙하기' : '읽기') + '</b>' +
+        '<span>' + pn + '문장에서 바로 시작해요 · 워밍업은 건너뛰어요</span></span><span class="go">›</span></button>' +
+        $('#bkModes').innerHTML +
+        '<button class="fresh" type="button" data-fresh="' + book.id + '">처음부터 새로 읽기</button>';
+    }
     $('#bkNote').textContent = book.src === '자체작성'
       ? '이 책의 대화 문장은 원문을 확인하지 못해 제목·시리즈에 맞춰 자체 작성했어요.'
       : '';
@@ -958,7 +1045,15 @@
     return 0;
   }
   function startMode(book, mode) {
+    if (!book) return;
+    var pr = progOf(book.id);
+    var canResume = !!(pr && !bookDone(book) && book.s && book.s.length);
     if (mode === 'video') { startVideo(book); return; }
+    /* 저장된 자리가 있으면 워밍업부터 다시 시키지 않고 그 문장으로 바로 */
+    if (canResume) {
+      if (mode === 'duet' && pr.mo === 'duet') { startDuet(book, pr.i, pr.role); return; }
+      if (mode !== 'duet' && pr.mo !== 'duet') { startRead(book, mode === 'rec' ? 'rec' : 'read', pr.i); return; }
+    }
     if (mode === 'duet') {
       if (book.w && book.w.length) { warm = buildWarm(book, 'duet'); renderWarm(); show('warm'); }
       else startDuet(book);
@@ -986,6 +1081,9 @@
     };
     if (queue) { rd.idx = queue[0]; }
     S.last = book.id; save();
+    /* 최근 읽은 책에도 바로 뜨게 */
+    var rr0 = recOf(book.id); rr0.at = today();
+    if (!rd.queue) saveProg(book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
     show('read');
     renderRead();
   }
@@ -1012,6 +1110,13 @@
     });
     $('#senKo').textContent = sn.k || '';
     $('#senKo').classList.toggle('hidden', !koOn);
+    /* the + 모음/자음('더/디') — 읽기 전에 한 줄로 짚어 준다 */
+    var thEl = $('#theHint');
+    if (thEl) {
+      var ths = J.theTips ? J.theTips(sn.e) : [];
+      if (ths.length) { thEl.textContent = ths[0].text; thEl.classList.remove('hidden'); }
+      else { thEl.textContent = ''; thEl.classList.add('hidden'); }
+    }
     $('#btnKo').classList.toggle('on', koOn);
     $('#whoTag').classList.toggle('hidden', !(rd.mode === 'duet'));
     if (rd.mode === 'duet') {
@@ -1029,6 +1134,7 @@
     setMicIdle();
     setActionForMode();
     updateLangBtn();
+    if (!rd.queue) saveProg(rd.book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
     if (!rd.played[rd.idx]) {
       rd.played[rd.idx] = 1;
       setTimeout(function () { if (curScreen === 'read' && rd && rd.idx === (rd.queue ? rd.queue[rd.qpos] : rd.idx)) speak(sn.e, S.rate); }, 420);
@@ -1082,13 +1188,15 @@
 
   function tipHtml(lines) {
     return lines.map(function (l) {
+      if (!l.w) return esc(l.text);
       var ipa = ipaOf(l.w);
-      return (l.w ? '<b>' + esc(l.w) + '</b>' : '') +
+      return '<b>' + esc(l.w) + '</b>' +
         (ipa ? ' <span style="color:#a4957e;font-weight:800">' + esc(ipa) + '</span>' : '') +
         ' — ' + esc(l.text);
     }).join('<br>');
   }
-  /* 틀린 낱말의 교정 팁: CMUdict(묵음·강세) → 규칙 기반 순서 */
+  /* 틀린 낱말의 교정 팁: CMUdict(묵음·강세) → 규칙 기반 순서
+     + the + 모음/자음('더/디') 발음 팁은 문장에 the가 있으면 항상 한 줄 보여 준다. */
   function renderTips(res) {
     var box = $('#tipLine');
     var bad = (res.tokens || []).filter(function (t) { return t.state !== 'ok'; }).slice(0, 2);
@@ -1101,7 +1209,7 @@
       if (text) lines.push({ w: w, text: text });
     });
     if (!lines.length) {
-      /* 틀린 낱말의 '들은 말'이 없을 때: 문장 속 낱말의 음소 팁 → 일반 안내 */
+      /* 틀린 낱말의 '들은 말'이 없을 때: 문장 속 낱말의 음소 팁 */
       var toks = (res.tokens || []);
       for (var i = 0; i < toks.length && lines.length < 2; i++) {
         var w0 = String(toks[i].raw).replace(/[^A-Za-z' -]/g, '').trim();
@@ -1109,12 +1217,19 @@
         var ph0 = J.phonTips(w0, PHON)[0];
         if (ph0) lines.push({ w: w0, text: ph0.text });
       }
-      if (!lines.length) lines.push({ w: '', text: '천천히 한 번 더 또박또박 읽어 볼까요?' });
+    }
+    var sn = rd && rd.book && rd.book.s[rd.idx];
+    if (sn && J.theTips) {
+      J.theTips(sn.e).slice(0, 2).forEach(function (t) { lines.push({ w: '', text: t.text }); });
+    }
+    if (!lines.length) {
+      if (res.grade === 'green') { box.textContent = ''; box.classList.add('hidden'); return; }
+      lines.push({ w: '', text: '천천히 한 번 더 또복또복 읽어 볼까요?' });
     }
     box.classList.remove('hidden');
     box.innerHTML = tipHtml(lines);
     lines.forEach(function (l) {
-      if (ipaOf(l.w)) return;
+      if (!l.w || ipaOf(l.w)) return;
       dictLookup(l.w).then(function (entry) {
         if (!entry || !entry.ipa || curScreen !== 'read') return;
         box.innerHTML = tipHtml(lines);
@@ -1196,6 +1311,7 @@
     listenUI = 1; setEq(true); setInterim(1, '');
     setTimeout(function () {
       listen({
+        target: rd && rd.book.s[rd.idx] ? rd.book.s[rd.idx].e : '',
         onState: function (s) { if (s === 'speech') label.textContent = '잘 듣고 있어요!'; },
         onInterim: function (txt) { setInterim(1, txt); },
         onEnd: function () { mic.classList.remove('live'); label.classList.remove('live'); setEq(false); },
@@ -1312,10 +1428,13 @@
 
   /* ---------------- 역할 더빙 ---------------- */
   var duet = null;
-  function startDuet(book) {
+  function startDuet(book, idx, role) {
     curBook = book;
-    duet = { book: book, idx: 0, child: 'p', busy: false, combo: 0, played: {} };
+    var start = Math.max(0, Math.min(Math.floor(+idx || 0), book.s.length - 1));
+    duet = { book: book, idx: start, child: role === 'g' ? 'g' : 'p', busy: false, combo: 0, played: {} };
     S.last = book.id; save();
+    var rd0 = recOf(book.id); rd0.at = today();
+    saveProg(book.id, 'duet', duet.idx, { role: duet.child });
     show('duet');
     renderDuet();
     stepDuet();
@@ -1337,6 +1456,7 @@
     $('#duetLabel').textContent = mine ? '네 차례! 마이크를 눌러요' : '제럴드가 말해요…';
     $('#duetMic').classList.toggle('hidden', !mine);
     $('#btnSwap').textContent = duet.child === 'p' ? '제럴드 역으로' : '피기 역으로';
+    saveProg(duet.book.id, 'duet', duet.idx, { role: duet.child });
   }
   function stepDuet() {
     var b = duet.book;
@@ -1379,6 +1499,7 @@
     listenUI = 2; setEq(true); setInterim(2, '');
     setTimeout(function () {
       listen({
+        target: sn.e,
         onState: function (s) { if (s === 'speech') label.textContent = '잘 듣고 있어요!'; },
         onInterim: function (txt) { setInterim(2, txt); },
         onEnd: function () { mic.classList.remove('live'); setEq(false); },
@@ -1440,6 +1561,7 @@
     var r = recOf(book.id);
     r.done = true;
     r.at = today();
+    clearProg(book.id);   /* 끝까지 읽었으니 다음엔 처음부터 */
     save();
     awardAndReport(book);
   }
@@ -1592,7 +1714,7 @@
     }
 
     document.addEventListener('click', function (ev) {
-      var t = ev.target.closest ? ev.target.closest('[data-back],[data-brand],[data-level],[data-sent],[data-more],[data-open],[data-mode]') : null;
+      var t = ev.target.closest ? ev.target.closest('[data-back],[data-brand],[data-level],[data-sent],[data-more],[data-open],[data-mode],[data-resume],[data-fresh]') : null;
       if (!t) return;
       if (t.hasAttribute('data-back')) {
         var to = t.getAttribute('data-back');
@@ -1605,6 +1727,17 @@
       if (t.hasAttribute('data-level')) { libState.level = t.getAttribute('data-level'); libState.limit = 40; renderLib(); return; }
       if (t.hasAttribute('data-sent')) { libState.sentOnly = !libState.sentOnly; libState.level = 'all'; libState.limit = 40; renderLib(); return; }
       if (t.hasAttribute('data-more')) { libState.limit += 40; renderLib(); return; }
+      if (t.hasAttribute('data-resume')) { resumeBook(byId[t.getAttribute('data-resume')] || curBook); return; }
+      if (t.hasAttribute('data-fresh')) {
+        var fb = byId[t.getAttribute('data-fresh')] || curBook;
+        if (!fb) return;
+        var oldpr = progOf(fb.id);
+        clearProg(fb.id);
+        if (oldpr && oldpr.mo === 'duet' && fb.mode === 'duet') startDuet(fb, 0, oldpr.role);
+        else if (fb.s && fb.s.length) startRead(fb, 'read', 0);
+        else openBook(fb);
+        return;
+      }
       if (t.hasAttribute('data-open')) { openBook(byId[t.getAttribute('data-open')]); return; }
       if (t.hasAttribute('data-mode')) { startMode(curBook, t.getAttribute('data-mode')); return; }
     });
@@ -1619,7 +1752,7 @@
     };
 
     /* 읽기 */
-    $('#readBack').onclick = function () { stopListen(); stopSpeak(); renderHome(); show('home'); };
+    $('#readBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
     $('#btnListen').onclick = function () { if (rd) speak(rd.book.s[rd.idx].e, S.rate); };
     $('#btnRate').onclick = function () {
       S.rate = S.rate === 1 ? 0.75 : 1;
@@ -1658,7 +1791,7 @@
     $('#btnPrev').onclick = prevSentence;
 
     /* 더빙 */
-    $('#duetBack').onclick = function () { stopListen(); stopSpeak(); renderHome(); show('home'); };
+    $('#duetBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
     $('#duetMic').onclick = duetMic;
     $('#duetNext').onclick = duetNext;
     $('#btnSwap').onclick = function () {
@@ -1720,9 +1853,9 @@
       try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
     }
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { stopListen(); stopSpeak(); recordStop(); stopWave(); }
+      if (document.hidden) { saveNow(); stopListen(); stopSpeak(); recordStop(); stopWave(); }
     });
-    window.addEventListener('pagehide', function () { stopListen(); stopSpeak(); recordStop(); stopWave(); });
+    window.addEventListener('pagehide', function () { saveNow(); stopListen(); stopSpeak(); recordStop(); stopWave(); });
   }
 
   function registerSW() {
@@ -1754,5 +1887,10 @@
   else init();
 
   /* 테스트용 노출 */
-  window.RP_APP = { state: function () { return S; }, openBook: openBook, startRead: startRead, judge: J, dict: dictLookup, phon: PHON };
+  window.RP_APP = {
+    state: function () { return S; }, openBook: openBook, startRead: startRead, startMode: startMode, byId: byId,
+    judge: J, dict: dictLookup, phon: PHON,
+    /* 검수용: 발음 결과 화면·저장 상태 확인 */
+    handleResult: handleResult, prog: progOf, saveNow: saveNow, screen: function () { return curScreen; }
+  };
 })();
