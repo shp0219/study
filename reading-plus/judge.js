@@ -242,7 +242,7 @@
      the ← da/de/di/thee/ze/za (한국어 화자의 '더/디')
      a와 the는 아이가 꼭 배워야 할 구별이라 서로 섞지 않습니다. */
   var ART_A = { a: 1, an: 1, uh: 1, ah: 1, eh: 1, oh: 1, er: 1, or: 1, our: 1, her: 1, are: 1, um: 1, un: 1, en: 1, in: 1 };
-  var ART_THE = { the: 1, thee: 1, da: 1, de: 1, di: 1, du: 1, duh: 1, der: 1, ze: 1, za: 1, ther: 1 };
+  var ART_THE = { the: 1, thee: 1, da: 1, de: 1, di: 1, du: 1, duh: 1, ze: 1, za: 1 };
   function isArticle(u) { return u === 'a' || u === 'an' || u === 'the'; }
   function articleMatch(target, heard) {
     if (target === 'the') return !!ART_THE[heard];
