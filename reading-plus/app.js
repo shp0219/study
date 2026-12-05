@@ -560,9 +560,11 @@
     var words = (book.w || []).slice(0, 3);
     var koPool = [], enPool = [];
     var bookKo = [], bookEn = [];
-    (book.w || []).forEach(function (w) { if (w[1]) bookKo.push(w[1]); if (w[0]) bookEn.push(w[0]); });
+    function addKo(v) { if (v && bookKo.indexOf(v) < 0) bookKo.push(v); }
+    function addEn(v) { if (v && bookEn.indexOf(v) < 0) bookEn.push(v); }
+    (book.w || []).forEach(function (w) { addKo(w[1]); addEn(w[0]); });
     (book.s || []).forEach(function (sn) {
-      (sn.g || []).forEach(function (g) { if (g[1]) bookKo.push(g[1]); if (g[0]) bookEn.push(g[0]); });
+      (sn.g || []).forEach(function (g) { addKo(g[1]); addEn(g[0]); });
     });
     SENT_BOOKS.forEach(function (b) {
       (b.w || []).forEach(function (w) {
@@ -595,7 +597,9 @@
         ? pick([bookKo, koPool], ans, 2)
         : pick([bookEn, enPool], ans, 2, function (x) { return x.indexOf(' ') < 0 && Math.abs(x.length - ans.length) <= 4; });
       if (others.length < 2) others = others.concat(pick(type === 'meaning' ? [koPool] : [enPool], ans, 2 - others.length));
-      var opts = [ans].concat(others.slice(0, 2));
+      var opts = [];
+      [ans].concat(others).forEach(function (x) { if (x != null && x !== '' && opts.indexOf(x) < 0) opts.push(x); });
+      opts = opts.slice(0, 3);   /* 보기가 같은 말로 두 번 나오지 않게 */
       for (var k = opts.length - 1; k > 0; k--) {
         var j = Math.floor(Math.random() * (k + 1)), t = opts[k]; opts[k] = opts[j]; opts[j] = t;
       }
