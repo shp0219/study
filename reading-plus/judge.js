@@ -642,7 +642,7 @@
   }
 
   var API = {
-    version: '2.0',
+    version: '3.0',
     normUnit: normUnit,
     tokens: tokens,
     unitize: unitize,
