@@ -410,9 +410,16 @@
 
   /* 초록/노랑/빨강에 붙는 격려 문구 */
   function message(g, toks) {
+    var wordHit = (toks && toks.length)
+      ? toks.filter(function (t) { return t.state === 'ok'; }).length / toks.length : 0;
     if (g === 'green') return '정말 잘 읽었어요!';
-    if (g === 'yellow') return '거의 다 맞았어요! 한 번 더 읽어볼까요?';
     var praise = praiseWord(toks);
+    if (g === 'yellow') {
+      /* 낱말을 절반 넘게 읽었으면 '거의 다 맞았어요', 몇 개만 읽었으면 그 낱말을 칭찬 */
+      if (wordHit >= 0.4) return '거의 다 맞았어요! 한 번 더 읽어볼까요?';
+      if (praise) return '"' + praise + '" 잘 읽었어요! 한 번 더 읽어볼까요?';
+      return '한 번 더 천천히 읽어볼까요?';
+    }
     if (praise) return '"' + praise + '" 아주 잘 읽었어요! 한 번 더 해 볼까요?';
     return '한 번 더 천천히 읽어볼까요?';
   }
