@@ -1,4 +1,5 @@
-/* 리딩+ 놀이터 — 앱 로직 v2 (2026-12-05)
+/* 리딩+ 놀이터 — 앱 로직 v3 (2026-12-05)
+   · v3: 발음 판정을 아이 목소리에 맞춰 관대하게(judge.js v2) — 격려 문구를 judge의 message로 표시
    · 1,016권 전체: 문장 있는 책은 한 문장씩 읽기 / 없는 책은 영상 따라 말하기
    · 역할 더빙 · 내 오디오북 · 3색 신호등+콤보 · 스티커 도감
    · 발음 판정은 judge.js 의 순수 함수(RPJudge)로 처리합니다. */
@@ -1132,7 +1133,7 @@
     var res = J.score(sn.e, alts, seconds);
     rd.result = res;
     paintWords(res.tokens);
-    var txt = res.grade === 'green' ? '완벽해요!' : res.grade === 'yellow' ? '좋아요!' : '한 번 더!';
+    var txt = res.message || (res.grade === 'green' ? '정말 잘 읽었어요!' : res.grade === 'yellow' ? '거의 다 맞았어요! 한 번 더 읽어볼까요?' : '한 번 더 천천히 읽어볼까요?');
     showSignal(res.grade, txt);
     if (res.grade !== 'red') {
       rd.combo++;
@@ -1385,7 +1386,7 @@
           var res = J.score(sn.e, alts, seconds);
           $('#duetResult').classList.remove('hidden');
           $('#duetSignal').className = 'signal ' + res.grade;
-          $('#duetText').textContent = res.grade === 'green' ? '완벽해요!' : res.grade === 'yellow' ? '좋아요!' : '한 번 더!';
+          $('#duetText').textContent = res.message || (res.grade === 'green' ? '정말 잘 읽었어요!' : res.grade === 'yellow' ? '거의 다 맞았어요! 한 번 더 읽어볼까요?' : '한 번 더 천천히 읽어볼까요?');
           var r = recOf(duet.book.id);
           r.sc[duet.idx] = Math.max(r.sc[duet.idx] || 0, res.acc);
           r.st[duet.idx] = r.st[duet.idx] || res.grade;

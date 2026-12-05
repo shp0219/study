@@ -284,7 +284,7 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
   min-height:34px;line-height:1.35}
 .livebox:empty{visibility:hidden}
 canvas.wave{width:220px;height:44px;display:block}
-.result{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:14px;font-size:.98rem;font-weight:900;letter-spacing:-.3px}
+.result{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:14px;padding:0 10px;font-size:.98rem;font-weight:900;letter-spacing:-.3px;line-height:1.35;text-align:center}
 .signal{width:15px;height:15px;border-radius:50%;background:#5C6B92;display:inline-block;flex:none}
 .signal.green{background:var(--ok);box-shadow:0 0 12px rgba(61,220,151,.9)}
 .signal.yellow{background:var(--warn);box-shadow:0 0 12px rgba(255,201,74,.9)}

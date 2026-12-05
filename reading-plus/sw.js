@@ -2,13 +2,13 @@
    · 범위는 /reading-plus/ 안으로만 한정합니다(다른 놀이터 폴더 캐시와 섞지 않음).
    · 화면과 앱 코드는 항상 네트워크 우선(network-first) → 새로 배포한 내용이 바로 반영됩니다.
    · 네트워크가 없을 때만 캐시로 대신 열어 줍니다. */
-const CACHE = 'uni-reading-plus-v2';
+const CACHE = 'uni-reading-plus-v3';
 const CORE = [
   './index.html',
-  './styles.css?v=2',
-  './judge.js?v=1',
+  './styles.css?v=3',
+  './judge.js?v=2',
   './phon.js?v=1',
-  './app.js?v=2',
+  './app.js?v=3',
   './data.js?v=1',
   './manifest.webmanifest',
   './icon.svg'
