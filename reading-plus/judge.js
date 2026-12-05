@@ -315,7 +315,7 @@
     var wt = [], wsum = 0, i, j, k;
     for (i = 0; i < n; i++) { wt[i] = weight(T.toks[T.units[i].ti]); wsum += wt[i]; }
     var best = emptyBest(T);
-    if (!totalUnits(n) || !wsum) return best;
+    if (!n || !wsum) return best;
 
     (alts || []).forEach(function (alt) {
       var H = unitize(alt);
@@ -386,7 +386,6 @@
     return best;
   }
 
-  function totalUnits(n) { return n > 0; }
 
   /* 3단계 판정 — 아이에게는 관대하게, 정말 못 읽은 때만 빨강 */
   function grade(acc, toks) {
