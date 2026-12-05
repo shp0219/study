@@ -762,13 +762,17 @@
     $('#stStickers').textContent = Object.keys(p.stickers || {}).length;
     $('#stStreak').textContent = p.streak.n || 0;
 
-    /* 최근 읽은 책 3권 */
+    /* 최근 읽은 책 3권 — 지금 읽던 책이 맨 앞에 오도록 진행 저장 시각까지 본다 */
     var recents = [];
     for (var rid in p.books) {
       var rr = p.books[rid];
-      if (rr && rr.at && byId[rid]) recents.push({ b: byId[rid], at: rr.at });
+      if (rr && rr.at && byId[rid]) {
+        var pg = (p.prog && p.prog[rid]) || null;
+        var dayTs = Date.parse(String(rr.at) + 'T00:00:00+09:00') || 0;
+        recents.push({ b: byId[rid], at: rr.at, ts: Math.max(dayTs, +((pg && pg.at) || 0)) });
+      }
     }
-    recents.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    recents.sort(function (a, b) { return b.ts - a.ts || String(b.at).localeCompare(String(a.at)); });
     recents = recents.slice(0, 3);
     var rw = $('#homeRecentWrap');
     if (rw) {
