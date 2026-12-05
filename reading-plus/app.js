@@ -1,4 +1,7 @@
-/* 리딩+ 놀이터 — 앱 로직 v5 (2026-12-06)
+/* 리딩+ 놀이터 — 앱 로직 v9 (2026-12-06)
+   · v9: 가윤·강현 남매 성우 오디오북 — 누가 읽을지(가윤/강현/남매) 정하고 문장마다 목소리 주인을 골라
+         채점 없이 녹음(MediaRecorder → IndexedDB 보관)한 뒤, 내 목소리 + Web Audio로 만든 잔잔한 배경음이
+         어우러진 '가윤·강현 오디오북'으로 이어서 들려줍니다. 엄마·동생한테 들려주기 전용 재생·보관함 포함.
    · v5: 발음을 맞히면(초록) 칭찬을 잠깐 보여 주고 자동으로 다음 문장/다음 쪽으로 넘김
          (읽기·영상 화면 '자동 넘김 ON/OFF' 토글, 기본 ON·localStorage 저장, 직접 넘기면 타이머 취소)
    · v4: 뒤로 가거나 앱을 꺼도 마지막 책·모드·문장·더빙 역할 그대로 이어하기
@@ -144,6 +147,8 @@
     mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>',
     video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5 15 12l-5 2.5z"/>',
     play: '<path d="M8 5.5 18 12 8 18.5z"/>',
+    pause: '<rect x="6" y="4.5" width="4" height="15" rx="1.6"/><rect x="14" y="4.5" width="4" height="15" rx="1.6"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12h14v8H5zM12 8v12"/><path d="M12 8C9 8 6.5 6.8 7.5 4.8 8.4 3 11 4 12 8zM12 8c3 0 5.5-1.2 4.5-3.2C15.6 3 13 4 12 8z"/>',
     star: '<path d="M12 3l2.5 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.8 19.6l1.1-6L3.5 9.4l6-.8z"/>',
     speaker: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
     target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/>',
@@ -160,7 +165,14 @@
     return { books: {}, stickers: {}, streak: { last: '', n: 0 }, goal: { date: '', done: false }, comboBest: 0, prog: {} };
   }
   function blankState() {
-    return { v: 2, char: null, rate: 1, lang: 'en-US', auto: true, last: '', p: { uni: blankProfile(), hyeoni: blankProfile() } };
+    return {
+      v: 2, char: null, rate: 1, lang: 'en-US', auto: true, last: '',
+      cast: {},      /* 책마다 누가 읽는지(가윤/강현/남매) + 역할·문장별 목소리 */
+      abprog: {},    /* 오디오북 녹음 이어하기 위치 */
+      abLast: '',    /* 마지막으로 만든 오디오북 */
+      bgm: true,     /* 오디오북 배경음 */
+      p: { uni: blankProfile(), hyeoni: blankProfile() }
+    };
   }
   function loadState() {
     var raw = null;
@@ -172,6 +184,10 @@
     base.lang = raw.lang === 'en-GB' ? 'en-GB' : 'en-US';
     base.auto = raw.auto === false ? false : true;   /* 자동 넘김 — 저장된 값이 없으면 켜진 상태 */
     base.last = typeof raw.last === 'string' ? raw.last : '';
+    base.cast = (raw.cast && typeof raw.cast === 'object') ? raw.cast : {};
+    base.abprog = (raw.abprog && typeof raw.abprog === 'object') ? raw.abprog : {};
+    base.abLast = typeof raw.abLast === 'string' ? raw.abLast : '';
+    base.bgm = raw.bgm === false ? false : true;
     ['uni', 'hyeoni'].forEach(function (k) {
       var src = raw.p && raw.p[k];
       if (!src || typeof src !== 'object') return;
@@ -289,6 +305,9 @@
     var el = document.getElementById('scr-' + id);
     if (!el) return;
     clearAuto();                     /* 화면을 옮기면 예약된 자동 넘김은 취소 */
+    /* 성우 오디오북 화면을 떠나면 녹음·재생·배경음을 함께 정리합니다 */
+    if (curScreen === 'studio' && id !== 'studio') { try { recordEnd(); } catch (e) {} stopWave(); }
+    if (curScreen === 'audiobook' && id !== 'audiobook') { try { abClose(); } catch (e) {} }
     var all = document.querySelectorAll('.screen');
     for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
     el.classList.add('active');
@@ -797,6 +816,12 @@
     cleanupStream(stream);
     stopWave();
   }
+  /* 녹음을 버리지 않고 지금까지 담긴 소리로 끝내기(성우 오디오북에서 마이크를 다시 누를 때) */
+  function recordEnd() {
+    clearTimeout(rec.timer); rec.timer = null;
+    var mr = rec.obj;
+    if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (e) {} }
+  }
 
   /* ---------------- 홈 ---------------- */
   function applyChar() {
@@ -831,6 +856,7 @@
     $('#stBooks').textContent = done;
     $('#stStickers').textContent = Object.keys(p.stickers || {}).length;
     $('#stStreak').textContent = p.streak.n || 0;
+    renderHomeAudio();
 
     /* 최근 읽은 책 3권 — 지금 읽던 책이 맨 앞에 오도록 진행 저장 시각까지 본다 */
     var recents = [];
@@ -980,6 +1006,7 @@
     if (book.s.length) modes.push({ k: 'read', em: 'book', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
     if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
     if (book.s.length) modes.push({ k: 'rec', em: 'mic', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
+    if (book.s.length) modes.push({ k: 'cast', em: 'duet', t: '가윤·강현 오디오북', d: '누가 읽을지 정하고 성우처럼 녹음해요' });
     if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '영상 보며 대본으로 한 줄씩 발음 확인' : '유튜브 영상을 보며 따라 읽어요' });
     $('#bkModes').innerHTML = modes.map(function (m) {
       return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
@@ -1120,6 +1147,7 @@
   }
   function startMode(book, mode) {
     if (!book) return;
+    if (mode === 'cast') { openCast(book); return; }
     var pr = resumePoint(book);
     var canResume = !!(pr && !bookDone(book) && book.s && book.s.length);
     if (mode === 'video') { startVideo(book); return; }
@@ -2003,6 +2031,13 @@
     }
     var hasRecs = recStore[book.id] && Object.keys(recStore[book.id]).length;
     $('#btnAlbum').classList.toggle('hidden', !hasRecs);
+    var sum = aSummary(book.id);
+    var abWrap = $('#rABWrap');
+    if (abWrap) abWrap.classList.toggle('hidden', !sum.n);
+    if (sum.n && $('#rABNote')) {
+      var who = (sum.own.uni && sum.own.hyeoni) ? '가윤·강현 남매' : (sum.own.hyeoni ? '강현이' : '가윤이');
+      $('#rABNote').textContent = who + ' 목소리 ' + sum.n + '/' + book.s.length + '문장 담김';
+    }
     reportBook = book;
     show('report');
   }
@@ -2033,6 +2068,761 @@
     $('#albumGrid').innerHTML = cells.join('');
   }
 
+  /* ============================================================
+     가윤·강현 남매 성우 오디오북 (v9)
+     · 누가 읽을지(가윤/강현/남매) 정하고, 문장마다 목소리 주인을 고른 뒤
+       채점 없이 성우처럼 녹음합니다(MediaRecorder → IndexedDB에 보관).
+     · 완성하면 내 목소리 + Web Audio로 직접 만든 잔잔한 배경음이 어우러진
+       '가윤·강현 오디오북'으로 이어서 들려줍니다(외부 음원·네트워크 없음).
+     ============================================================ */
+  var KID = {
+    uni: { id: 'uni', nm: '가윤', tag: '가윤이', cls: 'uni', en: 'Amy' },
+    hyeoni: { id: 'hyeoni', nm: '강현', tag: '강현이', cls: 'hyeoni', en: 'Paul' }
+  };
+  function kid(id) { return KID[id === 'hyeoni' ? 'hyeoni' : 'uni']; }
+  function ownerName(o) { return kid(o).nm; }
+  function ownerTag(o) { return kid(o).tag; }
+
+  /* ---------------- 누가 읽는지(캐스팅) ---------------- */
+  function castOf(book) {
+    var c = (S.cast && book && S.cast[book.id]) || null;
+    if (!c || typeof c !== 'object') c = {};
+    var out = {
+      who: c.who === 'uni' ? 'uni' : (c.who === 'hyeoni' ? 'hyeoni' : 'both'),
+      g: c.g === 'hyeoni' ? 'hyeoni' : 'uni',
+      p: c.p === 'uni' ? 'uni' : 'hyeoni',
+      first: c.first === 'hyeoni' ? 'hyeoni' : 'uni',
+      map: (c.map && typeof c.map === 'object') ? c.map : {}
+    };
+    if (out.g === out.p) out.p = out.g === 'uni' ? 'hyeoni' : 'uni';   /* 한 사람이 두 역할을 맡지 않게 */
+    return out;
+  }
+  function saveCast(book, c) {
+    if (!book) return;
+    if (!S.cast) S.cast = {};
+    S.cast[book.id] = c; save();
+  }
+  /* 문장마다 이 문장을 읽는 사람 — 남매면 역할(제럴드/피기) 또는 번갈아, 직접 고른 문장이 우선 */
+  function ownerAt(book, idx) {
+    var c = castOf(book), i = Math.max(0, Math.floor(+idx || 0));
+    if (c.who !== 'both') return c.who;
+    var m = c.map[i];
+    if (m === 'uni' || m === 'hyeoni') return m;
+    var sn = book && book.s && book.s[i];
+    if (book && book.mode === 'duet' && sn && sn.spk) {
+      if (sn.spk === 'g') return c.g;
+      if (sn.spk === 'p') return c.p;
+    }
+    return (i % 2 === 0) ? c.first : (c.first === 'uni' ? 'hyeoni' : 'uni');
+  }
+
+  /* ---------------- 녹음 보관소(IndexedDB) ----------------
+     · 앱을 꺼도 남도록 문장별 녹음 조각을 IndexedDB에 저장합니다.
+     · IndexedDB를 못 쓰면 이번 실행 동안만 메모리에 담아 둡니다. */
+  var ADB = { p: null, db: null, failed: false, mem: {}, url: {} };
+  function adbOpen() {
+    if (ADB.p) return ADB.p;
+    ADB.p = new Promise(function (res) {
+      var idb = window.indexedDB;
+      if (!idb) { ADB.failed = true; res(false); return; }
+      var done = false;
+      var to = setTimeout(function () { if (!done) { done = true; ADB.failed = true; res(false); } }, 3000);
+      var req;
+      try { req = idb.open('rp_audiobook_v1', 1); } catch (e) { done = true; ADB.failed = true; res(false); return; }
+      req.onupgradeneeded = function () {
+        try {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'k' });
+        } catch (e) {}
+      };
+      req.onsuccess = function () {
+        if (done) return;
+        done = true; clearTimeout(to);
+        ADB.db = req.result;
+        res(true);
+      };
+      req.onerror = function () { if (done) return; done = true; clearTimeout(to); ADB.failed = true; res(false); };
+      req.onblocked = function () { if (done) return; done = true; clearTimeout(to); res(false); };
+    });
+    return ADB.p;
+  }
+  function adbLoadAll() {
+    return adbOpen().then(function (ok) {
+      if (!ok || !ADB.db) return false;
+      return new Promise(function (res) {
+        try {
+          var out = {};
+          var tx = ADB.db.transaction('clips', 'readonly');
+          var req = tx.objectStore('clips').openCursor();
+          req.onsuccess = function () {
+            var cur = req.result;
+            if (!cur) { ADB.mem = out; res(true); return; }
+            var v = cur.value || {};
+            if (v.bookId && typeof v.idx === 'number') {
+              if (!out[v.bookId]) out[v.bookId] = {};
+              out[v.bookId][v.idx] = {
+                owner: v.owner === 'hyeoni' ? 'hyeoni' : 'uni',
+                blob: v.blob || null, at: +v.at || 0, ms: +v.ms || 0, type: v.type || ''
+              };
+            }
+            cur.continue();
+          };
+          req.onerror = function () { res(false); };
+        } catch (e) { res(false); }
+      });
+    });
+  }
+  function aclip(bookId, idx) {
+    if (bookId && typeof bookId === 'object') bookId = bookId.id;
+    var m = ADB.mem[bookId];
+    return (m && m[idx]) || null;
+  }
+  function aclipUrl(bookId, idx) {
+    var c = aclip(bookId, idx);
+    if (!c || !c.blob) return '';
+    var k = bookId + '#' + idx;
+    if (ADB.url[k]) return ADB.url[k];
+    try { ADB.url[k] = URL.createObjectURL(c.blob); } catch (e) { return ''; }
+    return ADB.url[k];
+  }
+  function aSaveClip(book, idx, owner, blob, ms) {
+    if (!book || !blob) return null;
+    var bid = book.id;
+    if (!ADB.mem[bid]) ADB.mem[bid] = {};
+    var oldKey = bid + '#' + idx;
+    if (ADB.url[oldKey]) { try { URL.revokeObjectURL(ADB.url[oldKey]); } catch (e) {} delete ADB.url[oldKey]; }
+    var rec2 = {
+      owner: owner === 'hyeoni' ? 'hyeoni' : 'uni', blob: blob,
+      at: Date.now(), ms: Math.max(0, Math.round(+ms || 0)), type: (blob && blob.type) || ''
+    };
+    ADB.mem[bid][idx] = rec2;
+    S.abLast = bid;
+    if (S.abprog && S.abprog[bid]) { S.abprog[bid].i = Math.max(0, Math.floor(+idx || 0)); S.abprog[bid].at = Date.now(); }
+    save();
+    adbOpen().then(function (ok) {
+      if (!ok || !ADB.db) return;
+      try {
+        var tx = ADB.db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put({
+          k: oldKey, bookId: bid, idx: idx, owner: rec2.owner, at: rec2.at, ms: rec2.ms,
+          type: rec2.type, title: book.t || '', blob: blob
+        });
+      } catch (e) {}
+    });
+    return rec2;
+  }
+  function aSummary(bookId) {
+    if (bookId && typeof bookId === 'object') bookId = bookId.id;
+    var m = ADB.mem[bookId] || {}, idxs = [], own = { uni: 0, hyeoni: 0 }, at = 0, ms = 0;
+    Object.keys(m).forEach(function (k) {
+      var i = +k, r = m[k];
+      if (!r) return;
+      idxs.push(i);
+      own[r.owner === 'hyeoni' ? 'hyeoni' : 'uni']++;
+      at = Math.max(at, +r.at || 0);
+      ms += +r.ms || 0;
+    });
+    idxs.sort(function (a, b) { return a - b; });
+    return { id: bookId, idxs: idxs, n: idxs.length, own: own, at: at, ms: ms };
+  }
+  function aBooks() {
+    return Object.keys(ADB.mem)
+      .filter(function (id) { return !!byId[id]; })
+      .map(function (id) { return { book: byId[id], sum: aSummary(id) }; })
+      .filter(function (r) { return r.sum.n > 0; })
+      .sort(function (a, b) { return b.sum.at - a.sum.at; });
+  }
+  function aDrop(bookId) {
+    if (bookId && typeof bookId === 'object') bookId = bookId.id;
+    var m = ADB.mem[bookId] || {};
+    Object.keys(m).forEach(function (i) {
+      var k = bookId + '#' + i;
+      if (ADB.url[k]) { try { URL.revokeObjectURL(ADB.url[k]); } catch (e) {} delete ADB.url[k]; }
+    });
+    delete ADB.mem[bookId];
+    if (S.abprog) delete S.abprog[bookId];
+    if (S.abLast === bookId) S.abLast = '';
+    save();
+    adbOpen().then(function (ok) {
+      if (!ok || !ADB.db) return;
+      try {
+        var tx = ADB.db.transaction('clips', 'readwrite');
+        var st = tx.objectStore('clips');
+        var req = st.openCursor();
+        req.onsuccess = function () {
+          var cur = req.result;
+          if (!cur) return;
+          if (cur.value && cur.value.bookId === bookId) cur.delete();
+          cur.continue();
+        };
+      } catch (e) {}
+    });
+  }
+  function nextMissing(bookId) {
+    var b = byId[bookId];
+    if (!b || !b.s || !b.s.length) return 0;
+    for (var i = 0; i < b.s.length; i++) if (!aclip(bookId, i)) return i;
+    var pr = S.abprog && S.abprog[bookId];
+    return pr ? Math.max(0, Math.min(+pr.i || 0, b.s.length - 1)) : 0;
+  }
+  function saveAbProg(id, i) {
+    if (!id) return;
+    if (!S.abprog) S.abprog = {};
+    if (i < 0) delete S.abprog[id];
+    else S.abprog[id] = { i: Math.max(0, Math.floor(+i || 0)), at: Date.now() };
+    save();
+  }
+
+  /* ---------------- 배경음(BGM) — Web Audio로 직접 만듭니다 ----------------
+     · Cmaj9–Am9–Fmaj9–G6/9를 아주 느리게 잇는 따뜻한 패드 + 가끔 울리는 작은 종소리.
+     · 목소리가 나오는 동안은 살짝 줄여(dock) 말소리가 잘 들리게 합니다. */
+  var bgm = { ctx: null, master: null, timer: null, on: false, duck: false, beat: 0, next: 0 };
+  var BGM_CHORDS = [
+    [48, 55, 59, 62, 64],
+    [45, 52, 55, 59, 60],
+    [41, 48, 52, 55, 57],
+    [43, 50, 53, 55, 57]
+  ];
+  var BGM_BELLS = [72, 74, 76, 79, 81, 84];
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function bgmCtx() {
+    if (bgm.ctx) return bgm.ctx;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      bgm.ctx = new Ctx();
+      bgm.master = bgm.ctx.createGain();
+      bgm.master.gain.value = 0.0001;
+      bgm.master.connect(bgm.ctx.destination);
+    } catch (e) { bgm.ctx = null; bgm.master = null; }
+    return bgm.ctx;
+  }
+  function bgmSetDuck(on) {
+    bgm.duck = !!on;
+    if (!bgm.ctx || !bgm.master) return;
+    try {
+      var t = bgm.ctx.currentTime, g = bgm.master.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.linearRampToValueAtTime(on ? 0.16 : 0.5, t + (on ? 0.25 : 0.8));
+    } catch (e) {}
+  }
+  function bgmVoice(midi, at, dur, vol, type) {
+    if (!bgm.ctx || !bgm.master) return;
+    try {
+      var ctx = bgm.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = mtof(midi);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), at + 1.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(bgm.master);
+      o.start(at); o.stop(at + dur + 0.1);
+    } catch (e) {}
+  }
+  function bgmTick() {
+    if (!bgm.on || !bgm.ctx) return;
+    var ctx = bgm.ctx;
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    var guard = 0;
+    while (bgm.next < ctx.currentTime + 1.2 && guard++ < 8) {
+      var ch = BGM_CHORDS[bgm.beat % BGM_CHORDS.length], at = bgm.next;
+      ch.forEach(function (m) { bgmVoice(m, at, 5.8, 0.05, 'sine'); });
+      bgmVoice(ch[0] - 12, at, 6.2, 0.03, 'triangle');
+      if (bgm.beat % 2 === 0) {
+        bgmVoice(BGM_BELLS[bgm.beat % BGM_BELLS.length], at + 0.9, 1.7, 0.034, 'sine');
+        bgmVoice(BGM_BELLS[(bgm.beat + 3) % BGM_BELLS.length], at + 2.9, 1.9, 0.028, 'sine');
+      }
+      bgm.next += 4.8; bgm.beat++;
+    }
+  }
+  function bgmStart() {
+    if (S.bgm === false) return;
+    if (!bgmCtx()) return;
+    try { if (bgm.ctx.state === 'suspended' && bgm.ctx.resume) bgm.ctx.resume(); } catch (e) {}
+    if (!bgm.on) {
+      bgm.on = true;
+      bgm.next = bgm.ctx.currentTime + 0.2;
+      bgm.beat = 0;
+      try {
+        var t = bgm.ctx.currentTime, g = bgm.master.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.0001, g.value), t);
+        g.linearRampToValueAtTime(bgm.duck ? 0.16 : 0.5, t + 1.6);
+      } catch (e) {}
+    }
+    if (!bgm.timer) bgm.timer = setInterval(bgmTick, 300);
+    bgmTick();
+  }
+  function bgmStop() {
+    bgm.on = false;
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+    if (bgm.ctx && bgm.master) {
+      try {
+        var t = bgm.ctx.currentTime, g = bgm.master.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.0001, g.value), t);
+        g.linearRampToValueAtTime(0.0001, t + 0.5);
+      } catch (e) {}
+    }
+  }
+
+  /* ---------------- 캐스팅 화면 ---------------- */
+  var castBook = null;
+  function openCast(book) {
+    if (!book) return;
+    if (!book.s || !book.s.length) { toast('문장이 있는 책에서 오디오북을 만들 수 있어요'); return; }
+    castBook = book;
+    if (!S.cast || !S.cast[book.id]) saveCast(book, castOf(book));
+    renderCast();
+    show('cast');
+  }
+  function roleRowHtml(key, nm, cur) {
+    return '<div class="roleline"><span class="rn">' + nm + ' 역</span>' +
+      '<div class="rolepick">' +
+      ['uni', 'hyeoni'].map(function (k) {
+        return '<button type="button" class="rpick ' + k + (cur === k ? ' on' : '') + '" data-role="' + key + '" data-kid="' + k + '">' + ownerTag(k) + '</button>';
+      }).join('') +
+      '</div></div>';
+  }
+  function renderCast() {
+    var b = castBook;
+    if (!b) return;
+    var c = castOf(b);
+    $('#castTitle').textContent = b.t;
+    $('#castMeta').textContent = brandOf(b).short + ' · ' + b.l + ' · ' + b.s.length + '문장';
+    $('#castCover').innerHTML = coverSVG(b);
+    var opts = [
+      { k: 'uni', nm: '가윤', en: 'Amy · 혼자', d: '가윤이가 모든 문장을 읽어요' },
+      { k: 'hyeoni', nm: '강현', en: 'Paul · 혼자', d: '강현이가 모든 문장을 읽어요' },
+      { k: 'both', nm: '남매 같이', en: '가윤 + 강현', d: '문장마다 역할을 나눠 읽어요' }
+    ];
+    $('#castWho').innerHTML = opts.map(function (o) {
+      var art = o.k === 'both' ? (mascot('uni') + mascot('hyeoni')) : mascot(o.k);
+      return '<button class="who ' + o.k + (c.who === o.k ? ' on' : '') + '" type="button" data-who="' + o.k + '">' +
+        '<span class="art">' + art + '</span>' +
+        '<b>' + o.nm + '</b><span class="en">' + o.en + '</span><span class="d">' + o.d + '</span></button>';
+    }).join('');
+    var role = $('#castRole');
+    if (c.who === 'both') {
+      role.classList.remove('hidden');
+      role.innerHTML = b.mode === 'duet'
+        ? '<div class="roleh">역할 정하기</div>' + roleRowHtml('g', '제럴드', c.g) + roleRowHtml('p', '피기', c.p)
+        : '<div class="roleh">먼저 읽는 사람</div><div class="rolepick wide">' +
+          '<button type="button" class="rpick uni' + (c.first === 'uni' ? ' on' : '') + '" data-first="uni">가윤이 먼저</button>' +
+          '<button type="button" class="rpick hyeoni' + (c.first === 'hyeoni' ? ' on' : '') + '" data-first="hyeoni">강현이 먼저</button>' +
+          '</div>';
+    } else role.classList.add('hidden');
+    $('#castList').innerHTML = b.s.map(function (sn, i) {
+      var o = ownerAt(b, i);
+      return '<button class="cline" type="button" data-own="' + i + '">' +
+        '<span class="no">' + (i + 1) + '</span>' +
+        '<span class="tx">' + esc(sn.e) + '</span>' +
+        '<span class="ow ' + o + '">' + ownerName(o) + '</span></button>';
+    }).join('');
+    $('#castStart').textContent = c.who === 'both' ? '남매 오디오북 녹음 시작' : ownerName(c.who) + ' 오디오북 녹음 시작';
+  }
+
+  /* ---------------- 성우 스튜디오(채점 없는 녹음) ---------------- */
+  var studio = null, stKoOn = false;
+  function startStudio(book, idx) {
+    if (!book || !book.s || !book.s.length) return;
+    var i = Math.max(0, Math.min(Math.floor(+idx || 0), book.s.length - 1));
+    studio = { book: book, idx: i, url: '', busy: false, started: 0, ms: 0, tick: null };
+    stopListen(); stopSpeak(); stopAudio(); bgmStop();
+    S.last = book.id; save();
+    show('studio');
+    renderStudio();
+  }
+  function studioOwner() { return studio ? ownerAt(studio.book, studio.idx) : 'uni'; }
+  function setStudioIdle() {
+    var mic = $('#stMic'), lb = $('#stLabel');
+    if (!mic) return;
+    mic.classList.remove('rec');
+    lb.classList.remove('live');
+    if (!studio) return;
+    if (!canRecord()) { lb.textContent = '이 브라우저는 녹음을 지원하지 않아요 — 건너뛰기로 넘어가요'; return; }
+    var have = aclip(studio.book.id, studio.idx);
+    lb.textContent = have ? '다시 눌러 새로 녹음하거나, 다음 문장으로 넘어가요' : '마이크를 누르면 바로 녹음돼요';
+  }
+  function renderStudio() {
+    if (!studio) return;
+    var b = studio.book, i = studio.idx, sn = b.s[i];
+    if (!sn) { finishStudio(); return; }
+    stopSpeak(); stopAudio(); stopWave();
+    if (studio.tick) { clearInterval(studio.tick); studio.tick = null; }
+    studio.url = '';
+    var own = studioOwner(), k = kid(own);
+    $('#stBook').textContent = b.t;
+    $('#stCnt').textContent = (i + 1) + ' / ' + b.s.length;
+    $('#stBar').style.width = Math.round(i / Math.max(1, b.s.length) * 100) + '%';
+    $('#stWho').className = 'stwho ' + k.cls;
+    $('#stWho').innerHTML = '<i class="dot"></i>' + k.tag + ' 차례' +
+      (b.mode === 'duet' && sn.spk ? ' · ' + (sn.spk === 'g' ? '제럴드' : '피기') + ' 역' : '');
+    studio.tokens = J.tokens(sn.e);
+    $('#stSen').innerHTML = studio.tokens.map(function (t, n) {
+      return '<span class="w" data-w="' + n + '">' + esc(t) + '</span>';
+    }).join(' ');
+    $('#stSen').querySelectorAll('.w').forEach(function (el) {
+      el.onclick = function () {
+        var w = studio && studio.tokens[+this.getAttribute('data-w')];
+        this.classList.add('tap');
+        var self = this;
+        setTimeout(function () { self.classList.remove('tap'); }, 380);
+        if (w) speakWord(w, 0.7);
+      };
+    });
+    $('#stKo').textContent = sn.k || '';
+    $('#stKo').classList.toggle('hidden', !stKoOn);
+    $('#stKoBtn').classList.toggle('on', stKoOn);
+    var have = aclip(b.id, i);
+    $('#stHave').classList.toggle('hidden', !have);
+    if (have) $('#stHave').textContent = ownerTag(have.owner) + ' 목소리가 이미 담겨 있어요 · 다시 녹음하면 새 목소리로 바뀌어요';
+    $('#stReplay').classList.toggle('hidden', canRecord() ? !have : !aSummary(b.id).n);
+    $('#stNext').textContent = i >= b.s.length - 1 ? '오디오북 완성하기 ›' : '다음 문장 ›';
+    $('#stSkip').textContent = i >= b.s.length - 1 ? '이 문장 건너뛰고 완성' : '이 문장 건너뛰기';
+    setStudioIdle();
+    saveAbProg(b.id, i);
+  }
+  function studioEndRec() {
+    if (studio && studio.tick) { clearInterval(studio.tick); studio.tick = null; }
+    recordEnd();
+  }
+  function studioMic() {
+    if (!studio || studio.busy) return;
+    if (!canRecord()) { toast(REC_FAIL.unsupported); return; }
+    if (rec.obj) { studioEndRec(); return; }          /* 녹음 중이면 여기서 끝내기 */
+    stopSpeak(); stopAudio(); bgmStop();
+    var mic = $('#stMic'), lb = $('#stLabel');
+    var i0 = studio.idx, own = studioOwner();
+    var words = 0;
+    try { words = J.tokens(studio.book.s[i0].e).length; } catch (e) {}
+    var maxMs = Math.min(12000, Math.max(3000, 1000 + words * 700));
+    studio.busy = true;
+    studio.started = Date.now();
+    mic.classList.add('rec'); lb.classList.add('live');
+    lb.textContent = '마이크 준비 중…';
+    setTimeout(function () {
+      if (!studio || studio.idx !== i0) { if (studio) studio.busy = false; mic.classList.remove('rec'); return; }
+      lb.textContent = '녹음 중… 다 읽으면 마이크를 다시 눌러요';
+      studio.tick = setInterval(function () {
+        if (!studio || !rec.obj) return;
+        var s = Math.floor((Date.now() - studio.started) / 1000);
+        if (lb) lb.textContent = '녹음 중… ' + s + '초 · 다 읽으면 마이크를 다시';
+      }, 500);
+      recordStart(maxMs, function (url, blob) {
+        var ms = Date.now() - studio.started;
+        if (studio.tick) { clearInterval(studio.tick); studio.tick = null; }
+        studio.busy = false;
+        mic.classList.remove('rec'); lb.classList.remove('live');
+        aSaveClip(studio.book, i0, own, blob, ms);
+        studio.url = url; studio.ms = ms;
+        lb.textContent = ownerTag(own) + ' 목소리 담았어요!';
+        $('#stHave').classList.remove('hidden');
+        $('#stHave').textContent = '방금 녹음했어요 · 마음에 안 들면 다시 녹음해도 돼요';
+        $('#stReplay').classList.remove('hidden');
+        playStudioBack(url);
+        toast(ownerTag(own) + ' 목소리 저장!');
+      }, function (why) {
+        if (studio.tick) { clearInterval(studio.tick); studio.tick = null; }
+        studio.busy = false;
+        mic.classList.remove('rec'); lb.classList.remove('live');
+        toast(REC_FAIL[why] || REC_FAIL.error);
+        setStudioIdle();
+      }, {
+        canvas: 'stWave',
+        onQuiet: function () {
+          /* 다 읽고 1.4초쯤 조용하면 알아서 녹음을 마칩니다(2초 안쪽이면 그대로 기다림) */
+          if (!studio || !rec.obj) return;
+          if (Date.now() - studio.started > 1800) { try { if ($('#stLabel')) $('#stLabel').textContent = '녹음 끝!'; } catch (e) {} studioEndRec(); }
+        }
+      });
+    }, 240);
+  }
+  function playStudioBack(url) {
+    var a = playUrl(url);
+    if (!a) return;
+    var box = $('#stSen');
+    var ws = box ? box.querySelectorAll('.w') : [];
+    function paint(f) {
+      for (var i = 0; i < ws.length; i++) ws[i].classList.toggle('said', f * ws.length >= i + 0.001);
+    }
+    paint(0);
+    a.ontimeupdate = function () {
+      var d = a.duration || 0;
+      paint(d ? Math.min(1, a.currentTime / d) : 0.5);
+    };
+    a.onended = function () {
+      paint(1);
+      setTimeout(function () { for (var i = 0; i < ws.length; i++) ws[i].classList.remove('said'); }, 900);
+    };
+  }
+  function studioNext() {
+    if (!studio) return;
+    stopSpeak(); stopAudio(); recordEnd(); stopWave();
+    if (studio.tick) { clearInterval(studio.tick); studio.tick = null; }
+    studio.busy = false;
+    if (studio.idx >= studio.book.s.length - 1) { finishStudio(); return; }
+    studio.idx++;
+    renderStudio();
+  }
+  function finishStudio() {
+    var b = studio && studio.book;
+    if (!b) return;
+    stopSpeak(); stopAudio(); recordEnd(); stopWave(); bgmStop();
+    var r = recOf(b.id); r.at = today(); save();
+    saveAbProg(b.id, -1);
+    S.abLast = b.id; save();
+    var sum = aSummary(b.id);
+    studio = null;
+    if (!sum.n) { toast('아직 담은 목소리가 없어요'); renderHome(); show('home'); return; }
+    openAB(b, { auto: true, from: 0 });
+  }
+
+  /* ---------------- 가윤·강현 오디오북 플레이어 ---------------- */
+  var ab = { book: null, pos: 0, playing: false, audio: null, timer: null, gift: false, tokens: [], back: 'home' };
+  function openAB(book, opts) {
+    opts = opts || {};
+    if (!book || !book.s || !book.s.length) return;
+    abClose();
+    ab.book = book;
+    ab.gift = !!opts.gift;
+    ab.playing = false;
+    ab.warned = false;
+    ab.pos = Math.max(0, Math.min(Math.floor(+opts.from || 0), book.s.length - 1));
+    ab.back = curScreen === 'audiobook' ? 'shelf' : curScreen;
+    S.abLast = book.id; save();
+    renderAB();
+    show('audiobook');
+    if (opts.auto !== false) {
+      setTimeout(function () {
+        if (ab.book === book && curScreen === 'audiobook' && !ab.playing) abPlay();
+      }, 420);
+    }
+  }
+  function abClose() {
+    ab.playing = false;
+    if (ab.timer) { clearTimeout(ab.timer); ab.timer = null; }
+    if (ab.audio) {
+      try { ab.audio.onended = null; ab.audio.onerror = null; ab.audio.ontimeupdate = null; ab.audio.pause(); } catch (e) {}
+      ab.audio = null;
+    }
+    bgmStop();
+  }
+  function paintABPlay() {
+    var b = $('#abPlay');
+    if (!b) return;
+    b.innerHTML = ab.playing ? icon('pause', 30) : icon('play', 30);
+    b.setAttribute('aria-label', ab.playing ? '잠시 멈춤' : '재생');
+    b.classList.toggle('on', ab.playing);
+    var pl = $('#abPlaying');
+    if (pl) pl.classList.toggle('hidden', !ab.playing);
+  }
+  function renderAB() {
+    var b = ab.book;
+    if (!b) return;
+    var sum = aSummary(b.id);
+    $('#abCover').innerHTML = coverSVG(b);
+    $('#abTitle').textContent = b.t;
+    var who = (sum.own.uni && sum.own.hyeoni) ? '가윤·강현 남매가 읽었어요'
+      : (sum.own.hyeoni ? '강현이가 읽었어요' : '가윤이가 읽었어요');
+    $('#abMeta').textContent = who + ' · ' + sum.n + '/' + b.s.length + '문장';
+    $('#abGift').classList.toggle('hidden', !ab.gift);
+    $('#abBgm').classList.toggle('on', S.bgm !== false);
+    $('#abBgm').setAttribute('aria-pressed', S.bgm !== false ? 'true' : 'false');
+    $('#abBgm').textContent = '배경음 ' + (S.bgm !== false ? 'ON' : 'OFF');
+    $('#abLines').innerHTML = b.s.map(function (sn, i) {
+      var r = aclip(b.id, i);
+      var o = r ? r.owner : ownerAt(b, i);
+      return '<button type="button" class="abline' + (r ? ' has' : ' miss') + '" data-abline="' + i + '">' +
+        '<span class="ow ' + (r ? o : 'none') + '">' + (r ? ownerName(o) : '아직') + '</span>' +
+        '<span class="tx">' + esc(sn.e) + '</span></button>';
+    }).join('');
+    $('#abEnd').classList.add('hidden');
+    paintAB(ab.pos);
+    paintABPlay();
+  }
+  function paintAB(i) {
+    var b = ab.book;
+    if (!b) return;
+    var sn = b.s[i];
+    if (!sn) return;
+    var r = aclip(b.id, i), o = r ? r.owner : ownerAt(b, i);
+    ab.tokens = J.tokens(sn.e);
+    $('#abNow').innerHTML = '<span class="abwho ' + (r ? o : 'none') + '">' +
+      (r ? ownerTag(o) + ' 목소리' : '아직 녹음 전 — 이 문장은 조용히 넘어가요') + '</span>' +
+      '<div class="absen">' + ab.tokens.map(function (t, n) { return '<span class="w" data-w="' + n + '">' + esc(t) + '</span>'; }).join(' ') + '</div>' +
+      '<div class="abko">' + esc(sn.k || '') + '</div>';
+    $('#abCount').textContent = (i + 1) + ' / ' + b.s.length;
+    $('#abBar').style.width = Math.round((i + 1) / Math.max(1, b.s.length) * 100) + '%';
+    var lines = $('#abLines') ? $('#abLines').querySelectorAll('.abline') : [];
+    for (var k = 0; k < lines.length; k++) {
+      var on = +lines[k].getAttribute('data-abline') === i;
+      lines[k].classList.toggle('on', on);
+      if (on) { try { lines[k].scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    }
+  }
+  function abPaintWords(f) {
+    var box = $('#abNow');
+    if (!box) return;
+    var ws = box.querySelectorAll('.w');
+    for (var i = 0; i < ws.length; i++) ws[i].classList.toggle('said', f * ws.length > i);
+  }
+  function abPlay() {
+    var b = ab.book;
+    if (!b) return;
+    if (ab.pos >= b.s.length) ab.pos = 0;
+    if (ab.playing) return;
+    ab.playing = true;
+    paintABPlay();
+    bgmStart();
+    abStep(true);
+  }
+  function abStep() {
+    var b = ab.book;
+    if (!b) return;
+    if (ab.timer) { clearTimeout(ab.timer); ab.timer = null; }
+    if (ab.pos >= b.s.length) { abFinish(); return; }
+    paintAB(ab.pos);
+    var url = aclipUrl(b.id, ab.pos);
+    if (!url) {
+      abPaintWords(0);
+      ab.timer = setTimeout(function () {
+        ab.timer = null;
+        if (!ab.playing) return;
+        ab.pos++; abStep();
+      }, 1500);
+      return;
+    }
+    var a = playUrl(url);
+    ab.audio = a;
+    if (!a) { ab.pos++; abStep(); return; }
+    bgmSetDuck(true);
+    var durMs = (aclip(b.id, ab.pos) || {}).ms || 3000;
+    a.ontimeupdate = function () {
+      var d = a.duration || (durMs / 1000);
+      abPaintWords(d ? Math.min(1, a.currentTime / d) : 0);
+    };
+    a.onended = function () {
+      ab.audio = null;
+      bgmSetDuck(false);
+      abPaintWords(1);
+      ab.timer = setTimeout(function () {
+        ab.timer = null;
+        if (!ab.playing) return;
+        ab.pos++; abStep();
+      }, 520);
+    };
+    a.onerror = function () {
+      ab.audio = null; bgmSetDuck(false);
+      if (!ab.playing) return;
+      ab.pos++; abStep();
+    };
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function () {
+      /* 자동재생이 막힌 브라우저(아이폰 등) — 재생 버튼을 누르면 됩니다 */
+      if (!ab.warned) { ab.warned = true; toast('재생 버튼을 누르면 오디오북이 시작돼요'); }
+    });
+  }
+  function abPause() {
+    ab.playing = false;
+    if (ab.timer) { clearTimeout(ab.timer); ab.timer = null; }
+    if (ab.audio) {
+      try { ab.audio.onended = null; ab.audio.ontimeupdate = null; ab.audio.pause(); } catch (e) {}
+      ab.audio = null;
+    }
+    bgmSetDuck(false);
+    bgmStop();
+    paintABPlay();
+  }
+  function abToggle() { if (ab.playing) abPause(); else abPlay(); }
+  function abGo(i) {
+    if (!ab.book) return;
+    var was = ab.playing;
+    abPause();
+    ab.pos = Math.max(0, Math.min(Math.floor(+i || 0), ab.book.s.length - 1));
+    paintAB(ab.pos);
+    if (was) abPlay();
+  }
+  function abFinish() {
+    ab.playing = false;
+    paintABPlay();
+    bgmStop();
+    var b = ab.book;
+    if (!b) return;
+    var sum = aSummary(b.id);
+    $('#abEnd').classList.remove('hidden');
+    $('#abEndTitle').textContent = ab.gift ? '엄마·동생한테 다 들려줬어요!' : '오디오북을 다 들었어요!';
+    $('#abEndMsg').textContent = sum.n >= b.s.length
+      ? '우리 목소리로 만든 한 권이 완성됐어요.'
+      : (b.s.length - sum.n) + '문장은 아직 녹음 전이에요. 이어서 채워 볼까요?';
+    $('#abMore').classList.toggle('hidden', sum.n >= b.s.length);
+  }
+  function abToggleBgm() {
+    S.bgm = S.bgm === false ? true : false;
+    save();
+    $('#abBgm').classList.toggle('on', S.bgm !== false);
+    $('#abBgm').setAttribute('aria-pressed', S.bgm !== false ? 'true' : 'false');
+    $('#abBgm').textContent = '배경음 ' + (S.bgm !== false ? 'ON' : 'OFF');
+    if (S.bgm === false) bgmStop();
+    else if (ab.playing) bgmStart();
+  }
+  function abBack() {
+    var to = ab.back;
+    abPause();
+    if (to === 'report' && reportBook) { showReport(reportBook); return; }
+    if (to === 'shelf') { renderShelf(); show('shelf'); return; }
+    if (to === 'cast' && castBook) { openCast(castBook); return; }
+    renderHome(); show('home');
+  }
+
+  /* ---------------- 오디오북 보관함 ---------------- */
+  function renderShelf() {
+    var rows = aBooks();
+    var meta = $('#shelfMeta');
+    if (meta) meta.textContent = rows.length ? rows.length + '권 · 우리 목소리로 만든 책' : '책 한 권으로 시작해 보세요';
+    var box = $('#shelfList');
+    if (!box) return;
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">아직 만든 오디오북이 없어요.<br>책을 골라 <b>가윤·강현 오디오북</b>을 녹음해 보세요.<br><span class="tiny">짧은 책부터 하면 금방 완성돼요.</span></div>' +
+        '<button class="btn small" type="button" data-abstart="1" style="margin-top:6px">짧은 책으로 첫 오디오북 만들기</button>';
+      return;
+    }
+    box.innerHTML = '<button class="abnew" type="button" data-abstart="1">+ 새 오디오북 만들기</button>' + rows.map(function (r) {
+      var b = r.book, s = r.sum;
+      var who = (s.own.uni && s.own.hyeoni) ? '가윤·강현 남매' : (s.own.hyeoni ? '강현이' : '가윤이');
+      var done = s.n >= b.s.length;
+      return '<div class="abcard">' +
+        '<button class="main" type="button" data-abopen="' + b.id + '">' +
+          '<span class="cov">' + coverSVG(b) + '</span>' +
+          '<span class="tx"><b>' + esc(b.t) + '</b>' +
+            '<span class="sm">' + who + ' 목소리 · ' + s.n + '/' + b.s.length + '문장' + (done ? ' · 완성!' : '') + '</span>' +
+            '<span class="chips"><i class="uni">가윤 ' + s.own.uni + '</i><i class="hyeoni">강현 ' + s.own.hyeoni + '</i></span>' +
+          '</span><span class="go">' + icon('play', 20) + '</span>' +
+        '</button>' +
+        '<div class="acts">' +
+          '<button type="button" class="act gift" data-abgift="' + b.id + '">엄마·동생한테 들려주기</button>' +
+          '<button type="button" class="act" data-abrec="' + b.id + '">' + (done ? '다시 녹음' : '이어서 녹음') + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function renderHomeAudio() {
+    var wrap = $('#homeAudio');
+    if (!wrap) return;
+    var rows = aBooks();
+    if (!rows.length) { wrap.classList.add('hidden'); wrap.innerHTML = ''; return; }
+    var r = rows[0], b = r.book, s = r.sum;
+    var who = (s.own.uni && s.own.hyeoni) ? '가윤·강현 남매' : (s.own.hyeoni ? '강현이' : '가윤이');
+    wrap.classList.remove('hidden');
+    wrap.innerHTML = '<div class="hah">우리 오디오북 <span>NEW</span></div>' +
+      '<button class="hal" type="button" data-abopen="' + b.id + '">' +
+        '<span class="cov">' + coverSVG(b) + '</span>' +
+        '<span class="tx"><b>' + esc(b.t) + '</b><span>' + who + ' · ' + s.n + '/' + b.s.length + '문장</span></span>' +
+        '<span class="go">' + icon('play', 18) + '</span></button>' +
+      '<button class="hag" type="button" data-abgift="' + b.id + '">엄마·동생한테 들려주기</button>';
+  }
+
   /* ---------------- 이벤트 ---------------- */
   function bind() {
     $('#charBtns').querySelectorAll('.charbtn').forEach(function (b) {
@@ -2050,6 +2840,93 @@
     };
     $('#btnLib').onclick = function () { renderLib(); show('lib'); };
     $('#btnStickers').onclick = function () { renderAlbum(); show('stickers'); };
+    $('#btnShelf').onclick = function () { renderShelf(); show('shelf'); };
+
+    /* ---- 가윤·강현 성우 오디오북 ---- */
+    $('#castBack').onclick = function () {
+      if (castBook) openBook(castBook);
+      else { renderHome(); show('home'); }
+    };
+    $('#scr-cast').addEventListener('click', function (ev) {
+      var t = ev.target.closest ? ev.target.closest('[data-who],[data-role],[data-first],[data-own]') : null;
+      if (!t || !castBook) return;
+      var c = castOf(castBook);
+      if (t.hasAttribute('data-who')) {
+        c.who = t.getAttribute('data-who');
+        saveCast(castBook, c); renderCast(); return;
+      }
+      if (t.hasAttribute('data-role')) {
+        var key = t.getAttribute('data-role'), v = t.getAttribute('data-kid');
+        if (key === 'g') { c.g = v; if (c.p === v) c.p = (v === 'uni' ? 'hyeoni' : 'uni'); }
+        else { c.p = v; if (c.g === v) c.g = (v === 'uni' ? 'hyeoni' : 'uni'); }
+        c.map = {};                       /* 역할을 바꾸면 문장별 수동 배정은 지워 기본 역할을 따릅니다 */
+        saveCast(castBook, c); renderCast(); return;
+      }
+      if (t.hasAttribute('data-first')) {
+        c.first = t.getAttribute('data-first');
+        c.map = {};
+        saveCast(castBook, c); renderCast(); return;
+      }
+      if (t.hasAttribute('data-own')) {
+        var i = +t.getAttribute('data-own');
+        c.map[i] = ownerAt(castBook, i) === 'uni' ? 'hyeoni' : 'uni';
+        saveCast(castBook, c); renderCast(); return;
+      }
+    });
+    $('#castStart').onclick = function () { if (castBook) startStudio(castBook, 0); };
+    $('#stBack').onclick = function () {
+      stopSpeak(); stopAudio(); recordEnd(); stopWave(); bgmStop();
+      var b = studio && studio.book;
+      if (b) openCast(b);
+      else { renderHome(); show('home'); }
+    };
+    $('#stListen').onclick = function () { if (studio) speak(studio.book.s[studio.idx].e, S.rate); };
+    $('#stReplay').onclick = function () {
+      if (!studio) return;
+      var url = aclipUrl(studio.book.id, studio.idx);
+      if (!url) { toast('아직 담은 목소리가 없어요'); return; }
+      stopSpeak(); stopAudio();
+      playStudioBack(url);
+    };
+    $('#stKoBtn').onclick = function () {
+      stKoOn = !stKoOn;
+      $('#stKo').classList.toggle('hidden', !stKoOn);
+      this.classList.toggle('on', stKoOn);
+    };
+    $('#stMic').onclick = studioMic;
+    $('#stNext').onclick = studioNext;
+    $('#stSkip').onclick = function () { if (!studio) return; stopAudio(); studioNext(); };
+    $('#duetCast').onclick = function () { if (duet) openCast(duet.book); };
+
+    $('#abBack').onclick = abBack;
+    $('#abPlay').onclick = abToggle;
+    $('#abPrev').onclick = function () { abGo(ab.pos - 1); };
+    $('#abNext').onclick = function () { abGo(ab.pos + 1); };
+    $('#abBgm').onclick = abToggleBgm;
+    $('#abAgain').onclick = function () { abGo(0); abPlay(); };
+    $('#abMore').onclick = function () { var b = ab.book; if (b) startStudio(b, nextMissing(b.id)); };
+    $('#abShelf').onclick = function () { renderShelf(); show('shelf'); };
+    $('#btnAB').onclick = function () { var b = reportBook || curBook; if (b) openAB(b, { auto: true }); };
+    $('#btnGift').onclick = function () { var b = reportBook || curBook; if (b) openAB(b, { auto: true, gift: true }); };
+    $('#abLines').addEventListener('click', function (ev) {
+      var t = ev.target.closest ? ev.target.closest('[data-abline]') : null;
+      if (!t) return;
+      abGo(+t.getAttribute('data-abline'));
+    });
+    document.addEventListener('click', function (ev) {
+      var t = ev.target.closest ? ev.target.closest('[data-abopen],[data-abgift],[data-abrec],[data-abstart]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-abstart')) {
+        var pick = recommend();
+        if (pick) openCast(pick); else toast('책을 먼저 골라 주세요');
+        return;
+      }
+      var b = byId[t.getAttribute('data-abopen') || t.getAttribute('data-abgift') || t.getAttribute('data-abrec')];
+      if (!b) return;
+      if (t.hasAttribute('data-abgift')) { openAB(b, { auto: true, gift: true }); return; }
+      if (t.hasAttribute('data-abrec')) { startStudio(b, nextMissing(b.id)); return; }
+      openAB(b, { auto: true });
+    });
 
     /* 책 검색 */
     var si = $('#libSearch'), sx = $('#libSearchClear');
@@ -2308,6 +3185,13 @@
     if (!S.char) { show('char'); return; }
     renderHome();
     show('home');
+    /* 보관해 둔 우리 오디오북을 불러옵니다(IndexedDB) */
+    adbLoadAll().then(function (ok) {
+      if (!ok) return;
+      if (curScreen === 'home') renderHome();
+      else if (curScreen === 'shelf') renderShelf();
+      else if (curScreen === 'audiobook' && ab.book && !ab.playing) renderAB();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -2322,6 +3206,15 @@
     startVideo: startVideo, vResult: vHandleResult, vState: function () { return vs; }, vGo: vGo,
     auto: function () { return { on: autoOn(), pending: !!autoTimer }; },
     toggleAuto: toggleAuto, autoTimerMs: function () { return AUTO_MS; },
-    nextSentence: nextSentence, prevSentence: prevSentence, videoDone: videoDone
+    nextSentence: nextSentence, prevSentence: prevSentence, videoDone: videoDone,
+    /* 성우 오디오북 검수용 */
+    castOf: castOf, ownerAt: ownerAt, openCast: openCast, renderCast: renderCast,
+    castBook: function () { return castBook; }, startStudio: startStudio,
+    studioState: function () { return studio; }, studioNext: studioNext, studioMic: studioMic,
+    openAB: openAB, abState: function () { return ab; }, abPlay: abPlay, abPause: abPause, abGo: abGo,
+    abStep: abStep, abFinish: abFinish, bgmState: function () { return { on: bgm.on, duck: bgm.duck, hasCtx: !!bgm.ctx, beat: bgm.beat }; },
+    aclip: aclip, aSummary: aSummary, aBooks: aBooks, renderShelf: renderShelf, renderHome: renderHome,
+    showReport: showReport,
+    nextMissing: nextMissing, saveClipTest: aSaveClip, dropAudio: aDrop
   };
 })();

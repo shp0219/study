@@ -18,7 +18,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <title>리딩+ 놀이터</title>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -74,14 +74,19 @@
       <span class="cta" id="heroCta">시작하기</span>
     </button>
 
-    <div class="row2">
+    <div class="row2 row3">
       <button class="sq" type="button" id="btnLib">
         <svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10v16H5.5A1.5 1.5 0 0 1 4 18.5zM14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14z"/></svg>
         책 고르기</button>
+      <button class="sq" type="button" id="btnShelf">
+        <svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+        우리 오디오북</button>
       <button class="sq" type="button" id="btnStickers">
         <svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.2"/><path d="M9 13.6 7.8 21l4.2-2.4 4.2 2.4L15 13.6"/></svg>
         별 도감</button>
     </div>
+
+    <div class="recentwrap hidden" id="homeAudio"></div>
 
     <div class="stats">
       <div class="stat"><b id="stBooks">0</b><span>읽은 책</span></div>
@@ -263,6 +268,9 @@
       <button class="btn ghost small" type="button" id="btnSwap">역할 바꾸기</button>
       <button class="btn" type="button" id="duetNext">다음</button>
     </div>
+    <div class="navrow" style="margin-top:8px">
+      <button class="btn ghost small" type="button" id="duetCast">가윤·강현 오디오북으로 녹음하기</button>
+    </div>
   </section>
 
   <!-- 영상 따라 말하기 (영상 + 페이지별 대본 + 한 줄 발음 체크) -->
@@ -360,6 +368,119 @@
         내가 더빙한 책 듣기</button>
       <button class="btn ghost small" type="button" id="btnHome">홈으로</button>
     </div>
+    <div class="abcta hidden" id="rABWrap">
+      <div class="abh">가윤·강현 오디오북</div>
+      <p id="rABNote">—</p>
+      <button class="btn" type="button" id="btnGift">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12h14v8H5zM12 8v12"/><path d="M12 8C9 8 6.5 6.8 7.5 4.8 8.4 3 11 4 12 8zM12 8c3 0 5.5-1.2 4.5-3.2C15.6 3 13 4 12 8z"/></svg>
+        엄마·동생한테 들려주기</button>
+      <button class="btn ghost small" type="button" id="btnAB" style="margin-top:8px">가윤·강현 오디오북 듣기</button>
+    </div>
+  </section>
+
+  <!-- 누가 읽을까요? (성우 캐스팅) -->
+  <section id="scr-cast" class="screen">
+    <div class="top">
+      <button class="iconbtn" type="button" id="castBack" aria-label="뒤로">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
+      </button>
+      <div class="tt"><h2>누가 읽을까요?</h2><p class="sub" id="castMeta">—</p></div>
+    </div>
+    <div class="casthero">
+      <div class="cover" id="castCover"></div>
+      <div class="tx"><b id="castTitle">—</b><span>성우를 고르면 바로 녹음할 수 있어요</span></div>
+    </div>
+    <div class="whos" id="castWho"></div>
+    <div class="role hidden" id="castRole"></div>
+    <div class="castsec">
+      <div class="castsech"><b>문장마다 목소리</b><span>눌러서 가윤 ↔ 강현 바꾸기</span></div>
+      <div class="clines" id="castList"></div>
+    </div>
+    <button class="btn" type="button" id="castStart">녹음 시작</button>
+    <p class="castnote">틀려도 괜찮아요. 성우처럼 편하게 읽으면 돼요.</p>
+  </section>
+
+  <!-- 성우 스튜디오 (채점 없는 녹음) -->
+  <section id="scr-studio" class="screen">
+    <div class="readtop">
+      <button class="iconbtn" type="button" id="stBack" aria-label="뒤로">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
+      </button>
+      <div class="progress"><i id="stBar" style="width:0%"></i></div>
+      <span class="cnt" id="stCnt">1 / 8</span>
+    </div>
+    <div class="sttop"><span class="stbook" id="stBook">—</span><span class="stwho uni" id="stWho"></span></div>
+    <div class="studio">
+      <div class="bubble stbubble">
+        <div class="sen" id="stSen">—</div>
+        <div class="ko hidden" id="stKo">—</div>
+      </div>
+      <div class="sttools">
+        <button class="tool" type="button" id="stListen">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+          듣기</button>
+        <button class="tool hidden" type="button" id="stReplay">내 목소리</button>
+        <button class="tool" type="button" id="stKoBtn">뜻</button>
+      </div>
+      <div class="sthave hidden" id="stHave"></div>
+      <canvas class="wave hidden" id="stWave" width="440" height="88"></canvas>
+      <button class="mic stmic" type="button" id="stMic" aria-label="녹음">
+        <svg class="ic" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+      </button>
+      <div class="miclabel" id="stLabel">마이크를 누르면 바로 녹음돼요</div>
+      <div class="stbtns">
+        <button class="btn ghost small" type="button" id="stSkip">이 문장 건너뛰기</button>
+        <button class="btn small" type="button" id="stNext">다음 문장 ›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 가윤·강현 오디오북 플레이어 -->
+  <section id="scr-audiobook" class="screen">
+    <div class="top">
+      <button class="iconbtn" type="button" id="abBack" aria-label="뒤로">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
+      </button>
+      <div class="tt"><h2>가윤·강현 오디오북</h2><p class="sub" id="abMeta">—</p></div>
+    </div>
+    <div class="giftbanner hidden" id="abGift">엄마랑 동생한테 들려주는 중 ♥</div>
+    <div class="abhero">
+      <div class="cover" id="abCover"></div>
+      <b id="abTitle">—</b>
+      <div class="abbarrow"><span id="abCount">1 / 8</span>
+        <button class="abbgm" type="button" id="abBgm" aria-pressed="true">배경음 ON</button></div>
+      <div class="progress"><i id="abBar" style="width:0%"></i></div>
+    </div>
+    <div class="abnow" id="abNow"></div>
+    <div class="abctrl">
+      <button class="abbtn" type="button" id="abPrev" aria-label="이전 문장">
+        <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17 5.5 8.5 12 17 18.5zM7 5.5h2v13H7z"/></svg></button>
+      <button class="abplay" type="button" id="abPlay" aria-label="재생">
+        <svg class="ic" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.5 18 12 8 18.5z"/></svg></button>
+      <button class="abbtn" type="button" id="abNext" aria-label="다음 문장">
+        <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M7 5.5 15.5 12 7 18.5zM15 5.5h2v13h-2z"/></svg></button>
+    </div>
+    <div class="ablines" id="abLines"></div>
+    <div class="abend hidden" id="abEnd">
+      <b id="abEndTitle">다 들었어요!</b>
+      <p id="abEndMsg"></p>
+      <div class="abendbtns">
+        <button class="btn ghost small" type="button" id="abAgain">한 번 더</button>
+        <button class="btn small" type="button" id="abMore">이어서 녹음</button>
+        <button class="btn ghost small" type="button" id="abShelf">보관함</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 우리 오디오북 보관함 -->
+  <section id="scr-shelf" class="screen">
+    <div class="top">
+      <button class="iconbtn" type="button" data-back="home" aria-label="뒤로">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg>
+      </button>
+      <div class="tt"><h2>우리 오디오북</h2><p class="sub" id="shelfMeta">—</p></div>
+    </div>
+    <div class="shelflist" id="shelfList"></div>
   </section>
 
   <!-- 별 도감 -->
@@ -378,7 +499,7 @@
 <div id="toast"></div>
 <script src="judge.js?v=4"></script>
 <script src="phon.js?v=1"></script>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
