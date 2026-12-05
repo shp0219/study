@@ -271,8 +271,14 @@
     var L = Math.max(a.length, b.length);
     var r = 1 - levCost(a, b) / L;
     if (r <= 0.4) return 0;
-    if (r >= 0.5) return Math.min(0.9, 0.5 + 1.6 * (r - 0.5));
-    return (r - 0.4) * 1.6;
+    var out = r >= 0.5 ? Math.min(0.9, 0.5 + 1.6 * (r - 0.5)) : (r - 0.4) * 1.6;
+    /* 첫소리가 아예 다른 긴 낱말은 '맞게 읽음'까지는 올리지 않는다 (house↔bus 같은 것) */
+    if (a.length >= 3 && b.length >= 3 && a.charAt(0) !== b.charAt(0) &&
+        !CONF[a.charAt(0) + b.charAt(0)] &&
+        !(isVowel(a.charAt(0)) && isVowel(b.charAt(0)))) {
+      out = Math.min(out, 0.7);
+    }
+    return out;
   }
 
   /* 예전 이름(참/거짓) 호환: 닮았으면 참 */
@@ -388,14 +394,16 @@
     if (toks && toks.length) {
       wordHit = toks.filter(function (t) { return t.state === 'ok'; }).length / toks.length;
     }
-    if (acc >= 0.55 || (wordHit >= 0.5 && acc >= 0.45)) return 'green';
-    if (acc >= 0.35) return 'yellow';
+    /* 핵심 낱말(명사·동사 등)을 제대로 읽었는지 — 엉뚱한 낱말을 읽어도 초록이 되지 않게 */
     var cT = 0, cH = 0;
     (toks || []).forEach(function (t) {
       if (weight(t.raw) < 0.7) return;
       cT++;
       if (t.sim >= 0.6) cH++;
     });
+    var contentHit = cT ? cH / cT : 1;
+    if ((acc >= 0.55 || (wordHit >= 0.5 && acc >= 0.45)) && contentHit >= 0.6) return 'green';
+    if (acc >= 0.35) return 'yellow';
     if (cT && cH / cT >= 0.5) return 'yellow';
     return 'red';
   }
