@@ -3142,7 +3142,7 @@
       if (next) openBook(next);
       else { renderHome(); show('home'); }
     };
-    $('#btnAlbum').onclick = function () { var b = reportBook || curBook; if (b) openAB(b, { auto: true }); };
+    $('#btnAlbum').onclick = function () { var b = reportBook || curBook; if (b) openCast(b); };
     $('#btnHome').onclick = function () { renderHome(); show('home'); };
 
     if (window.speechSynthesis) {
