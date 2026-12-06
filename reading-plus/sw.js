@@ -1,15 +1,15 @@
-/* 리딩+ 놀이터 — /reading-plus/ 폴더 전용 서비스 워커 (v9, 가윤·강현 남매 성우 오디오북·배경음·보관함)
+/* 리딩+ 놀이터 — /reading-plus/ 폴더 전용 서비스 워커 (v10, 더빙·오디오북 완성본 듣기·화면 단순화)
    · 범위는 /reading-plus/ 안으로만 한정합니다(다른 놀이터 폴더 캐시와 섞지 않음).
    · 화면과 앱 코드는 항상 네트워크 우선(network-first) → 새로 배포한 내용이 바로 반영됩니다.
    · 설치하면 곧바로 skipWaiting, 활성화되면 clients.claim → 폰에 구버전 서비스 워커가 남지 않습니다.
    · 네트워크가 없을 때만 캐시로 대신 열어 줍니다. */
-const CACHE = 'uni-reading-plus-v9';
+const CACHE = 'uni-reading-plus-v10';
 const CORE = [
   './index.html',
-  './styles.css?v=7',
+  './styles.css?v=8',
   './judge.js?v=4',
   './phon.js?v=1',
-  './app.js?v=9',
+  './app.js?v=10',
   './data.js?v=4',
   './manifest.webmanifest',
   './icon.svg'

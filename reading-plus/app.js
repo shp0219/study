@@ -1,4 +1,8 @@
-/* 리딩+ 놀이터 — 앱 로직 v9 (2026-12-06)
+/* 리딩+ 놀이터 — 앱 로직 v10 (2026-12-06)
+   · v10: 더빙·오디오북 '완성본 듣기' — 역할 더빙에서 내 대사를 실제 녹음(MediaRecorder → IndexedDB)하고,
+         끝나면 상대역은 TTS로 읽어 주는 오디오북 플레이어에서 처음부터 끝까지 끊김 없이 들려줍니다.
+         화면은 아이 눈높이로 단순화 — 홈(큰 카드+버튼 3개) · 책 표지(핵심 모드 3개) ·
+         따라 읽기(듣기·따라 읽기·이전/다음 + ⚙️ 설정 안으로 보조 옵션) · 더빙·스튜디오·플레이어 집중형.
    · v9: 가윤·강현 남매 성우 오디오북 — 누가 읽을지(가윤/강현/남매) 정하고 문장마다 목소리 주인을 골라
          채점 없이 녹음(MediaRecorder → IndexedDB 보관)한 뒤, 내 목소리 + Web Audio로 만든 잔잔한 배경음이
          어우러진 '가윤·강현 오디오북'으로 이어서 들려줍니다. 엄마·동생한테 들려주기 전용 재생·보관함 포함.
@@ -147,7 +151,7 @@
     mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>',
     video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5 15 12l-5 2.5z"/>',
     play: '<path d="M8 5.5 18 12 8 18.5z"/>',
-    pause: '<rect x="6" y="4.5" width="4" height="15" rx="1.6"/><rect x="14" y="4.5" width="4" height="15" rx="1.6"/>',
+    pause: '<rect x="6.2" y="3.8" width="4.6" height="16.4" rx="1"/><rect x="13.2" y="3.8" width="4.6" height="16.4" rx="1"/>',
     gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12h14v8H5zM12 8v12"/><path d="M12 8C9 8 6.5 6.8 7.5 4.8 8.4 3 11 4 12 8zM12 8c3 0 5.5-1.2 4.5-3.2C15.6 3 13 4 12 8z"/>',
     star: '<path d="M12 3l2.5 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.8 19.6l1.1-6L3.5 9.4l6-.8z"/>',
     speaker: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
@@ -289,7 +293,7 @@
   }
   /* 지금 화면의 위치를 즉시 저장 (뒤로 가기·화면 끔·앱 종료) */
   function saveNow() {
-    if (rd && rd.book && !rd.queue) saveProg(rd.book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
+    if (rd && rd.book && !rd.queue) saveProg(rd.book.id, rd.mode, rd.idx);
     else if (duet && duet.book) saveProg(duet.book.id, 'duet', duet.idx, { role: duet.child });
     else if (curScreen === 'video' && vs && vs.book && vs.book.s && vs.book.s.length) saveProg(vs.book.id, 'video', vs.idx);
   }
@@ -307,6 +311,10 @@
     clearAuto();                     /* 화면을 옮기면 예약된 자동 넘김은 취소 */
     /* 성우 오디오북 화면을 떠나면 녹음·재생·배경음을 함께 정리합니다 */
     if (curScreen === 'studio' && id !== 'studio') { try { recordEnd(); } catch (e) {} stopWave(); }
+    if (curScreen === 'duet' && id !== 'duet') {
+      if (duet && duet.recording) { duet.recording = false; try { recordEnd(); } catch (e) {} }
+      stopSpeak(); stopAudio(); stopWave();
+    }
     if (curScreen === 'audiobook' && id !== 'audiobook') { try { abClose(); } catch (e) {} }
     var all = document.querySelectorAll('.screen');
     for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
@@ -455,7 +463,7 @@
   }
 
   var speakTimer = null, speakSeq = 0;
-  function speak(text, rate, onEnd) {
+  function speak(text, rate, onEnd, pitch) {
     var my = ++speakSeq;               /* 이 발화의 번호 — 취소되거나 새 발화가 시작되면 무효 */
     function fire() {
       if (my !== speakSeq) return;     /* stopSpeak·새 발화로 이미 끝난 발화 */
@@ -470,7 +478,7 @@
       var u = new SpeechSynthesisUtterance(String(text));
       u.lang = (S.lang === 'en-GB') ? 'en-GB' : 'en-US';
       u.rate = rate || S.rate || 1;
-      u.pitch = 1.02;
+      u.pitch = (typeof pitch === 'number' && pitch > 0) ? pitch : 1.02;
       var v = pickVoice();
       if (v) u.voice = v;
       u.onend = fire;
@@ -853,34 +861,10 @@
     applyChar();
     var p = P();
     var done = doneCount();
-    $('#stBooks').textContent = done;
-    $('#stStickers').textContent = Object.keys(p.stickers || {}).length;
-    $('#stStreak').textContent = p.streak.n || 0;
+    var stN = Object.keys(p.stickers || {}).length;
+    var sl = $('#homeStat');
+    if (sl) sl.textContent = '읽은 책 ' + done + '권 · 모은 별 ' + stN + '개 · ' + (p.streak.n || 0) + '일 연속';
     renderHomeAudio();
-
-    /* 최근 읽은 책 3권 — 지금 읽던 책이 맨 앞에 오도록 진행 저장 시각까지 본다 */
-    var recents = [];
-    for (var rid in p.books) {
-      var rr = p.books[rid];
-      if (rr && rr.at && byId[rid]) {
-        var pg = (p.prog && p.prog[rid]) || null;
-        var dayTs = Date.parse(String(rr.at) + 'T00:00:00+09:00') || 0;
-        recents.push({ b: byId[rid], at: rr.at, ts: Math.max(dayTs, +((pg && pg.at) || 0)) });
-      }
-    }
-    recents.sort(function (a, b) { return b.ts - a.ts || String(b.at).localeCompare(String(a.at)); });
-    recents = recents.slice(0, 3);
-    var rw = $('#homeRecentWrap');
-    if (rw) {
-      if (recents.length) {
-        rw.classList.remove('hidden');
-        $('#homeRecent').innerHTML = recents.map(function (x) {
-          var pn = progNum(x.b);
-          return '<button class="rc" type="button" data-' + (pn ? 'resume' : 'open') + '="' + x.b.id + '"><span class="c">' + coverSVG(x.b) +
-            '</span><b>' + esc(x.b.t) + '</b>' + (pn ? '<span class="rcp">' + pn + ' 이어하기</span>' : '') + '</button>';
-        }).join('');
-      } else rw.classList.add('hidden');
-    }
 
     var last = S.last && byId[S.last] ? byId[S.last] : null;
     var hero = last || recommend();
@@ -896,8 +880,8 @@
       if (heroResume) {
         $('#heroK').textContent = '이어서 읽기';
         $('#heroTitle').textContent = hero.t;
-        $('#heroMeta').textContent = (pr.mo === 'duet' ? '역할 더빙' : '한 문장씩 읽기') + ' · ' +
-          (Math.min(pr.i, hero.s.length - 1) + 1) + '/' + hero.s.length + '문장에서 멈췄어요';
+        $('#heroMeta').textContent = (pr.mo === 'duet' ? '역할 더빙' : '따라 읽기') + ' · ' +
+          (Math.min(pr.i, hero.s.length - 1) + 1) + '/' + hero.s.length + '문장';
         $('#heroCta').textContent = '이어서 하기';
       } else {
         var r = p.books[hero.id];
@@ -1003,30 +987,28 @@
     $('#bkTitle2').textContent = book.t;
     $('#bkMeta2').textContent = brandOf(book).n + ' · ' + book.l + (book.s.length ? ' · ' + book.s.length + '문장' : (book.v ? ' · 영상 1편' : ''));
     var modes = [];
-    if (book.s.length) modes.push({ k: 'read', em: 'book', t: '한 문장씩 읽기', d: '듣고, 따라 읽고, 신호등으로 확인' });
-    if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드와 피기, 주고받기 역할극' });
-    if (book.s.length) modes.push({ k: 'rec', em: 'mic', t: '내 오디오북 만들기', d: '문장마다 내 목소리를 담아요' });
-    if (book.s.length) modes.push({ k: 'cast', em: 'duet', t: '가윤·강현 오디오북', d: '누가 읽을지 정하고 성우처럼 녹음해요' });
-    if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '영상 보며 대본으로 한 줄씩 발음 확인' : '유튜브 영상을 보며 따라 읽어요' });
-    $('#bkModes').innerHTML = modes.map(function (m) {
-      return '<button class="mode" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
+    var sum = aSummary(book.id);
+    var pr = resumePoint(book);
+    var pn = progNum(book);
+    if (sum.n) modes.push({ k: 'listen', em: 'play', t: '🎧 만든 책 듣기', d: '녹음 ' + sum.n + '/' + book.s.length + '문장 · 나머지는 읽어 줘요', cls: 'listen' });
+    if (book.s.length) modes.push({ k: 'read', em: 'book', t: '따라 읽기', d: '듣고, 따라 읽고, 별 받기' });
+    if (book.mode === 'duet') modes.push({ k: 'duet', em: 'duet', t: '역할 더빙', d: '제럴드·피기와 주고받기' });
+    if (book.s.length) modes.push({ k: 'studio', em: 'mic', t: '오디오북 만들기', d: '내 목소리로 한 권을 녹음해요', cls: 'big' });
+    if (book.v) modes.push({ k: 'video', em: 'video', t: '영상 따라 말하기', d: book.s.length ? '영상 보며 대본으로 한 줄씩' : '유튜브 영상을 보며 따라 읽어요' });
+    var modesHtml = modes.map(function (m) {
+      return '<button class="mode' + (m.cls ? ' ' + m.cls : '') + '" type="button" data-mode="' + m.k + '"><span class="em">' + icon(m.em, 22) + '</span>' +
         '<span><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></span><span class="go">›</span></button>';
     }).join('');
     /* 이어할 곳이 있으면 맨 위에 바로가기 — 탭하면 워밍업 건너뛰고 그 문장으로 */
-    var pr = resumePoint(book);
-    var pn = progNum(book);
     if (pr && pn) {
-      $('#bkModes').innerHTML =
+      modesHtml =
         '<button class="mode resume" type="button" data-resume="' + book.id + '">' +
         '<span class="em">' + icon('play', 22) + '</span>' +
         '<span><b>이어서 ' + (pr.mo === 'duet' ? '더빙하기' : '읽기') + '</b>' +
-        '<span>' + pn + '문장에서 바로 시작해요 · 워밍업은 건너뛰어요</span></span><span class="go">›</span></button>' +
-        $('#bkModes').innerHTML +
-        '<button class="fresh" type="button" data-fresh="' + book.id + '">처음부터 새로 읽기</button>';
+        '<span>' + pn + '문장에서 바로 시작해요</span></span><span class="go">›</span></button>' + modesHtml;
     }
-    $('#bkNote').textContent = book.src === '자체작성'
-      ? '이 책의 대화 문장은 원문을 확인하지 못해 제목·시리즈에 맞춰 자체 작성했어요.'
-      : '';
+    $('#bkModes').innerHTML = modesHtml;
+    $('#bkNote').textContent = book.src === '자체작성' ? '※ 자체 작성 대화' : '';
     show('book');
   }
 
@@ -1137,7 +1119,6 @@
     r.wt = warm.items.length; r.wc = warm.right; save();
     var next = warm.next;
     if (next === 'duet') startDuet(warm.book);
-    else if (next === 'rec') startRead(warm.book, 'rec', 0);
     else startRead(warm.book, 'read', firstUnread(warm.book));
   }
   function firstUnread(book) {
@@ -1147,16 +1128,15 @@
   }
   function startMode(book, mode) {
     if (!book) return;
-    if (mode === 'cast') { openCast(book); return; }
+    if (mode === 'cast' || mode === 'studio') { openCast(book); return; }
+    if (mode === 'listen') { openAB(book, { auto: true }); return; }
     var pr = resumePoint(book);
     var canResume = !!(pr && !bookDone(book) && book.s && book.s.length);
     if (mode === 'video') { startVideo(book); return; }
-    /* 오디오북 만들기(rec)는 단어 워밍업 없이 바로 녹음 화면으로 — 저장된 자리가 있으면 그 문장부터, 없으면 처음부터 */
-    if (mode === 'rec') { startRead(book, 'rec', canResume ? pr.i : 0); return; }
     /* 저장된 자리가 있으면 워밍업부터 다시 시키지 않고 그 문장으로 바로 */
     if (canResume) {
       if (mode === 'duet' && pr.mo === 'duet') { startDuet(book, pr.i, pr.role); return; }
-      if (mode !== 'duet' && pr.mo !== 'duet') { startRead(book, mode === 'rec' ? 'rec' : 'read', pr.i); return; }
+      if (mode !== 'duet' && pr.mo !== 'duet') { startRead(book, 'read', pr.i); return; }
     }
     if (mode === 'duet') {
       if (book.w && book.w.length) { warm = buildWarm(book, 'duet'); renderWarm(); show('warm'); }
@@ -1164,13 +1144,12 @@
       return;
     }
     if (book.s.length && book.w && book.w.length) {
-      warm = buildWarm(book, mode);
+      warm = buildWarm(book, 'read');
       renderWarm();
       show('warm');
       return;
     }
-    if (mode === 'rec') startRead(book, 'rec', 0);
-    else startRead(book, 'read', firstUnread(book));
+    startRead(book, 'read', firstUnread(book));
   }
 
   /* ---------------- 자동 넘김 (발음 초록이면 잠깐 칭찬 → 다음 문장) -------------
@@ -1228,18 +1207,6 @@
   }
 
   /* 오디오북 만들기 — 내 녹음을 다시 들려준 뒤 끝나면 자동으로 다음 문장 (자동 넘김 ON일 때만) */
-  function autoAfterRec(url) {
-    if (!autoOn() || !rd) return;
-    var rb = rd.book, ri = rd.idx;
-    clearAuto();
-    autoTimer = setTimeout(function () {
-      autoTimer = null;
-      if (curScreen !== 'read' || !rd || rd.book !== rb || rd.idx !== ri) return;
-      if (url && rd.recs[ri] !== url) return;          /* 그새 다시 녹음했으면 넘기지 않음 */
-      if (curAudio && !curAudio.paused) return;        /* 비교 재생 등 다른 소리를 듣는 중이면 그대로 */
-      nextSentence();
-    }, AUTO_MS);
-  }
 
   /* ---------------- 2단계 읽기 ---------------- */
   var rd = null;
@@ -1252,10 +1219,12 @@
       recs: {}, result: null, tokens: []
     };
     if (queue) { rd.idx = queue[0]; }
+    var stBox = $('#readSettings');
+    if (stBox) { stBox.classList.add('hidden'); var gb = $('#btnSettings'); if (gb) { gb.classList.remove('on'); gb.setAttribute('aria-expanded', 'false'); } }
     S.last = book.id; save();
     /* 최근 읽은 책에도 바로 뜨게 */
     var rr0 = recOf(book.id); rr0.at = today();
-    if (!rd.queue) saveProg(book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
+    if (!rd.queue) saveProg(book.id, rd.mode, rd.idx);
     show('read');
     renderRead();
   }
@@ -1307,7 +1276,7 @@
     setMicIdle();
     setActionForMode();
     updateLangBtn();
-    if (!rd.queue) saveProg(rd.book.id, rd.mode === 'rec' ? 'read' : rd.mode, rd.idx);
+    if (!rd.queue) saveProg(rd.book.id, rd.mode, rd.idx);
     if (!rd.played[rd.idx]) {
       rd.played[rd.idx] = 1;
       setTimeout(function () { if (curScreen === 'read' && rd && rd.idx === (rd.queue ? rd.queue[rd.qpos] : rd.idx)) speak(sn.e, S.rate); }, 420);
@@ -1315,25 +1284,13 @@
   }
   var koOn = false;
   function setActionForMode() {
-    var mic = $('#btnMic'), label = $('#micLabel');
-    mic.classList.remove('live', 'rec');
-    if (rd.mode === 'rec') {
-      if (!canRecord()) {
-        rd.mode = 'read';
-        label.textContent = '녹음을 쓸 수 없어 직접 읽고 넘어가요';
-        $('#btnSelf').classList.add('on');
-        return;
-      }
-      label.textContent = '누르면 내 목소리를 5초 담아요';
-      $('#btnSelf').classList.remove('on');
+    var label = $('#micLabel');
+    if (!hasSR()) {
+      label.textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
+      $('#btnSelf').classList.add('on');
+      $('#btnCompare').classList.toggle('hidden', !canRecord());
     } else {
-      if (!hasSR()) {
-        label.textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
-        $('#btnSelf').classList.add('on');
-        $('#btnCompare').classList.toggle('hidden', !canRecord());
-      } else {
-        label.textContent = '누르고 따라 읽어요';
-      }
+      label.textContent = '누르고 따라 읽어요';
     }
   }
   function setMicIdle() {
@@ -1342,8 +1299,7 @@
     $('#micLabel').classList.remove('live');
     if (listenUI === 1) setEq(false);
     if (!rd) return;
-    if (rd.mode === 'rec') $('#micLabel').textContent = '누르면 내 목소리를 5초 담아요';
-    else if (!hasSR()) $('#micLabel').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
+    if (!hasSR()) $('#micLabel').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
     else $('#micLabel').textContent = '누르고 따라 읽어요';
   }
 
@@ -1477,7 +1433,6 @@
   function micAction() {
     if (!rd) return;
     clearAuto();                       /* 다시 읽어 볼 때는 자동 넘김 취소 */
-    if (rd.mode === 'rec') { startRecMode(); return; }
     if (listening) { stopListen(); setMicIdle(); return; }
     if (!hasSR()) { failMic('unsupported'); return; }
     /* TTS·사전 MP3를 완전히 멈추고 살짝 쉬었다가 마이크를 엽니다(오디오 세션 충돌 방지) */
@@ -1502,52 +1457,6 @@
     }, 160);
   }
 
-  function startRecMode() {
-    if (!canRecord()) { toast(REC_FAIL.unsupported); return; }
-    stopSpeak(); stopAudio();
-    var ri0 = rd.idx;                 /* 녹음을 시작한 문장 — 재생이 끝날 때 자리가 그대로인지 비교 */
-    var mic = $('#btnMic'), label = $('#micLabel');
-    mic.classList.add('rec'); label.classList.add('live');
-    label.textContent = '마이크 준비 중…';
-    setTimeout(function () {
-      label.textContent = '녹음 중… 5초 동안 또박또박 읽어 보세요';
-      recordStart(5000, function (url) {
-        mic.classList.remove('rec'); label.classList.remove('live');
-        rd.recs[rd.idx] = url;
-        storeRec(rd.book.id, rd.idx, url);
-        label.textContent = '녹음 완료! 내 소리와 비교해 봐요';
-        $('#btnCompare').classList.remove('hidden');
-        showSignal('', '내 목소리를 담았어요');
-        var r = recOf(rd.book.id);
-        if (r.sc[rd.idx] == null) r.sc[rd.idx] = 0.75;
-        if (!r.st[rd.idx]) r.st[rd.idx] = 'yellow';
-        r.comp[rd.idx] = 1;
-        r.mode = 'rec';
-        r.recN = Object.keys(rd.recs).length;
-        save();
-        /* 내 목소리를 들려주고, 재생이 끝나면 자동 넘김 예약 (onended가 안 올 때를 대비해 여유 타이머도) */
-        var mine = playUrl(url);
-        var recDone = false;
-        var toNext = function () {
-          if (recDone) return; recDone = true;
-          if (recWatch) { clearTimeout(recWatch); recWatch = null; }
-          if (!rd || !rd.recs || rd.recs[ri0] !== url) return;
-          autoAfterRec(url);
-        };
-        if (mine) { try { mine.onended = toNext; } catch (e) {} }
-        recWatch = setTimeout(toNext, 6500);   /* 녹음 5초 + 여유 1.5초 */
-      }, function (why) {
-        mic.classList.remove('rec'); label.classList.remove('live');
-        setMicIdle();
-        toast(REC_FAIL[why] || REC_FAIL.error);
-        $('#btnSelf').classList.add('on');
-        if (why === 'denied' || why === 'unsupported') { rd.mode = 'read'; setActionForMode(); }
-      }, {
-        canvas: 'wave',
-        onQuiet: function () { label.textContent = '조금만 더 크게 말해 보자!'; }
-      });
-    }, 260);
-  }
 
   function selfMark() {
     clearAuto();
@@ -1578,26 +1487,9 @@
     if (a) a.onended = after; else after();
   }
 
-  /* ---------------- 오디오북 저장(세션) ---------------- */
-  var recStore = {};
-  function storeRec(bookId, idx, url) {
-    if (!recStore[bookId]) recStore[bookId] = {};
-    recStore[bookId][idx] = url;
-  }
-  function playBookRecs(book) {
-    var map = recStore[book.id] || {};
-    var idxs = Object.keys(map).map(Number).sort(function (a, b) { return a - b; });
-    if (!idxs.length) { toast('아직 담은 목소리가 없어요'); return; }
-    var i = 0;
-    function next() {
-      if (i >= idxs.length) { toast('내가 더빙한 책 끝!'); return; }
-      var a = playUrl(map[idxs[i]]);
-      i++;
-      if (a) a.onended = next; else next();
-    }
-    toast('내가 더빙한 책을 들려줄게요');
-    next();
-  }
+  /* ---------------- 오디오북 녹음은 성우 스튜디오(scr-studio) 하나로 ----------------
+     v10: scr-read의 휘발성 녹음(recStore)을 없앴습니다. 모든 녹음은 문장별 조각으로
+     IndexedDB에 저장되어 새로고침·앱 종료 뒤에도 '우리 오디오북'에서 다시 들을 수 있습니다. */
 
   function nextSentence() {
     clearAuto();
@@ -1618,111 +1510,174 @@
     renderRead();
   }
 
-  /* ---------------- 역할 더빙 ---------------- */
+  /* ---------------- 역할 더빙 (내 대사 녹음 → 완성된 더빙 듣기) ----------------
+     · 안드로이드 크롬은 MediaRecorder와 SpeechRecognition을 동시에 열면 마이크가 충돌합니다.
+       그래서 더빙에서는 SpeechRecognition을 쓰지 않고, 내 차례에 목소리만 녹음합니다.
+     · 녹음은 문장 조각으로 IndexedDB에 저장되고, 상대역 대사는 TTS로 읽어 줍니다.
+     · 다 읽으면 리포트에서 '🎧 완성된 더빙 듣기'로 내 목소리 + 상대역 TTS를 이어서 듣습니다. */
   var duet = null;
   function startDuet(book, idx, role) {
     curBook = book;
     var start = Math.max(0, Math.min(Math.floor(+idx || 0), book.s.length - 1));
-    duet = { book: book, idx: start, child: role === 'g' ? 'g' : 'p', busy: false, combo: 0, played: {} };
+    duet = { book: book, idx: start, child: role === 'g' ? 'g' : 'p', busy: false, recording: false };
     S.last = book.id; save();
     var rd0 = recOf(book.id); rd0.at = today();
+    rd0.mode = 'duet';
     saveProg(book.id, 'duet', duet.idx, { role: duet.child });
     show('duet');
     renderDuet();
     stepDuet();
   }
+  function duetSn() { return duet && duet.book.s[duet.idx]; }
+  function duetMine() { var sn = duetSn(); return !!(sn && sn.spk === duet.child); }
+  function duetPartnerName(sn) { return sn && sn.spk === 'p' ? '피기' : '제럴드'; }
+  function setDuetIdle() {
+    var lb = $('#duetLabel');
+    if (!lb || !duet) return;
+    var mine = duetMine();
+    var clip = aclip(duet.book.id, duet.idx);
+    lb.textContent = mine
+      ? (clip ? '또 누르면 다시 녹음해요' : '내 차례! 마이크를 눌러 읽어요')
+      : duetPartnerName(duetSn()) + '가 읽어 줘요…';
+  }
   function renderDuet() {
-    var b = duet.book;
+    var b = duet.book, sn = b.s[duet.idx];
+    if (!sn) return;
     $('#duetCnt').textContent = (duet.idx + 1) + '/' + b.s.length;
-    $('#duetBar').style.width = Math.round(duet.idx / Math.max(1, b.s.length) * 100) + '%';
-    $('#duetResult').classList.add('hidden');   /* 앞 문장의 신호등이 남지 않게 */
-    $('#duetLines').innerHTML = b.s.slice(0, 12).map(function (sn, i) {
-      var me = sn.spk === duet.child;
-      return '<div class="line' + (me ? ' me' : '') + (i === duet.idx ? ' on' : '') + '">' +
-        '<div class="who">' + (me ? mascot(S.char || 'uni') : ELEPHANT) + '</div>' +
-        '<div class="txt">' + esc(sn.e) + (koOn ? '<span class="ko">' + esc(sn.k) + '</span>' : '') + '</div>' +
-        '</div>';
-    }).join('');
-    var sn = b.s[duet.idx];
-    var mine = sn && sn.spk === duet.child;
-    $('#duetLabel').textContent = mine ? '네 차례! 마이크를 눌러요' : '제럴드가 말해요…';
-    $('#duetMic').classList.toggle('hidden', !mine);
-    $('#btnSwap').textContent = duet.child === 'p' ? '제럴드 역으로' : '피기 역으로';
-    saveProg(duet.book.id, 'duet', duet.idx, { role: duet.child });
+    $('#duetBar').style.width = Math.round((duet.idx + 1) / Math.max(1, b.s.length) * 100) + '%';
+    $('#duetResult').classList.add('hidden');
+    stopListen();
+    var mine = duetMine();
+    var clip = aclip(b.id, duet.idx);
+    $('#duetLines').innerHTML =
+      '<div class="duetcard' + (mine ? ' me' : '') + '">' +
+        '<div class="dwho">' + (mine ? mascot(S.char || 'uni') : ELEPHANT) + '</div>' +
+        '<div class="dname">' + (mine ? (CHARS[S.char || 'uni'].nm + ' 차례') : (duetPartnerName(sn) + ' 차례')) + '</div>' +
+        '<div class="dtxt">' + esc(sn.e) + '</div>' +
+        (koOn ? '<div class="dko">' + esc(sn.k || '') + '</div>' : '') +
+      '</div>';
+    var mic = $('#duetMic');
+    mic.classList.toggle('hidden', !mine);
+    mic.classList.remove('rec', 'live');
+    mic.innerHTML = icon('mic', 28) + (clip ? ' 다시 녹음' : ' 내 차례 녹음');
+    $('#duetNext').textContent = duet.idx >= b.s.length - 1 ? '다 읽었어요 ›' : '다음 ›';
+    $('#duetPrev').disabled = duet.idx === 0;
+    setDuetIdle();
+    saveProg(b.id, 'duet', duet.idx, { role: duet.child });
   }
   function stepDuet() {
+    if (!duet) return;
     var b = duet.book;
-    if (duet.idx >= b.s.length) { complete(duet.book); return; }
-    var sn = b.s[duet.idx];
-    if (sn.spk !== duet.child) {
+    if (duet.idx >= b.s.length) { complete(b); return; }
+    var sn = duetSn();
+    if (sn && sn.spk !== duet.child) {
       duet.busy = true;
       speak(sn.e, S.rate, function () {
+        if (!duet) return;
         duet.busy = false;
+        if (curScreen !== 'duet') return;
         duet.idx++;
-        if (duet.idx >= b.s.length) { complete(duet.book); return; }
+        if (duet.idx >= b.s.length) { complete(b); return; }
         renderDuet();
         stepDuet();
-      });
-    } else {
-      renderDuet();
+      }, 0.88);
     }
+  }
+  function playDuetBack(url, i0) {
+    var a = playUrl(url);
+    var done = false;
+    var next = function () {
+      if (done) return; done = true;
+      if (!duet || duet.idx !== i0 || curScreen !== 'duet') return;
+      duet.idx++;
+      if (duet.idx >= duet.book.s.length) { complete(duet.book); return; }
+      renderDuet();
+      stepDuet();
+    };
+    if (a) { try { a.onended = next; } catch (e) {} }
+    var c = aclip(duet && duet.book.id, i0);
+    setTimeout(next, ((c && c.ms) || 6000) + 1600);
   }
   function duetMic() {
     if (!duet) return;
-    var sn = duet.book.s[duet.idx];
+    var sn = duetSn();
     if (!sn || sn.spk !== duet.child) return;
-    if (listening) {
-      stopListen();
-      $('#duetMic').classList.remove('live');
-      $('#duetLabel').textContent = '네 차례! 마이크를 눌러요';
-      return;
-    }
-    if (!hasSR()) {
-      $('#duetLabel').textContent = '이 브라우저는 목소리 알아듣기를 못 해요';
+    if (duet.recording) { recordEnd(); return; }        /* 녹음 중이면 여기서 끝내기 */
+    if (!canRecord()) {
+      toast(REC_FAIL.unsupported);
       $('#duetResult').classList.remove('hidden');
       $('#duetSignal').className = 'signal yellow';
-      $('#duetText').textContent = '직접 읽고 다음을 눌러요';
+      $('#duetText').textContent = '녹음 없이 다음으로 넘어가도 돼요';
       return;
     }
     stopSpeak(); stopAudio();
     var mic = $('#duetMic'), label = $('#duetLabel');
-    mic.classList.add('live');
-    label.textContent = '듣고 있어요… 내 대사를 읽어 봐요';
-    listenUI = 2; setEq(true); setInterim(2, '');
+    var i0 = duet.idx, own = S.char || 'uni';
+    var words = 0;
+    try { words = J.tokens(sn.e).length; } catch (e) {}
+    var maxMs = Math.min(12000, Math.max(3500, 1000 + words * 800));
+    duet.busy = true; duet.recording = true;
+    mic.classList.add('rec'); label.classList.add('live');
+    label.textContent = '마이크 준비 중…';
     setTimeout(function () {
-      listen({
-        target: sn.e,
-        onState: function (s) { if (s === 'speech') label.textContent = '잘 듣고 있어요!'; },
-        onInterim: function (txt) { setInterim(2, txt); },
-        onEnd: function () { mic.classList.remove('live'); setEq(false); },
-        onResult: function (alts, seconds) {
-          var res = J.score(sn.e, alts, seconds);
-          $('#duetResult').classList.remove('hidden');
-          $('#duetSignal').className = 'signal ' + res.grade;
-          $('#duetText').textContent = res.message || (res.grade === 'green' ? '정말 잘 읽었어요!' : res.grade === 'yellow' ? '거의 다 맞았어요! 한 번 더 읽어볼까요?' : '한 번 더 천천히 읽어볼까요?');
-          var r = recOf(duet.book.id);
-          r.sc[duet.idx] = Math.max(r.sc[duet.idx] || 0, res.acc);
-          r.st[duet.idx] = r.st[duet.idx] || res.grade;
-          save();
-          label.textContent = '다음을 누르면 제럴드가 대답해요';
-        },
-        onFail: function (why) {
-          label.textContent = why === 'denied' ? '마이크 사용을 허락해 주세요' : '다시 한 번 읽어 볼까요?';
-          $('#duetResult').classList.remove('hidden');
-          $('#duetSignal').className = 'signal yellow';
-          $('#duetText').textContent = why === 'no-speech' ? '소리가 안 들렸어요 · 직접 읽어도 돼요' : '직접 읽고 다음을 눌러도 돼요';
+      if (!duet || duet.idx !== i0) { if (duet) { duet.busy = false; duet.recording = false; } mic.classList.remove('rec'); return; }
+      label.textContent = '녹음 중… 다 읽으면 마이크를 다시 눌러요';
+      var started = Date.now();
+      recordStart(maxMs, function (url, blob) {
+        duet.recording = false; duet.busy = false;
+        mic.classList.remove('rec'); label.classList.remove('live');
+        var ms = Date.now() - started;
+        aSaveClip(duet.book, i0, own, blob, ms);
+        var r = recOf(duet.book.id);
+        r.mode = 'duet';
+        if (r.sc[i0] == null) r.sc[i0] = 0.85;
+        if (!r.st[i0]) r.st[i0] = 'yellow';
+        r.comp[i0] = 1;
+        r.recN = aSummary(duet.book.id).n;
+        save();
+        label.textContent = '내 목소리 담았어요!';
+        $('#duetResult').classList.remove('hidden');
+        $('#duetSignal').className = 'signal green';
+        $('#duetText').textContent = '잘 읽었어요!';
+        mic.innerHTML = icon('mic', 28) + ' 다시 녹음';
+        playDuetBack(url, i0);
+      }, function (why) {
+        duet.recording = false; duet.busy = false;
+        mic.classList.remove('rec'); label.classList.remove('live');
+        toast(REC_FAIL[why] || REC_FAIL.error);
+        setDuetIdle();
+      }, {
+        canvas: 'wave2',
+        onQuiet: function () {
+          /* 다 읽고 조용해지면 알아서 녹음을 마칩니다 */
+          if (!duet || !rec.obj) return;
+          if (Date.now() - started > 1400) {
+            try { if ($('#duetLabel')) $('#duetLabel').textContent = '녹음 끝!'; } catch (e) {}
+            recordEnd();
+          }
         }
       });
-    }, 160);
+    }, 220);
   }
   function duetNext() {
     if (!duet) return;
-    stopListen(); stopSpeak();
+    stopSpeak(); stopAudio();
+    if (duet.recording) { duet.recording = false; recordEnd(); }
     duet.idx++;
     if (duet.idx >= duet.book.s.length) { complete(duet.book); return; }
     renderDuet();
     stepDuet();
   }
+  function duetPrev() {
+    if (!duet) return;
+    stopSpeak(); stopAudio();
+    if (duet.recording) { duet.recording = false; recordEnd(); }
+    if (duet.idx <= 0) return;
+    duet.idx--;
+    renderDuet();
+    stepDuet();
+  }
+
 
   /* ---------------- 영상 따라 말하기 (영상 + 페이지별 대본 + 한 줄 발음 체크) ----------------
      유튜브 영상을 위에 두고, 아래에 책에 적힌 영어 대본을 한 쪽(한 줄)씩 띄웁니다.
@@ -1973,8 +1928,10 @@
     var r = recOf(book.id);
     var p = P();
     var st = p.stickers[book.id];
+    var sum = aSummary(book.id);
+    var duetEnd = (r.mode === 'duet');
     $('#rSticker').innerHTML = badgeSVG(book, 116, st && typeof st.bi === 'number' ? st.bi : undefined);
-    $('#rTitle').textContent = '책을 다 읽었어요!';
+    $('#rTitle').textContent = duetEnd ? '더빙을 끝냈어요!' : '책을 다 읽었어요!';
     $('#rBook').textContent = book.t + ' · ' + brandOf(book).short + ' ' + book.l;
 
     var g = 0, y = 0, red = 0, accSum = 0, compSum = 0, fluSum = 0, n = 0, misses = [];
@@ -1989,7 +1946,7 @@
       if (r.flu[i] != null) fluSum += r.flu[i];
     }
     var lights = $('#rLights');
-    if (book.s.length) {
+    if (book.s.length && !duetEnd) {
       lights.classList.remove('hidden');
       lights.innerHTML =
         '<span class="light g"><i></i>' + g + '</span>' +
@@ -2000,12 +1957,11 @@
     }
 
     var dims = $('#rDims');
-    if (r.mode === 'rec' && book.s.length) {
-      var recN = Math.min(+r.recN || 0, book.s.length);
+    if (duetEnd && book.s.length) {
       dims.classList.remove('hidden');
       dims.innerHTML =
-        dim(Math.round(recN / book.s.length * 100), 'mic', '녹음') +
-        dim(Math.round(compSum / Math.max(1, n) * 100), 'pieces', '완성도');
+        dim(Math.round(sum.n / book.s.length * 100), 'mic', '내 목소리') +
+        dim(100, 'star', '다 읽음');
     } else if (n) {
       var acc = Math.round(accSum / n * 100);
       var comp = Math.round(compSum / n * 100);
@@ -2029,14 +1985,17 @@
       $('#rMissWrap').classList.add('hidden');
       $('#btnReview').classList.add('hidden');
     }
-    var hasRecs = recStore[book.id] && Object.keys(recStore[book.id]).length;
-    $('#btnAlbum').classList.toggle('hidden', !hasRecs);
-    var sum = aSummary(book.id);
     var abWrap = $('#rABWrap');
     if (abWrap) abWrap.classList.toggle('hidden', !sum.n);
-    if (sum.n && $('#rABNote')) {
+    $('#btnAlbum').classList.toggle('hidden', !sum.n);
+    if (sum.n) {
       var who = (sum.own.uni && sum.own.hyeoni) ? '가윤·강현 남매' : (sum.own.hyeoni ? '강현이' : '가윤이');
-      $('#rABNote').textContent = who + ' 목소리 ' + sum.n + '/' + book.s.length + '문장 담김';
+      if ($('#btnAB')) $('#btnAB').textContent = duetEnd ? '🎧 완성된 더빙 듣기' : '🎧 완성된 오디오북 듣기';
+      if ($('#rABNote')) {
+        $('#rABNote').textContent = duetEnd
+          ? '내 목소리 ' + sum.n + '문장 · ' + (book.s.length - sum.n) + '문장은 읽어 줘요'
+          : who + ' 목소리 ' + sum.n + '/' + book.s.length + '문장 담김';
+      }
     }
     reportBook = book;
     show('report');
@@ -2413,6 +2372,7 @@
           '<button type="button" class="rpick hyeoni' + (c.first === 'hyeoni' ? ' on' : '') + '" data-first="hyeoni">강현이 먼저</button>' +
           '</div>';
     } else role.classList.add('hidden');
+    if ($('#castListHint')) $('#castListHint').textContent = b.s.length + '문장';
     $('#castList').innerHTML = b.s.map(function (sn, i) {
       var o = ownerAt(b, i);
       return '<button class="cline" type="button" data-own="' + i + '">' +
@@ -2580,7 +2540,7 @@
   }
 
   /* ---------------- 가윤·강현 오디오북 플레이어 ---------------- */
-  var ab = { book: null, pos: 0, playing: false, audio: null, timer: null, gift: false, tokens: [], back: 'home' };
+  var ab = { book: null, pos: 0, playing: false, audio: null, timer: null, ttsTimer: null, gift: false, tokens: [], back: 'home' };
   function openAB(book, opts) {
     opts = opts || {};
     if (!book || !book.s || !book.s.length) return;
@@ -2603,6 +2563,8 @@
   function abClose() {
     ab.playing = false;
     if (ab.timer) { clearTimeout(ab.timer); ab.timer = null; }
+    if (ab.ttsTimer) { clearInterval(ab.ttsTimer); ab.ttsTimer = null; }
+    stopSpeak();
     if (ab.audio) {
       try { ab.audio.onended = null; ab.audio.onerror = null; ab.audio.ontimeupdate = null; ab.audio.pause(); } catch (e) {}
       ab.audio = null;
@@ -2624,18 +2586,19 @@
     var sum = aSummary(b.id);
     $('#abCover').innerHTML = coverSVG(b);
     $('#abTitle').textContent = b.t;
-    var who = (sum.own.uni && sum.own.hyeoni) ? '가윤·강현 남매가 읽었어요'
-      : (sum.own.hyeoni ? '강현이가 읽었어요' : '가윤이가 읽었어요');
-    $('#abMeta').textContent = who + ' · ' + sum.n + '/' + b.s.length + '문장';
+    var who = (sum.own.uni && sum.own.hyeoni) ? '가윤·강현 남매'
+      : (sum.own.hyeoni ? '강현이' : '가윤이');
+    $('#abMeta').textContent = (sum.n ? who + ' 목소리 ' : '') + sum.n + '/' + b.s.length + '문장' + (sum.n < b.s.length ? ' · 나머지는 읽어 줘요' : '');
     $('#abGift').classList.toggle('hidden', !ab.gift);
     $('#abBgm').classList.toggle('on', S.bgm !== false);
     $('#abBgm').setAttribute('aria-pressed', S.bgm !== false ? 'true' : 'false');
     $('#abBgm').textContent = '배경음 ' + (S.bgm !== false ? 'ON' : 'OFF');
+    if ($('#abLinesHint')) $('#abLinesHint').textContent = b.s.length + '문장';
     $('#abLines').innerHTML = b.s.map(function (sn, i) {
       var r = aclip(b.id, i);
       var o = r ? r.owner : ownerAt(b, i);
       return '<button type="button" class="abline' + (r ? ' has' : ' miss') + '" data-abline="' + i + '">' +
-        '<span class="ow ' + (r ? o : 'none') + '">' + (r ? ownerName(o) : '아직') + '</span>' +
+        '<span class="ow ' + (r ? o : 'none') + '">' + (r ? ownerName(o) : '읽어줌') + '</span>' +
         '<span class="tx">' + esc(sn.e) + '</span></button>';
     }).join('');
     $('#abEnd').classList.add('hidden');
@@ -2650,7 +2613,7 @@
     var r = aclip(b.id, i), o = r ? r.owner : ownerAt(b, i);
     ab.tokens = J.tokens(sn.e);
     $('#abNow').innerHTML = '<span class="abwho ' + (r ? o : 'none') + '">' +
-      (r ? ownerTag(o) + ' 목소리' : '아직 녹음 전 — 이 문장은 조용히 넘어가요') + '</span>' +
+      (r ? ownerTag(o) + ' 목소리' : '읽어 주는 목소리') + '</span>' +
       '<div class="absen">' + ab.tokens.map(function (t, n) { return '<span class="w" data-w="' + n + '">' + esc(t) + '</span>'; }).join(' ') + '</div>' +
       '<div class="abko">' + esc(sn.k || '') + '</div>';
     $('#abCount').textContent = (i + 1) + ' / ' + b.s.length;
@@ -2678,6 +2641,50 @@
     bgmStart();
     abStep(true);
   }
+  /* 이 문장을 누가 읽는지 — 상대역(녹음 없는 문장)은 낮은 목소리 TTS로 읽어 줍니다 */
+  function abChild(b) {
+    var m = (b && ADB.mem[b.id]) || {}, cnt = { uni: 0, hyeoni: 0 };
+    Object.keys(m).forEach(function (k) {
+      var r = m[k];
+      if (r) cnt[r.owner === 'hyeoni' ? 'hyeoni' : 'uni']++;
+    });
+    if (cnt.uni || cnt.hyeoni) return cnt.hyeoni > cnt.uni ? 'hyeoni' : 'uni';
+    return S.char || 'uni';
+  }
+  function abLinePitch(b, i) {
+    if (!b || b.mode !== 'duet') return 0;
+    var sn = b.s[i];
+    if (!sn || !sn.spk) return 0;
+    var c = castOf(b);
+    var who = sn.spk === 'g' ? c.g : c.p;
+    return who === abChild(b) ? 0 : 0.86;
+  }
+  /* 녹음이 없는 문장은 TTS로 이어 읽습니다 — 가윤/강현 목소리와 자연스럽게 번갈아 들려요 */
+  function abSpeakLine(i) {
+    var b = ab.book, sn = b && b.s[i];
+    if (!sn) { ab.pos++; abStep(); return; }
+    var words = (ab.tokens && ab.tokens.length) || 1;
+    var est = Math.max(1200, words * 430 + 500);
+    var t0 = Date.now();
+    bgmSetDuck(true);
+    abPaintWords(0);
+    if (ab.ttsTimer) { clearInterval(ab.ttsTimer); ab.ttsTimer = null; }
+    ab.ttsTimer = setInterval(function () {
+      if (!ab.playing) return;
+      abPaintWords(Math.min(1, (Date.now() - t0) / est));
+    }, 120);
+    speak(sn.e, S.rate, function () {
+      if (ab.ttsTimer) { clearInterval(ab.ttsTimer); ab.ttsTimer = null; }
+      if (!ab.playing) return;
+      bgmSetDuck(false);
+      abPaintWords(1);
+      ab.timer = setTimeout(function () {
+        ab.timer = null;
+        if (!ab.playing) return;
+        ab.pos++; abStep();
+      }, 420);
+    }, abLinePitch(b, i));
+  }
   function abStep() {
     var b = ab.book;
     if (!b) return;
@@ -2685,15 +2692,7 @@
     if (ab.pos >= b.s.length) { abFinish(); return; }
     paintAB(ab.pos);
     var url = aclipUrl(b.id, ab.pos);
-    if (!url) {
-      abPaintWords(0);
-      ab.timer = setTimeout(function () {
-        ab.timer = null;
-        if (!ab.playing) return;
-        ab.pos++; abStep();
-      }, 1500);
-      return;
-    }
+    if (!url) { abSpeakLine(ab.pos); return; }
     var a = playUrl(url);
     ab.audio = a;
     if (!a) { ab.pos++; abStep(); return; }
@@ -2727,6 +2726,8 @@
   function abPause() {
     ab.playing = false;
     if (ab.timer) { clearTimeout(ab.timer); ab.timer = null; }
+    if (ab.ttsTimer) { clearInterval(ab.ttsTimer); ab.ttsTimer = null; }
+    stopSpeak();
     if (ab.audio) {
       try { ab.audio.onended = null; ab.audio.ontimeupdate = null; ab.audio.pause(); } catch (e) {}
       ab.audio = null;
@@ -2755,7 +2756,7 @@
     $('#abEndTitle').textContent = ab.gift ? '엄마·동생한테 다 들려줬어요!' : '오디오북을 다 들었어요!';
     $('#abEndMsg').textContent = sum.n >= b.s.length
       ? '우리 목소리로 만든 한 권이 완성됐어요.'
-      : (b.s.length - sum.n) + '문장은 아직 녹음 전이에요. 이어서 채워 볼까요?';
+      : '녹음 ' + sum.n + '문장과 읽어 주는 ' + (b.s.length - sum.n) + '문장을 다 들었어요.';
     $('#abMore').classList.toggle('hidden', sum.n >= b.s.length);
   }
   function abToggleBgm() {
@@ -2772,6 +2773,7 @@
     abPause();
     if (to === 'report' && reportBook) { showReport(reportBook); return; }
     if (to === 'shelf') { renderShelf(); show('shelf'); return; }
+    if (to === 'book' && (curBook || ab.book)) { openBook(curBook || ab.book); return; }
     if (to === 'cast' && castBook) { openCast(castBook); return; }
     renderHome(); show('home');
   }
@@ -2873,7 +2875,7 @@
         saveCast(castBook, c); renderCast(); return;
       }
     });
-    $('#castStart').onclick = function () { if (castBook) startStudio(castBook, 0); };
+    $('#castStart').onclick = function () { if (castBook) startStudio(castBook, nextMissing(castBook.id)); };
     $('#stBack').onclick = function () {
       stopSpeak(); stopAudio(); recordEnd(); stopWave(); bgmStop();
       var b = studio && studio.book;
@@ -2896,7 +2898,6 @@
     $('#stMic').onclick = studioMic;
     $('#stNext').onclick = studioNext;
     $('#stSkip').onclick = function () { if (!studio) return; stopAudio(); studioNext(); };
-    $('#duetCast').onclick = function () { if (duet) openCast(duet.book); };
 
     $('#abBack').onclick = abBack;
     $('#abPlay').onclick = abToggle;
@@ -2984,7 +2985,6 @@
     $('#warmSkip').onclick = function () {
       var b = curBook;
       if (warm && warm.next === 'duet') startDuet(b);
-      else if (warm && warm.next === 'rec') startRead(b, 'rec', 0);
       else startRead(b, 'read', firstUnread(b));
     };
 
@@ -2992,6 +2992,13 @@
     $('#readBack').onclick = function () { clearAuto(); saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
     $('#btnListen').onclick = function () { clearAuto(); if (rd) speak(rd.book.s[rd.idx].e, S.rate); };
     $('#btnAuto').onclick = toggleAuto;
+    $('#btnSettings').onclick = function () {
+      var box = $('#readSettings');
+      var open = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !open);
+      this.classList.toggle('on', open);
+      this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
     $('#btnRate').onclick = function () {
       S.rate = S.rate === 1 ? 0.75 : 1;
       this.textContent = S.rate === 1 ? '1.0x' : '0.75x';
@@ -3031,9 +3038,15 @@
     $('#btnPrev').onclick = prevSentence;
 
     /* 더빙 */
-    $('#duetBack').onclick = function () { saveNow(); stopListen(); stopSpeak(); renderHome(); show('home'); };
+    $('#duetBack').onclick = function () {
+      saveNow(); stopListen(); stopSpeak();
+      if (duet && duet.recording) { duet.recording = false; recordEnd(); }
+      var db = duet && duet.book;
+      if (db) openBook(db); else { renderHome(); show('home'); }
+    };
     $('#duetMic').onclick = duetMic;
     $('#duetNext').onclick = duetNext;
+    $('#duetPrev').onclick = duetPrev;
     $('#btnSwap').onclick = function () {
       if (!duet) return;
       duet.child = duet.child === 'p' ? 'g' : 'p';
@@ -3096,12 +3109,11 @@
       $('#videoFb').className = 'fb';
       $('#videoFb').textContent = '마이크 준비 중…';
       setTimeout(function () {
-        recordStart(8000, function (url) {
+        recordStart(8000, function (url, blob) {
           vid.recUrl = url;
           $('#videoFb').className = 'fb good';
           $('#videoFb').textContent = '내 목소리를 담았어요';
-          storeRec(vid.book.id, 0, url);
-          $('#btnAlbum').classList.remove('hidden');
+          if (blob) aSaveClip(vid.book, 0, S.char || 'uni', blob, 8000);
           playUrl(url);
         }, function (why) {
           $('#videoFb').className = 'fb bad';
@@ -3130,7 +3142,7 @@
       if (next) openBook(next);
       else { renderHome(); show('home'); }
     };
-    $('#btnAlbum').onclick = function () { playBookRecs(reportBook || curBook); };
+    $('#btnAlbum').onclick = function () { var b = reportBook || curBook; if (b) openAB(b, { auto: true }); };
     $('#btnHome').onclick = function () { renderHome(); show('home'); };
 
     if (window.speechSynthesis) {
@@ -3190,6 +3202,7 @@
       if (!ok) return;
       if (curScreen === 'home') renderHome();
       else if (curScreen === 'shelf') renderShelf();
+      else if (curScreen === 'book' && curBook) openBook(curBook);
       else if (curScreen === 'audiobook' && ab.book && !ab.playing) renderAB();
     });
   }

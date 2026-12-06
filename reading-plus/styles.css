@@ -139,7 +139,7 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
   background:rgba(255,255,255,.035);border:1.5px dashed rgba(126,255,226,.2)}.hstep{text-align:center}
 .hstep .ic{margin:0 auto;color:var(--mint)}
 .hstep b{display:block;margin-top:6px;font-size:.7rem;font-weight:900;color:#A9B8D9}
-.recentwrap{margin-top:18px}
+.recentwrap{margin-top:16px}
 .recentTitle{font-size:.76rem;font-weight:900;color:#9AA8CC;margin:0 2px 8px}
 .recent{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .rc{background:rgba(255,255,255,.04);border:1px solid rgba(126,255,226,.12);border-radius:16px;padding:9px 6px;text-align:center}
@@ -582,5 +582,106 @@ canvas.wave{width:220px;height:44px;display:block}
 .abcard .act.gift{color:#3A0018;background:linear-gradient(180deg,#FFC9E0,#FF8FBC);border-color:transparent}
 .tiny{font-size:.65rem;font-weight:800;color:#6E7C9E}
 
-@media (max-width:360px){.sen{font-size:1.46rem}.word{font-size:2.15rem}.chars{gap:10px}.mic{width:94px;height:94px}}
+/* ============================================================
+   v10 — 화면 단순화 (큰 버튼 · 접이식 설정 · 오디오북 듣기)
+   ============================================================ */
+.charhint{text-align:center;font-size:.77rem;line-height:1.6;color:#8A98BE;margin:18px 6px 0}
+
+/* 홈 — 핵심 버튼 3개 */
+.homegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.bigbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;
+  border-radius:22px;background:linear-gradient(180deg,#1B2748,#111A33);border:1.5px solid rgba(126,255,226,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bigbtn:active{transform:scale(.97);border-color:rgba(63,231,196,.5)}
+.bigbtn .bi{font-size:1.55rem;line-height:1}
+.bigbtn .bt{font-size:.79rem;font-weight:900;letter-spacing:-.3px;color:#E4EBFB}
+.bigbtn.pink{border-color:rgba(255,111,174,.3);background:linear-gradient(180deg,#2B1B44,#141C33)}
+.statline{margin:16px 2px 0;text-align:center;font-size:.72rem;font-weight:800;color:#7F8DB3}
+
+/* 따라 읽기 — 큰 두 버튼 */
+.readactions{display:flex;gap:10px;margin-top:18px}
+.readactions .bigact{flex:1}
+.bigact{display:flex;align-items:center;justify-content:center;gap:8px;min-height:66px;padding:14px 10px;
+  border-radius:20px;font-size:1.02rem;font-weight:900;letter-spacing:-.4px}
+.bigact .ic{width:25px;height:25px}
+.bigact.listen{color:#04231F;background:linear-gradient(180deg,#5CF3D0,#12B79C);box-shadow:0 5px 0 #0A6B5E}
+.bigact.listen:active{transform:translateY(3px);box-shadow:0 2px 0 #0A6B5E}
+.bigact.bigmic{color:#3A0018;background:radial-gradient(circle at 34% 26%,#FFB3D0,#FF4E93 62%,#C42A66);
+  box-shadow:0 5px 0 #A8255E}
+.bigact.bigmic:active{transform:translateY(3px);box-shadow:0 2px 0 #A8255E}
+.bigact.live{color:#3A0018;background:radial-gradient(circle at 34% 26%,#FFB3D0,#FF4E93 62%,#C42A66);animation:pulsePink 1.35s infinite}
+.bigact.rec{color:#04203A;background:radial-gradient(circle at 34% 26%,#9BD6FF,#2E8BFF 62%,#1452B8);animation:pulseSky 1.6s infinite}
+.bigact.duetmic,.bigact.stmic{width:100%;min-height:74px;margin-top:10px;border-radius:22px}
+#scr-duet .duet{padding-bottom:4px}
+#scr-duet .miclabel{margin:10px auto 2px}
+#scr-duet .result{margin-top:8px}
+#scr-duet .navrow{padding-top:14px;margin-top:auto}
+#scr-studio .stmic{width:100%;min-height:74px;border-radius:22px;margin:18px auto 6px}
+#scr-studio .studio .miclabel{margin-top:12px}
+#scr-studio .stbtns{margin-top:20px}
+#scr-audiobook.active{display:flex;flex-direction:column;min-height:calc(100dvh - 16px)}
+#scr-audiobook .abtoc{margin-top:auto;padding-top:16px}
+#scr-audiobook .abend{margin-top:auto}
+#scr-read .bubblewrap{margin-top:auto}
+#scr-read .readactions{margin-bottom:2px}
+#scr-read .readactions+canvas.wave{margin:10px auto 0}
+#scr-read .eq{margin:8px auto 0}
+#scr-read .miclabel{margin:8px auto 0}
+.gear{width:38px;height:38px;border-radius:12px;opacity:.85}
+
+/* 접이식 설정 */
+.settings{margin-top:12px;padding:6px 12px 10px;border-radius:20px;background:rgba(255,255,255,.035);
+  border:1px solid rgba(126,255,226,.12);animation:in .2s ease both}
+.setrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(126,255,226,.1)}
+.setrow:last-child{border-bottom:0}
+.setlbl{flex:none;width:82px;font-size:.76rem;font-weight:900;color:#9AA8CC}
+.setbtns{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.settings .tool,.settings .mini{font-size:.76rem;padding:9px 11px}
+
+/* 역할 더빙 — 현재 대사 한 장 */
+#scr-duet .duet{align-items:center;justify-content:center;gap:8px;overflow:visible;padding:0}
+.duetcard{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.duetcard .dwho{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 20%,rgba(63,231,196,.22),rgba(155,123,255,.18));
+  border:1px solid rgba(126,255,226,.24)}
+.duetcard.me .dwho{background:radial-gradient(circle at 50% 20%,rgba(255,111,174,.24),rgba(155,123,255,.18));border-color:rgba(255,111,174,.34)}
+.duetcard .dwho svg{width:50px;height:50px}
+.duetcard .dname{font-size:.72rem;font-weight:900;color:#9AA8CC}
+.duetcard .dtxt{margin-top:6px;width:100%;border-radius:26px;padding:24px 18px;min-height:130px;display:flex;
+  align-items:center;justify-content:center;background:linear-gradient(180deg,#F8FDFF,#DDEDFF);color:#0A2133;
+  font-family:'Georgia','Times New Roman',serif;font-size:1.55rem;font-weight:900;line-height:1.45;
+  box-shadow:0 0 0 1px rgba(160,220,255,.45),0 24px 44px -28px #000}
+.duetcard.me .dtxt{background:linear-gradient(180deg,#F3FFF9,#D6F7EC)}
+.duetcard .dko{font-size:.82rem;font-weight:800;color:#8C9AC0;margin-top:4px}
+#scr-duet .navrow{margin-top:auto;padding-top:12px}
+#scr-duet .navrow .btn{flex:1}
+
+/* 리포트 */
+.missh{font-size:.82rem;font-weight:900;color:#B9C6E4;margin-bottom:2px}
+.abcta2{display:flex;gap:7px;margin-top:9px}
+.abcta2 .btn{flex:1}
+
+/* 오디오북 — 목차 접기 */
+.abtoc{margin-top:14px}
+.abtoc summary{list-style:none;cursor:pointer;text-align:center;font-size:.74rem;font-weight:900;color:#9AA8CC;
+  padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px dashed rgba(150,190,255,.22)}
+.abtoc summary::-webkit-details-marker{display:none}
+.abtoc summary span{color:#6E7C9E;font-weight:800}
+.abtoc[open] summary{margin-bottom:8px}
+.castsec{margin-top:14px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(126,255,226,.1)}
+.castsec summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:.78rem;font-weight:900;color:#B9C6E4}
+.castsec summary::-webkit-details-marker{display:none}
+.castsec summary span{color:#6E7C9E;font-weight:800}
+.castsec .clines{border:0;background:none;max-height:220px}
+
+/* 책 표지 — 모드 카드 크게 */
+.modes{gap:11px}
+.mode{min-height:74px;padding:16px 16px}
+.mode b{font-size:1.04rem}
+.mode .em{width:48px;height:48px;border-radius:16px}
+.mode.big .em{background:rgba(255,111,174,.14);color:#FF9BC4;border-color:rgba(255,111,174,.28)}
+.mode.listen .em{background:rgba(255,201,74,.16);color:var(--gold);border-color:rgba(255,201,74,.32)}
+
+@media (max-width:360px){.sen{font-size:1.46rem}.word{font-size:2.15rem}.chars{gap:10px}.mic{width:94px;height:94px}
+  .bigbtn{min-height:84px}.bigbtn .bt{font-size:.73rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
