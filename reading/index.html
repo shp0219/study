@@ -1229,7 +1229,7 @@ paintResume();
 
 /* 홈 화면에 추가(standalone) 실행용 서비스 워커 */
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=5').catch(()=>{});});
 }
 </script>
 </body>
