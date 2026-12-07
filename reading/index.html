@@ -629,7 +629,7 @@ function renderBrandList(){
     if(restList.length) head+='<li class="pdiv rest">이어서 이전에 담아 둔 영상</li>';
   }
   /* 첫 묶음만 바로 그리고, 나머지는 다음 프레임에 나눠 붙인다 — 476권 브랜드에서도 타자가 끊기지 않게 */
-  const box=$('#bookList'), FIRST=24, CHUNK=160;
+  const box=$('#bookList'), FIRST=16, CHUNK=80;
   box.innerHTML=head+restList.slice(0,FIRST).map(item).join('');
   let i=FIRST;
   if(i<restList.length){
