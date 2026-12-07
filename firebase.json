@@ -18,10 +18,6 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/reading-plus/**",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
         "source": "/fb-config.js",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },

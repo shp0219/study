@@ -1,7 +1,7 @@
 /* 유니의 리딩 놀이터 — 홈 화면 앱(standalone) 실행용 서비스 워커
    · 화면(HTML)은 항상 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘·매니페스트 같은 고정 파일만 캐시해서 앱 아이콘/오프라인 실행을 돕습니다. */
-const CACHE = 'uni-reading-v4';   /* v4: 영어 원서 14권 추가(2026-12-03) · index.html 은 항상 네트워크 우선 */
+const CACHE = 'uni-reading-v5';   /* v5: 리딩+ 대본 616권 병합(2026-12-07) · index.html 은 항상 네트워크 우선 */
 const CORE = [
   './',
   './index.html',
