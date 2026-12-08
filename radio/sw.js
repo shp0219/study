@@ -12,7 +12,7 @@ const CACHE = 'uni-radio-v11';
 const CORE = [
   './index.html',
   './app.js?v=11',
-  './data.js?v=6',
+  './data.js?v=7',
   './blocks-data.js?v=1',
   './channels-data.js?v=1',
   './manifest.json?v=2',
