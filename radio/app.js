@@ -1,42 +1,27 @@
-/* 유니혀니 영어 라디오 · 앱 로직 (v8 · 🌟 BEST 20 탭 추가)
-   ─ 날짜 시드로 매일 다른 30분 코스를 만들고, 유튜브 IFrame API 로 이어서 재생합니다.
-   ─ 화면 맨 위에 큰 썸네일 그리드(전체 / 동요·워밍업 / 짧은 이야기 / 본 스토리 / 📚 추천책 / 🐘 엘리펀트 & 피기)를 두고,
-     그림을 누르면 그 영상부터 바로 재생되며 같은 그룹의 다음 영상으로 자연스럽게 이어집니다.
-   ─ 재생 중인 영상은 카드에 ▶ 재생 중 배지 + 보라 테두리로 표시합니다.
-   ─ 커튼 모드(어두운 흘려듣기 화면) ↔ 영상 보기 전환, Wake Lock 으로 화면 꺼짐 방지.
-   ─ '가로로 크게'(CSS 90도 고정 오버레이) · '화면 꽉 채우기'(전체화면 요청, 안 되면 오버레이).
+/* 유니혀니 영상·라디오 놀이터 — 앱 로직 (v10 · 학습 놀이터 + 라디오 통합)
+   ─ 학습 놀이터(blocks/)의 모든 영상(넘버블록스·알파블록스·블루이·리틀폭스·닥터 비녹스 …)과
+     영어 라디오의 영상(동요·그림책·추천책·내 책·엘리펀트 & 피기 …), BEST 20(20시리즈)을
+     한 목록으로 합쳤습니다. 유튜브 영상 ID 가 같으면 한 번만 넣습니다(중복 제거).
+   ─ 위쪽에서 ‘종류(블록스·블루이·동요 …)’와 ‘시리즈 하나’를 골라 그 영상만 모아 봅니다.
+   ─ 고른 목록 그대로 🔀 랜덤 연속 재생 / ▶ 순서대로 연속 재생. 30분 영어 라디오 코스도 그대로.
+   ─ 학습 놀이터의 사이트워드 100단어 · 영상 학습활동(10문제) · 💎 보석 모으기를 그대로 옮겼습니다.
+     저장 키(blocks.playground.*)가 같아서 지금까지 모은 보석·기록이 그대로 이어집니다.
    ─ 기기 승인 잠금은 ../gate.js 가 담당합니다(이 파일은 관여하지 않음). */
 (function (global) {
   'use strict';
 
-  var DATA = global.RADIO_DATA || { warm: [], mid: [], main: [] };
-
-  /* ───────────── 🌟 BEST 20 (2026-12-09) ─────────────
-     ../best20.js 의 window.BEST20 을 라디오 목록 모양으로 펼칩니다.
-     · 20개 시리즈 111편(2026-12-09 보강, 시리즈마다 4~6편). 각 항목에 sr(시리즈 key)를 달아 두어
-       그리드에서 시리즈별 머리글을 그립니다.
-     · 30분 자동 코스(DATA.warm·mid·main)에는 넣지 않습니다 — 아이가 직접 고르는 보물창고입니다. */
-  var B20 = global.BEST20 && global.BEST20.series ? global.BEST20 : null;
-  if (B20) {
-    var bflat = [];
-    for (var bi = 0; bi < B20.series.length; bi++) {
-      var bse = B20.series[bi], bv = bse.vids || [];
-      for (var bj = 0; bj < bv.length; bj++) {
-        bflat.push({ v: bv[bj].v, t: bv[bj].t, ch: bse.ko, sec: bv[bj].sec || 0, lv: bse.age,
-                     seg: 'main', sr: bse.key, svc: bse.svc || '' });
-      }
-    }
-    DATA.best = bflat;
-  }
-  function bestSeriesOf(key) {
-    if (!B20) return null;
-    for (var i = 0; i < B20.series.length; i++) { if (B20.series[i].key === key) return B20.series[i]; }
-    return null;
-  }
+  var RADIO = global.RADIO_DATA || { warm: [], mid: [], main: [], hp: [], ep: [], mine: [] };
+  var B20 = (global.BEST20 && global.BEST20.series && global.BEST20.series.length) ? global.BEST20 : null;
+  var BD = global.BLOCKS_DATA || null;          /* blocks-data.js — 필요할 때 내려받습니다 */
 
   /* ───────────── 작은 도우미 ───────────── */
-  function cloneItem(it, seg) {
-    return { v: it.v, t: it.t, ch: it.ch, sec: it.sec, seg: seg || it.seg };
+  function $(id) { return global.document.getElementById(id); }
+  function setText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+  function show(id, on) { var el = $(id); if (el) el.classList.toggle('hidden', !on); }
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
   }
   function mmss(sec) {
     sec = Math.max(0, Math.round(sec || 0));
@@ -45,14 +30,11 @@
   }
   function minutes(sec) { return Math.max(1, Math.round((sec || 0) / 60)); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-  /* 날짜 시드: FNV-1a 해시 → mulberry32 난수 */
   function hashSeed(str) {
     var h = 2166136261 >>> 0;
-    for (var i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
   }
   function mulberry32(a) {
@@ -64,8 +46,9 @@
     };
   }
   function shuffle(arr, rng) {
+    var r = rng || Math.random;
     for (var i = arr.length - 1; i > 0; i--) {
-      var j = Math.floor(rng() * (i + 1));
+      var j = Math.floor(r() * (i + 1));
       var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
     }
     return arr;
@@ -74,117 +57,329 @@
     d = d || new Date();
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
-  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function thumbUrl(v) { return 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg'; }
 
-  /* ───────────── 영상 고르기 목록(카탈로그) ─────────────
-     data.js 의 묶음을 그대로 쓰되, 화면용 큰 탭 이름만 붙입니다.
-     · song  = warm (동요 + ORT Stage 1~2 짧은 책)
-     · short = mid  (ORT Stage 4~6 짧은 이야기)
-     · story = main (Little Fox · Peppa · Bluey 합본)
-     · hp    = hp   (📚 추천책 모음)
-     · ep    = ep   (🐘 엘리펀트 & 피기 모음 — 25권 전권)  */
-  var GROUPS = [
-    /* 🌟 BEST 20 — 전직 교사 엄마가 고른 20개 시리즈(2026-12-09). 맨 앞에 두어 눈에 띄게. */
-    { key: 'best',  label: '🌟 BEST 20', name: 'BEST 20', seg: 'main', src: 'best' },
-    { key: 'song',  label: '🎵 동요·워밍업', name: '동요·워밍업', seg: 'warm', src: 'warm' },
-    { key: 'short', label: '📖 짧은 이야기', name: '짧은 이야기', seg: 'main', src: 'mid'  },
-    { key: 'story', label: '🎬 본 스토리',   name: '본 스토리',   seg: 'main', src: 'main' },
-    /* 📚 내 책 — 유니가 집에서 보는 영어 원서 10권(2026-12-03 사진). 30분 자동 코스에는 넣지 않습니다. */
-    { key: 'mine',  label: '📚 내 책', name: '내 책', seg: 'main', src: 'mine' },
-    /* 📚 추천책 — 따로 모아 둔 모음(30분 자동 코스에는 넣지 않음) */
-    { key: 'hp',    label: '📚 추천책', name: '추천책', seg: 'main', src: 'hp' },
-    /* 🐘 엘리펀트 & 피기 — 시리즈 25권을 한자리에. '짧은 이야기' 후보로 30분 코스에도 쓰입니다. */
-    { key: 'ep',    label: '🐘 엘리펀트 & 피기', name: '엘리펀트 & 피기', seg: 'main', src: 'ep' }
-  ];
-  var TABS = [{ key: 'all', label: '전체' }];
-  for (var t0 = 0; t0 < GROUPS.length; t0++) TABS.push({ key: GROUPS[t0].key, label: GROUPS[t0].label });
+  /* ───────────── 저장 (학습 놀이터와 같은 키 → 보석·기록이 그대로 이어짐) ───────────── */
+  var K_SEEN = 'blocks.playground.seen.v1';
+  var K_BEST = 'blocks.playground.learn.v1';
+  var K_GEM = 'blocks.playground.gems.v1';
+  var K_VID = 'blocks.playground.video.v1';
+  function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var SEEN = {};
+  (function () { var a = lsGet(K_SEEN, []); for (var i = 0; i < a.length; i++) SEEN[a[i]] = 1; })();
+  var BEST = lsGet(K_BEST, {}) || {};
+  var GEMS = lsGet(K_GEM, {}) || {};
+  var VID = lsGet(K_VID, {}) || {};
+  function gemCount() { return Object.keys(GEMS).length; }
+  function saveGem() { lsSet(K_GEM, GEMS); }
+  function saveBest() { lsSet(K_BEST, BEST); }
+  function saveVid() { lsSet(K_VID, VID); }
+  function saveSeen() { lsSet(K_SEEN, Object.keys(SEEN)); }
 
-  function groupInfo(key) {
-    for (var i = 0; i < GROUPS.length; i++) { if (GROUPS[i].key === key) return GROUPS[i]; }
-    return null;
+  /* ───────────── 소리 · 읽어 주기 ───────────── */
+  var AC = null;
+  function tone(freq, at, dur, type, vol) {
+    try {
+      if (!AC) AC = new (global.AudioContext || global.webkitAudioContext)();
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.value = 0; o.connect(g); g.connect(AC.destination);
+      var t = AC.currentTime + at;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol || .16, t + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.start(t); o.stop(t + dur + .02);
+    } catch (e) {}
   }
+  function sndGood() { tone(660, 0, .16); tone(880, .13, .2); }
+  function sndBad() { tone(220, 0, .18, 'triangle', .12); tone(180, .12, .22, 'triangle', .1); }
+  function sndGem() { tone(660, 0, .14); tone(880, .12, .14); tone(1180, .24, .3); }
+
+  var voices = [];
+  function loadVoices() { try { voices = global.speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+  if ('speechSynthesis' in global) { loadVoices(); global.speechSynthesis.onvoiceschanged = loadVoices; }
+  function speak(text, lang, rate) {
+    if (!('speechSynthesis' in global) || !text) return;
+    try {
+      global.speechSynthesis.cancel();
+      var u = new global.SpeechSynthesisUtterance(text);
+      u.lang = lang || 'en-US';
+      u.rate = rate || .92;
+      u.pitch = 1.05;
+      var want = (lang || 'en-US').slice(0, 2).toLowerCase();
+      var v = voices.filter(function (x) { return (x.lang || '').toLowerCase().indexOf(want) === 0; })[0];
+      if (v) u.voice = v;
+      global.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function stopSpeech() { try { global.speechSynthesis.cancel(); } catch (e) {} }
+
+  function toast(msg) {
+    var el = document.getElementById('tst');
+    if (!el) { el = document.createElement('div'); el.id = 'tst'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg;
+    void el.offsetWidth; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2200);
+  }
+  function bumpGem() {
+    setText('gemCount', gemCount());
+    var el = $('gemTop');
+    if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+
+  /* ───────────── 시리즈 정의 ─────────────
+     blocks  : 학습 놀이터(blocks-data.js)의 시리즈 키
+     best    : BEST 20(best20.js)의 시리즈 키
+     radio   : data.js 의 묶음 이름 (ep/hp/mine/mid/main)
+     warmSong: data.js warm 중 동요만 골라 담기(RegExp) — '*'는 나머지 전부
+     warmBook: data.js warm 중 그림책(Stage) 전부
+     mainCh  : data.js main 중 채널 이름으로 골라 담기 */
+  var DEFS = [
+    /* 🧱 블록스 — 학습 놀이터에서 옮겨 온 영상 */
+    { key: 'nb_kr', cat: 'blocks', blocks: 'nb_kr', sym: '🔢', ko: '넘버블록스', sub: '한국어 더빙', color: 'linear-gradient(135deg,#ff5a5f,#ff8f5a)' },
+    { key: 'nb_en', cat: 'blocks', blocks: 'nb_en', best: 'numberblocks', sym: '🧮', ko: '넘버블록스 영어', sub: '영어 원본', color: 'linear-gradient(135deg,#6b7cff,#5aa9f8)' },
+    { key: 'ab', cat: 'alpha', blocks: 'ab', best: 'alphablocks', sym: '🔤', ko: '알파블록스', sub: '파닉스', color: 'linear-gradient(135deg,#3ec1a0,#5aa9f8)' },
+    { key: 'colour', cat: 'blocks', blocks: 'colour', sym: '🎨', ko: '컬러블록스', sub: '색깔 놀이', color: 'linear-gradient(135deg,#ffb020,#ff7ab6)' },
+    { key: 'wonder', cat: 'blocks', blocks: 'wonder', sym: '💡', ko: '원더블록스', sub: '생각 놀이', color: 'linear-gradient(135deg,#a259ff,#5b8def)' },
+    /* 🐶 블루이 — 학습 놀이터 36편 + BEST 20 6편 + 라디오 합본 */
+    { key: 'bluey', cat: 'bluey', blocks: 'bluey', best: 'bluey', mainCh: /^Bluey/i, sym: '🐶', ko: '블루이', sub: 'Bluey', color: 'linear-gradient(135deg,#5aa9f8,#8c6cf0)' },
+    /* 🐷 페파 피그 — BEST 20 5편 + 라디오 7편 */
+    { key: 'peppa', cat: 'peppa', best: 'peppa', mainCh: /^Peppa/i, sym: '🐷', ko: '페파 피그', sub: 'Peppa Pig', color: 'linear-gradient(135deg,#ff7ab6,#ffb020)' },
+    /* 🎵 동요·노래 */
+    { key: 'sss', cat: 'song', best: 'sss', warmSong: /Super Simple/i, mainCh: /Super Simple/i, sym: '🎵', ko: '슈퍼 심플 송', sub: 'Super Simple Songs', color: 'linear-gradient(135deg,#ffd479,#ff9e6b)' },
+    { key: 'walrus', cat: 'song', best: 'walrus', warmSong: /Singing Walrus/i, sym: '🎶', ko: '싱잉 월러스', sub: 'The Singing Walrus', color: 'linear-gradient(135deg,#5ad0c1,#5aa9f8)' },
+    { key: 'sesame', cat: 'song', best: 'sesame', sym: '🐦', ko: '세서미 스트리트', sub: 'Sesame Street', color: 'linear-gradient(135deg,#ffb020,#3ec1a0)' },
+    { key: 'eggschool', cat: 'song', best: 'eggschool', sym: '🚌', ko: '에그스쿨', sub: 'Egg School', color: 'linear-gradient(135deg,#ffcf6b,#ff8f5a)' },
+    { key: 'song', cat: 'song', warmSong: '*', sym: '🎵', ko: '동요 모음', sub: '밝은 영어 동요', color: 'linear-gradient(135deg,#8c6cf0,#e06fa8)' },
+    /* 🔬 과학·자연 */
+    { key: 'drbinocs', cat: 'science', blocks: 'drbinocs', sym: '🔬', ko: '닥터 비녹스', sub: '과학', color: 'linear-gradient(135deg,#3ec1a0,#2f7d5b)' },
+    { key: 'scishow', cat: 'science', best: 'scishow', sym: '🔬', ko: '사이쇼 키즈', sub: 'SciShow Kids', color: 'linear-gradient(135deg,#5aa9f8,#3ec1a0)' },
+    { key: 'natgeokids', cat: 'science', best: 'natgeokids', sym: '🦁', ko: '내셔널 지오그래픽 키즈', sub: 'Nat Geo Kids', color: 'linear-gradient(135deg,#ffb020,#3ec1a0)' },
+    { key: 'emily', cat: 'science', best: 'emily', sym: '🧪', ko: '에밀리의 원더랩', sub: 'Emily\u2019s Wonder Lab', color: 'linear-gradient(135deg,#a259ff,#5aa9f8)' },
+    /* 📚 영어 책·이야기 */
+    { key: 'littlefox', cat: 'book', blocks: 'littlefox', sym: '🦊', ko: '리틀폭스 영어동화', sub: 'Little Fox', color: 'linear-gradient(135deg,#ff8f5a,#ffb020)' },
+    { key: 'ep', cat: 'book', radio: 'ep', sym: '🐘', ko: '엘리펀트 & 피기', sub: 'Elephant & Piggie 25권', color: 'linear-gradient(135deg,#6c8ff0,#a86fe0)' },
+    { key: 'hp', cat: 'book', radio: 'hp', sym: '📚', ko: '추천책', sub: '그림책 읽어 주기', color: 'linear-gradient(135deg,#f0a24b,#e06fa8)' },
+    { key: 'mine', cat: 'book', radio: 'mine', sym: '🏠', ko: '내 책', sub: '우리 집 영어 원서', color: 'linear-gradient(135deg,#4fb477,#5aa9f8)' },
+    { key: 'ort', cat: 'book', warmBook: true, sym: '📖', ko: '워밍업 그림책', sub: 'ORT Stage 1~2', color: 'linear-gradient(135deg,#5aa9f8,#8c6cf0)' },
+    { key: 'ort4', cat: 'book', radio: 'mid', sym: '📕', ko: '짧은 이야기', sub: 'ORT Stage 4~6', color: 'linear-gradient(135deg,#8c6cf0,#e06fa8)' },
+    { key: 'storyline', cat: 'book', best: 'storyline', sym: '📚', ko: '스토리라인 온라인', sub: 'Storyline Online', color: 'linear-gradient(135deg,#ffb020,#e06fa8)' },
+    /* 🐙 탐험·애니 */
+    { key: 'story', cat: 'story', radio: 'main', sym: '🎬', ko: '본 스토리', sub: '리틀폭스 합본 · 그림책', color: 'linear-gradient(135deg,#8c6cf0,#e06fa8)' },
+    { key: 'octonauts', cat: 'story', best: 'octonauts', sym: '🐙', ko: '옥토넛', sub: 'Octonauts', color: 'linear-gradient(135deg,#5aa9f8,#3ec1a0)' },
+    { key: 'danieltiger', cat: 'story', best: 'danieltiger', sym: '🐯', ko: '다니엘 타이거', sub: 'Daniel Tiger', color: 'linear-gradient(135deg,#ffb020,#ff8f5a)' },
+    { key: 'littlebear', cat: 'story', best: 'littlebear', sym: '🐻', ko: '리틀 베어', sub: 'Little Bear', color: 'linear-gradient(135deg,#c7a06b,#8c6cf0)' },
+    { key: 'curiousgeorge', cat: 'story', best: 'curiousgeorge', sym: '🐵', ko: '호기심 많은 조지', sub: 'Curious George', color: 'linear-gradient(135deg,#ffb020,#3ec1a0)' },
+    { key: 'sarahduck', cat: 'story', best: 'sarahduck', sym: '🦆', ko: '사라와 오리', sub: 'Sarah and Duck', color: 'linear-gradient(135deg,#ffd479,#5aa9f8)' },
+    { key: 'benholly', cat: 'story', best: 'benholly', sym: '🧚', ko: '벤과 홀리', sub: 'Ben and Holly', color: 'linear-gradient(135deg,#a259ff,#ff7ab6)' },
+    { key: 'tumbleleaf', cat: 'story', best: 'tumbleleaf', sym: '🍃', ko: '텀블리프', sub: 'Tumble Leaf', color: 'linear-gradient(135deg,#3ec1a0,#c7a06b)' },
+    { key: 'puffinrock', cat: 'story', best: 'puffinrock', sym: '🐧', ko: '퍼핀록', sub: 'Puffin Rock', color: 'linear-gradient(135deg,#5aa9f8,#8c6cf0)' }
+  ];
+
+  var CATS = [
+    { key: 'all', sym: '✨', label: '전체' },
+    { key: 'blocks', sym: '🧱', label: '블록스' },
+    { key: 'alpha', sym: '🔤', label: '알파블록스' },
+    { key: 'bluey', sym: '🐶', label: '블루이' },
+    { key: 'peppa', sym: '🐷', label: '페파 피그' },
+    { key: 'song', sym: '🎵', label: '동요·노래' },
+    { key: 'science', sym: '🔬', label: '과학·자연' },
+    { key: 'story', sym: '🐙', label: '탐험·애니' },
+    { key: 'book', sym: '📚', label: '영어 책' },
+    { key: 'word', sym: '💬', label: '사이트워드' }
+  ];
+
+  /* ───────────── 카탈로그 만들기 ───────────── */
+  var ITEMS = {};        /* sr -> [item] */
+  var CATALOG = [];      /* 전체(중복 제거) */
+  var QUIZ = {};         /* qk -> [문제] */
+  var SW = [];           /* 사이트워드 100 */
+  var SERIE = {};        /* sr -> {def, items, ko, sym, sub, count, meta...} */
+
+  function defOf(key) { for (var i = 0; i < DEFS.length; i++) if (DEFS[i].key === key) return DEFS[i]; return null; }
+  function durSec(d) {
+    /* "6:57" · "1:02:11" 같은 길이 글자를 초로 */
+    if (!d || typeof d !== 'string') return 0;
+    var p = d.split(':'), n = 0;
+    for (var i = 0; i < p.length; i++) { var v = parseInt(p[i], 10); if (isNaN(v)) return 0; n = n * 60 + v; }
+    return n;
+  }
+  function bestSeries(key) { if (!B20) return null; for (var i = 0; i < B20.series.length; i++) if (B20.series[i].key === key) return B20.series[i]; return null; }
+  function blocksSeries(key) { if (!BD) return null; for (var i = 0; i < BD.series.length; i++) if (BD.series[i].key === key) return BD.series[i]; return null; }
+
   function buildCatalog() {
-    var out = [];
-    for (var i = 0; i < GROUPS.length; i++) {
-      var g = GROUPS[i], list = DATA[g.src] || [];
-      for (var j = 0; j < list.length; j++) {
-        var it = list[j];
-        out.push({
-          v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, lv: it.lv || '',
-          g: g.key, gi: j, sr: it.sr || '', svc: it.svc || ''
+    ITEMS = {}; CATALOG = []; QUIZ = {}; SERIE = {};
+    SW = (BD && BD.sw) ? BD.sw : [];
+    var claimed = {};   /* 유튜브 ID 중복 제거 */
+
+    /* 문제 묶음 — 학습 놀이터 493묶음 */
+    if (BD && BD.quiz) { for (var qk in BD.quiz) { if (Object.prototype.hasOwnProperty.call(BD.quiz, qk)) QUIZ[qk] = BD.quiz[qk]; } }
+    /* BEST 20 시리즈별 한 문제 */
+    if (B20) {
+      B20.series.forEach(function (se) {
+        if (se.quiz && se.quiz.options && se.quiz.options.length) {
+          var ans = Math.max(0, Math.min(se.quiz.options.length - 1, se.quiz.answer | 0));
+          QUIZ['b20:' + se.key] = [{ t: 'think', ask: se.quiz.q, opts: se.quiz.options.slice(), a: ans,
+            why: '정답은 “' + se.quiz.options[ans] + '”이에요.' }];
+        }
+      });
+    }
+
+    function add(def, it) {
+      if (!it || !it.v) return;
+      if (claimed[it.v]) return;          /* 같은 영상은 한 번만 */
+      claimed[it.v] = 1;
+      var arr = ITEMS[def.key] || (ITEMS[def.key] = []);
+      arr.push(it);
+      CATALOG.push(it);
+    }
+    function pushBlocks(def, bkey) {
+      var arr = (BD && BD.eps) ? (BD.eps[bkey] || []) : [];
+      for (var i = 0; i < arr.length; i++) {
+        var e = arr[i];
+        add(def, {
+          v: e.vid, t: e.title + (e.title2 ? ' · ' + e.title2 : ''),
+          ch: e.se || '', sec: durSec(e.dur), lv: e.learn || '', sr: def.key, cat: def.cat,
+          qk: (e.q && QUIZ[e.q]) ? e.q : '', gk: e.qid || '', ep: e
         });
       }
     }
-    return out;
-  }
-  var CATALOG = buildCatalog();
-  function groupItems(key) {
-    var out = [];
-    for (var i = 0; i < CATALOG.length; i++) { if (CATALOG[i].g === key) out.push(CATALOG[i]); }
-    return out;
-  }
-  function findItem(v) {
-    for (var i = 0; i < CATALOG.length; i++) { if (CATALOG[i].v === v) return CATALOG[i]; }
-    return null;
-  }
-  function thumbUrl(v) { return 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg'; }
-
-  /* ───────────── 코스 만들기 ───────────── */
-  var TARGET_TOTAL = 1800;      /* 30분 */
-  var PICK_CAP_SEC = 1800;      /* 썸네일을 눌렀을 때 이어 듣는 양(30분쯤) */
-  var WARM_MIN = 300, WARM_MAX = 540;   /* 5~9분 */
-  var MAIN_MIN = 1200;          /* 본 스토리 최소 20분 */
-
-  function buildCourse(dateStr, variant) {
-    variant = variant || 0;
-    dateStr = dateStr || todayStr();
-    var rng = mulberry32(hashSeed(dateStr + '#' + variant));
-
-    /* ② 본 스토리 먼저: Little Fox 합본 1편 (+ 짧으면 ORT 중급으로 20분 채우기) */
-    var mainPool = shuffle((DATA.main || []).slice(), rng);
-    var mainItems = [];
-    if (mainPool.length) {
-      var first = cloneItem(mainPool[0], 'main');
-      mainItems.push(first);
-      var mainSec = first.sec;
-      var midPool = shuffle((DATA.mid || []).concat(DATA.ep || []), rng);
-      var mi = 0;
-      while (mainSec < MAIN_MIN && mi < midPool.length && mainItems.length < 3) {
-        var extra = cloneItem(midPool[mi++], 'main');
-        mainItems.push(extra);
-        mainSec += extra.sec;
+    function pushBest(def, bkey) {
+      var se = bestSeries(bkey);
+      if (!se) return;
+      for (var i = 0; i < (se.vids || []).length; i++) {
+        var v = se.vids[i];
+        add(def, { v: v.v, t: v.t, ch: se.ko, sec: v.sec || 0, lv: se.age || '', sr: def.key, cat: def.cat,
+          svc: se.svc || '', qk: '', gk: 'b20:' + se.key });
+      }
+    }
+    function pushRadio(def, src) {
+      var list = RADIO[src] || [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        add(def, { v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, lv: it.lv || '',
+          sr: def.key, cat: def.cat, qk: '', gk: '' });
+      }
+    }
+    function pushWarm(def, test) {
+      var list = RADIO.warm || [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i], isSong = (it.lv === 'Song');
+        var ok = test === '*' ? isSong : (test instanceof RegExp ? (isSong && test.test(it.ch || '')) : false);
+        if (!ok) continue;
+        add(def, { v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, lv: it.lv || '',
+          sr: def.key, cat: def.cat, qk: '', gk: '' });
+      }
+    }
+    function pushMainCh(def, re) {
+      var list = RADIO.main || [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!re.test(it.ch || '')) continue;
+        add(def, { v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, lv: it.lv || '',
+          sr: def.key, cat: def.cat, qk: '', gk: '' });
       }
     }
 
-    /* ① 워밍업: 남은 시간을 5~9분으로 채우기 (ORT Stage 1~2 짧은 책 + 동요) */
-    var mainTotal = mainItems.reduce(function (s, it) { return s + it.sec; }, 0);
-    var warmTarget = clamp(TARGET_TOTAL - mainTotal, WARM_MIN, WARM_MAX);
-    var warmPool = shuffle((DATA.warm || []).slice(), rng);
-    var warmItems = [], warmSec = 0, wi = 0;
-    var warmCap = 9;
-    while (wi < warmPool.length && warmItems.length < warmCap) {
-      if (warmSec >= warmTarget && warmItems.length >= 5) break;
-      var w = cloneItem(warmPool[wi++], 'warm');
-      warmItems.push(w);
-      warmSec += w.sec;
+    for (var d = 0; d < DEFS.length; d++) {
+      var def = DEFS[d];
+      ITEMS[def.key] = ITEMS[def.key] || [];
+      if (def.blocks) pushBlocks(def, def.blocks);
+      if (def.best) pushBest(def, def.best);
+      if (def.radio) pushRadio(def, def.radio);
+      if (def.warmSong) pushWarm(def, def.warmSong);
+      if (def.warmBook) {
+        var wl = RADIO.warm || [];
+        for (var w = 0; w < wl.length; w++) {
+          if (wl[w].lv === 'Song') continue;
+          add(def, { v: wl[w].v, t: wl[w].t, ch: wl[w].ch || '', sec: wl[w].sec || 0, lv: wl[w].lv || '',
+            sr: def.key, cat: def.cat, qk: '', gk: '' });
+        }
+      }
+      if (def.mainCh) pushMainCh(def, def.mainCh);
     }
 
-    var items = warmItems.concat(mainItems);
-    return {
-      key: dateStr + '#' + variant,
-      date: dateStr,
-      variant: variant,
-      warmSec: warmSec,
-      mainSec: mainTotal,
-      totalSec: warmSec + mainTotal,
-      items: items
+    /* 시리즈 화면 정보 */
+    for (var k = 0; k < DEFS.length; k++) {
+      var df = DEFS[k], bs = blocksSeries(df.blocks), b2 = bestSeries(df.best);
+      var arr = ITEMS[df.key] || [];
+      SERIE[df.key] = {
+        key: df.key, def: df, items: arr, cat: df.cat,
+        sym: df.sym, ko: df.ko, sub: df.sub, color: df.color,
+        count: arr.length,
+        age: b2 ? b2.age : '', en: b2 ? b2.en : (bs ? bs.sub : ''),
+        intro: b2 ? b2.intro : (bs ? (bs.desc || bs.sub) : ''),
+        tip: b2 ? b2.tip : '', svc: b2 ? b2.svc : '', link: b2 ? b2.link : ''
+      };
+    }
+    applySeenAsGems();
+    /* App 이 이미 만들어졌다면(나중에 블록스 자료를 받았을 때) 최신 목록을 가리키게 합니다. */
+    if (global.RadioApp) {
+      global.RadioApp.catalog = CATALOG;
+      global.RadioApp.series = SERIE;
+      global.RadioApp.quiz = QUIZ;
+    }
+  }
+
+  function applySeenAsGems() {
+    /* 예전 학습 놀이터와 같게: 학습 기록(best)이 있으면 보석으로 쳐 줍니다. */
+    if (!Object.keys(GEMS).length) {
+      var changed = false;
+      for (var k in BEST) { if (Object.prototype.hasOwnProperty.call(BEST, k) && BEST[k] > 0) { GEMS[k] = 1; changed = true; } }
+      if (changed) saveGem();
+    }
+  }
+
+  function seriesItems(key) { return ITEMS[key] || []; }
+  function catItems(cat) {
+    var out = [];
+    for (var k = 0; k < DEFS.length; k++) if (DEFS[k].cat === cat) out = out.concat(ITEMS[DEFS[k].key] || []);
+    return out;
+  }
+  function catDefs(cat) { return DEFS.filter(function (d) { return d.cat === cat; }); }
+  function itemByVid(v) {
+    for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].v === v) return CATALOG[i];
+    return null;
+  }
+
+  /* ───────────── 블록스 자료 비동기 로드 ───────────── */
+  var blocksState = BD ? 'ready' : 'idle';
+  var blocksCbs = [];
+  function loadBlocks(cb) {
+    if (cb) blocksCbs.push(cb);
+    if (blocksState === 'ready' || blocksState === 'fail') { flushBlocks(); return; }
+    if (blocksState === 'loading') return;
+    blocksState = 'loading';
+    var s = global.document.createElement('script');
+    s.src = 'blocks-data.js?v=1';
+    s.async = true;
+    s.onload = function () {
+      BD = global.BLOCKS_DATA || null;
+      blocksState = BD ? 'ready' : 'fail';
+      if (BD) buildCatalog();
+      flushBlocks();
     };
+    s.onerror = function () { blocksState = 'fail'; flushBlocks(); };
+    (global.document.head || global.document.body).appendChild(s);
+  }
+  function flushBlocks() {
+    var cbs = blocksCbs; blocksCbs = [];
+    for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) {} }
+    bumpGem();
+    renderChips();
+    if (S.screen === 'home' || S.screen === 'player') renderList();
   }
 
   /* ───────────── 상태 ───────────── */
   var S = {
     screen: 'home',
+    cat: 'all',
+    sr: '',
+    limit: 48,
     course: null,
+    variant: 0,
+    mode: 'course',           /* course | random | seq | pick */
     queue: [],
     index: 0,
     playing: false,
@@ -194,172 +389,124 @@
     ytReady: false,
     ytFailed: false,
     pendingPlay: false,
-    variant: 0,
     wakeLock: null,
-    wakeLockSupported: null,
     clockTimer: null,
-    /* 새 UI 상태 */
-    filter: 'all',
-    queueLabel: '오늘의 코스',
     previewOpen: false,
-    /* 전체화면 · 가로로 크게 */
-    fsPseudo: false,   /* CSS 고정 오버레이(fs-on) 사용 중 */
-    fsLand: false      /* CSS 90도 회전(fs-land) 사용 중 */
+    fsPseudo: false,
+    fsLand: false
   };
-  var player = null;
-  var YT_API_SRC = 'https://www.youtube.com/iframe_api';
 
-  function $(id) { return global.document.getElementById(id); }
-  function setText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
-  function show(id, on) { var el = $(id); if (el) el.classList.toggle('hidden', !on); }
-
-  function esc(t) {
-    return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
+  /* ───────────── 목록 ───────────── */
+  function currentList() {
+    if (S.sr) return seriesItems(S.sr);
+    if (S.cat !== 'all') return catItems(S.cat);
+    return CATALOG;
   }
-
-  /* ───────────── 첫 화면: 코스 요약 ───────────── */
-  function renderHome() {
-    var c = S.course;
-    if (!c) return;
-    setText('todayLabel', c.date.replace(/-/g, '.') + ' 코스');
-    setText('courseTotal', '약 ' + minutes(c.totalSec) + '분 · ' + c.items.length + '개 영상');
-
-    var html = '';
-    var warmItems = c.items.filter(function (it) { return it.seg === 'warm'; });
-    var mainItems = c.items.filter(function (it) { return it.seg !== 'warm'; });
-    html += '<div class="seg"><div class="seg-h"><b>① 워밍업</b><span>' + minutes(c.warmSec) + '분 · ' +
-      warmItems.length + '편</span></div>';
-    warmItems.forEach(function (it) {
-      html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' +
-        mmss(it.sec) + '</span></div>';
-    });
-    html += '</div>';
-    html += '<div class="seg"><div class="seg-h"><b>② 본 스토리</b><span>' + minutes(c.mainSec) + '분</span></div>';
-    mainItems.forEach(function (it) {
-      html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' +
-        mmss(it.sec) + '</span></div>';
-    });
-    html += '</div>';
-    var box = $('coursePreview');
-    if (box) box.innerHTML = html;
-    setText('variantNote', '오늘의 조합 ' + (c.variant + 1) + '번');
+  function listTitle() {
+    if (S.sr && SERIE[S.sr]) return SERIE[S.sr].ko;
+    if (S.cat === 'all') return '전체 영상';
+    var c = CATS.filter(function (x) { return x.key === S.cat; })[0];
+    return c ? c.label : '전체 영상';
   }
-
-  function toggleCoursePreview(force) {
-    var box = $('coursePreview'), btn = $('btnCourseToggle');
-    if (!box) return;
-    var open = (typeof force === 'boolean') ? force : !S.previewOpen;
-    S.previewOpen = open;
-    box.classList.toggle('hidden', !open);
-    if (btn) {
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.textContent = open ? '코스 순서 접기 ▴' : '코스 순서 보기 ▾';
-    }
-  }
-
-  /* ───────────── 큰 탭 + 썸네일 그리드 ───────────── */
-  function renderTabs() {
-    var ids = ['tabsHome', 'tabsPlayer'];
-    for (var i = 0; i < ids.length; i++) {
-      var box = $(ids[i]);
-      if (!box) continue;
-      var html = '';
-      for (var j = 0; j < TABS.length; j++) {
-        var tb = TABS[j];
-        var n = tb.key === 'all' ? CATALOG.length : groupItems(tb.key).length;
-        var on = S.filter === tb.key;
-        html += '<button type="button" class="tab' + (on ? ' on' : '') + '" data-f="' + tb.key + '"' +
-          ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
-          '<span class="tl">' + esc(tb.label) + '</span><i>' + n + '</i></button>';
-      }
-      box.innerHTML = html;
-    }
-  }
-
-  function filteredList() {
-    return S.filter === 'all' ? CATALOG.slice() : groupItems(S.filter);
+  function filterLabel() {
+    if (S.sr && SERIE[S.sr]) return SERIE[S.sr].ko;
+    if (S.cat === 'all') return '전체';
+    var c = CATS.filter(function (x) { return x.key === S.cat; })[0];
+    return c ? c.label : '전체';
   }
 
   function cardHtml(it) {
-    var svc = it.svc
-      ? '<span class="svcb' + (it.svc === 'Prime Video' ? ' pv' : '') + '">' + esc(it.svc) + '</span>'
-      : '';
-    return '<button type="button" class="vcard" data-v="' + esc(it.v) + '"' +
-      ' aria-label="' + esc(it.t) + ' 바로 재생">' +
+    var svc = it.svc ? '<span class="dur" style="right:5px;top:5px;bottom:auto;background:rgba(229,9,20,.92)">' + esc(it.svc === 'Prime Video' ? 'Prime' : 'Netflix') + '</span>' : '';
+    var gem = (it.gk && GEMS[it.gk]) ? '<span class="gem" aria-label="보석 받음">💎</span>' : '';
+    var dur = it.sec ? '<span class="dur">' + mmss(it.sec) + '</span>' : '';
+    return '<button type="button" class="vcard" data-v="' + esc(it.v) + '" aria-label="' + esc(it.t) + ' 재생">' +
       '<span class="thumb">' +
         '<img src="' + thumbUrl(it.v) + '" alt="" width="320" height="180" loading="lazy" decoding="async">' +
         '<span class="ph" aria-hidden="true">🎬</span>' +
-        '<span class="dur">' + mmss(it.sec) + '</span>' +
-        svc +
+        dur + svc + gem +
         '<span class="badge">▶ 재생 중</span>' +
       '</span>' +
       '<span class="vt">' + esc(it.t) + '</span>' +
-      '<span class="vch">' + esc(it.ch) + '</span>' +
+      '<span class="vch">' + esc(it.ch || '') + '</span>' +
     '</button>';
   }
 
-  /* 시리즈 머리글 — 소개·추천 연령·대표 표현·시청 팁 + 넷플릭스/프라임비디오 본편 안내 */
-  function seriesHeadHtml(se, first) {
+  function headHtml(sr) {
+    var se = SERIE[sr];
+    if (!se) return '';
     var svc = '';
     if (se.svc && se.link) {
       svc = '<a class="sh-svc' + (se.svc === 'Prime Video' ? ' pv' : '') + '" href="' + esc(se.link) +
         '" target="_blank" rel="noopener">' + esc(se.svc) + ' 본편 ↗</a>';
     }
-    var expr = '';
-    if (se.expr && se.expr.length) {
-      expr = '<div class="sh-expr">';
-      for (var i = 0; i < se.expr.length; i++) {
-        expr += '<span>' + esc(se.expr[i].en) + ' <i>' + esc(se.expr[i].ko) + '</i></span>';
-      }
-      expr += '</div>';
-    }
-    return '<div class="shead' + (first ? ' first' : '') + '" data-sr="' + esc(se.key) + '">' +
+    var qz = QUIZ['b20:' + se.def.best];
+    var qbtn = qz ? '<button type="button" class="sh-quiz" data-quiz="b20:' + esc(se.def.best) + '" data-qgk="b20:' + esc(se.def.best) + '">✏️ 시리즈 퀴즈 ' + qz.length + '문제</button>' : '';
+    return '<div class="shead">' +
       '<div class="sh-top"><span class="sh-sym" aria-hidden="true">' + esc(se.sym) + '</span>' +
-      '<b class="sh-ko">' + esc(se.ko) + '</b><span class="sh-age">' + esc(se.age) + '</span>' + svc + '</div>' +
-      '<span class="sh-en">' + esc(se.en) + '</span>' +
-      '<p class="sh-intro">' + esc(se.intro) + '</p>' + expr +
-      '<p class="sh-tip">👀 ' + esc(se.tip) + '</p></div>';
+      '<b class="sh-ko">' + esc(se.ko) + '</b>' +
+      (se.age ? '<span class="sh-age">' + esc(se.age) + '</span>' : '') + svc + '</div>' +
+      (se.en ? '<span class="sh-en">' + esc(se.en) + '</span>' : '') +
+      (se.intro ? '<p class="sh-intro">' + esc(se.intro) + '</p>' : '') +
+      (se.tip ? '<p class="sh-tip">👀 ' + esc(se.tip) + '</p>' : '') + qbtn +
+    '</div>';
   }
 
-  function bestNoteHtml() {
-    return '<div class="bnote"><b>' + esc(B20.title) + ' · ' + B20.series.length + '시리즈</b>' +
-      esc(B20.source) + '<br>' + esc(B20.note) + '</div>';
+  function listNoteHtml(count) {
+    if (S.sr) return '';
+    if (S.cat === 'all') {
+      return '<div class="solo">✨ 모두 ' + count + '편을 한곳에 모았어요. 위에서 <b>블록스·블루이</b>처럼 하나만 골라도 돼요.</div>';
+    }
+    var c = CATS.filter(function (x) { return x.key === S.cat; })[0];
+    var n = catDefs(S.cat).length;
+    return '<div class="solo">' + (c ? c.sym : '') + ' ' + (c ? c.label : '') + ' 시리즈 ' + n + '개 · ' +
+      count + '편을 모았어요. 아래 시리즈 칩으로 하나만 골라도 돼요.</div>';
   }
 
-  function gridIdForScreen() { return S.screen === 'home' ? 'gridHome' : 'gridPlayer'; }
+  function filterNeedsBlocks() {
+    if (!BD) {
+      if (S.sr) { var df = defOf(S.sr); return !!(df && df.blocks); }
+      if (S.cat === 'all') return false;
+      return catDefs(S.cat).some(function (d) { return !!d.blocks; });
+    }
+    return false;
+  }
 
-  function renderGrid() {
-    var list = filteredList();
+  function renderList() {
+    var ids = S.screen === 'player' ? ['gridPlayer'] : ['gridHome'];
+    var box = $(ids[0]);
+    if (!box) return;
+    var list = currentList();
+    setText('listTitle', listTitle());
+    setText('listCount', list.length ? (list.length + '편') : '');
+    if (!list.length && filterNeedsBlocks()) {
+      box.innerHTML = '<div class="loading">🧱 블록스 영상을 불러오는 중이에요…</div>';
+      show(S.screen === 'player' ? 'btnMorePlayer' : 'btnMore', false);
+      loadBlocks();
+      return;
+    }
     var html = '';
-    if (B20 && S.filter === 'best') {
-      /* 시리즈별 머리글을 카드 사이에 끼워 그립니다(칸 전체를 쓰는 .shead). */
-      html += bestNoteHtml();
-      var curKey = '';
-      for (var b = 0; b < list.length; b++) {
-        if (list[b].sr !== curKey) {
-          curKey = list[b].sr;
-          var se = bestSeriesOf(curKey);
-          if (se) html += seriesHeadHtml(se, b === 0);
-        }
-        html += cardHtml(list[b]);
-      }
-    } else {
-      for (var i = 0; i < list.length; i++) html += cardHtml(list[i]);
-    }
-    /* 화면에 보이는 쪽 그리드만 그립니다(태블릿에서 썸네일 요청이 두 배가 되지 않도록). */
-    var ids = ['gridHome', 'gridPlayer'];
-    var active = gridIdForScreen();
-    for (var j = 0; j < ids.length; j++) {
-      var box = $(ids[j]);
-      if (box) box.innerHTML = (ids[j] === active) ? html : '';
-    }
+    if (S.sr) html += headHtml(S.sr);
+    else html += listNoteHtml(list.length);
+    var upto = Math.min(list.length, S.limit);
+    for (var i = 0; i < upto; i++) html += cardHtml(list[i]);
+    if (!list.length) html += '<div class="loading">아직 영상이 없어요.</div>';
+    box.innerHTML = html;
+    var moreId = S.screen === 'player' ? 'btnMorePlayer' : 'btnMore';
+    var rest = list.length - upto;
+    show(moreId, rest > 0);
+    if (rest > 0) setText(moreId, '더 보기 (' + rest + '편 남음)');
     bindThumbFallback();
     updatePlayingMarks();
+    updatePlayNote();
   }
 
-  /* 썸네일이 안 열리면(지역 차단·삭제) 빈 그림 대신 🎬 자리표시를 보여 줍니다. */
+  function updatePlayNote() {
+    var list = currentList();
+    var n = list.length;
+    var lab = filterLabel();
+    setText('playNote', lab + ' ' + n + '편에서 골라 이어서 재생해요 · 랜덤은 순서를 섞어요');
+  }
+
   function bindThumbFallback() {
     var d = global.document;
     if (!d) return;
@@ -375,152 +522,149 @@
     }
   }
 
-  /* 재생 화면에서만 '지금 재생 중'으로 봅니다(홈으로 나오면 재생이 멈추기 때문). */
-  function currentVideoId() {
-    if (S.screen !== 'player') return '';
-    if (!S.queue || !S.queue.length) return '';
-    var it = S.queue[S.index];
-    return it ? it.v : '';
+  /* 칩(종류 · 시리즈) */
+  function chipCount(cat) {
+    if (cat === 'all') return CATALOG.length;
+    if (cat === 'word') return SW.length;
+    return catItems(cat).length;
   }
-
-  /* 재생 중인 카드만 골라 ▶ 재생 중 배지 + 테두리를 켭니다(그리드를 다시 그리지 않음). */
-  function updatePlayingMarks() {
-    var d = global.document;
-    if (!d) return;
-    var cur = currentVideoId();
-    var cards = d.querySelectorAll('.vcard');
-    for (var i = 0; i < cards.length; i++) {
-      var on = !!cur && cards[i].getAttribute('data-v') === cur;
-      cards[i].classList.toggle('playing', on);
-      cards[i].setAttribute('aria-current', on ? 'true' : 'false');
-    }
-  }
-
-  function setFilter(key) {
-    if (key !== 'all' && !groupInfo(key)) return;
-    if (S.filter === key) return;
-    S.filter = key;
-    renderTabs();
-    renderGrid();
-  }
-
-  /* ───────────── 듣는 순서 ───────────── */
-  function renderQueue() {
-    var box = $('queueList');
-    if (!box) return;
-    if (!S.queue || !S.queue.length) { box.innerHTML = ''; return; }
+  function renderChips() {
+    var ids = ['catChips', 'tabsPlayer'];
     var html = '';
-    S.queue.forEach(function (it, i) {
-      var cls = i < S.index ? 'q past' : (i === S.index ? 'q now' : 'q');
-      var mark = i < S.index ? '✓' : (i === S.index ? (S.paused ? '⏸' : (S.playing ? '▶' : '•')) : '');
-      html += '<div class="' + cls + '" data-i="' + i + '">' +
-        '<span class="qth"><img src="' + thumbUrl(it.v) + '" alt="" loading="lazy" decoding="async">' +
-          '<i class="qn">' + (i + 1) + '</i></span>' +
-        '<span class="qtx"><b>' + esc(it.t) + '</b><i>' + esc(it.ch || '') + ' · ' + mmss(it.sec) + '</i></span>' +
-        '<span class="qm">' + mark + '</span></div>';
-    });
-    box.innerHTML = html;
-  }
-
-  function updateNowPlaying() {
-    var it = S.queue && S.queue[S.index];
-    setText('qLabel', S.queueLabel || '듣는 순서');
-    if (it) {
-      setText('npTitle', it.t);
-      setText('npMeta', (it.ch || '') + ' · ' + mmss(it.sec));
-      setText('npOrder', (S.index + 1) + ' / ' + S.queue.length);
-      setText('cTitle', it.t);
-      setText('cOrder', (S.index + 1) + ' / ' + S.queue.length + ' · 남은 ' +
-        Math.max(0, S.queue.length - S.index - 1) + '곡');
-      var left = 0;
-      for (var i = S.index; i < S.queue.length; i++) left += (S.queue[i].sec || 0);
-      setText('qNote', '남은 ' + (S.queue.length - S.index) + '곡 · ' + minutes(left) + '분');
-    } else {
-      setText('qNote', '');
+    for (var i = 0; i < CATS.length; i++) {
+      var c = CATS[i], on = (S.cat === c.key);
+      var n = chipCount(c.key);
+      html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-cat="' + c.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span>' + esc(c.sym + ' ' + c.label) + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>';
     }
-    setText('cPlay', S.paused ? '▶️' : '⏸');
-    setText('btnPause', S.paused ? '▶️ 다시 재생' : '⏸ 일시정지');
-    if (global.document) global.document.body.classList.toggle('is-paused', !!S.paused);
-    renderQueue();
-    updatePlayingMarks();
+    for (var a = 0; a < ids.length; a++) { var el = $(ids[a]); if (el) el.innerHTML = html; }
+
+    /* 시리즈 칩 — 고른 종류 안의 시리즈 (전체일 때는 모든 시리즈) */
+    var sbox = $('seriesChips');
+    if (!sbox) return;
+    var defs = S.cat === 'all' ? DEFS : catDefs(S.cat);
+    if (S.cat === 'word' || !defs.length) { sbox.innerHTML = ''; show('seriesChips', false); return; }
+    show('seriesChips', true);
+    var shtml = '';
+    if (S.cat !== 'all' && defs.length > 1) {
+      shtml += '<button type="button" class="schip' + (!S.sr ? ' on' : '') + '" data-sr="">모두 보기</button>';
+    }
+    for (var d = 0; d < defs.length; d++) {
+      var def = defs[d], on2 = (S.sr === def.key);
+      var cnt = (ITEMS[def.key] || []).length;
+      shtml += '<button type="button" class="schip' + (on2 ? ' on' : '') + '" data-sr="' + def.key + '">' +
+        '<span>' + esc(def.sym + ' ' + def.ko) + '</span>' + (cnt ? '<i>' + cnt + '</i>' : '') + '</button>';
+    }
+    sbox.innerHTML = shtml;
   }
 
-  function tickClock() {
-    var d = new Date();
-    setText('cClock', pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()));
+  /* ───────────── 첫 화면: 오늘의 코스 ───────────── */
+  var TARGET_TOTAL = 1800, PICK_CAP_SEC = 1800;
+  var WARM_MIN = 300, WARM_MAX = 540, MAIN_MIN = 1200;
+
+  function cloneItem(it, seg) {
+    return { v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, seg: seg || it.seg || '', sr: it.sr || '', qk: it.qk || '', gk: it.gk || '' };
   }
-  function startClock() {
-    if (S.clockTimer) return;
-    tickClock();
-    S.clockTimer = global.setInterval(tickClock, 1000) || null;
+  function buildCourse(dateStr, variant) {
+    variant = variant || 0;
+    dateStr = dateStr || todayStr();
+    var rng = mulberry32(hashSeed(dateStr + '#' + variant));
+    var mainPool = shuffle((RADIO.main || []).slice(), rng);
+    var mainItems = [];
+    if (mainPool.length) {
+      var first = cloneItem(mainPool[0], 'main');
+      mainItems.push(first);
+      var mainSec = first.sec || 0;
+      var midPool = shuffle((RADIO.mid || []).concat(RADIO.ep || []), rng);
+      var mi = 0;
+      while (mainSec < MAIN_MIN && mi < midPool.length && mainItems.length < 3) {
+        var extra = cloneItem(midPool[mi++], 'main');
+        mainItems.push(extra); mainSec += extra.sec || 0;
+      }
+    }
+    var mainTotal = mainItems.reduce(function (s, it) { return s + (it.sec || 0); }, 0);
+    var warmTarget = clamp(TARGET_TOTAL - mainTotal, WARM_MIN, WARM_MAX);
+    var warmPool = shuffle((RADIO.warm || []).slice(), rng);
+    var warmItems = [], warmSec = 0, wi = 0;
+    while (wi < warmPool.length && warmItems.length < 9) {
+      if (warmSec >= warmTarget && warmItems.length >= 5) break;
+      var w = cloneItem(warmPool[wi++], 'warm');
+      warmItems.push(w); warmSec += w.sec || 0;
+    }
+    return { key: dateStr + '#' + variant, date: dateStr, variant: variant,
+      warmSec: warmSec, mainSec: mainTotal, totalSec: warmSec + mainTotal,
+      items: warmItems.concat(mainItems) };
   }
-  function stopClock() {
-    if (S.clockTimer) { global.clearInterval(S.clockTimer); S.clockTimer = null; }
+  function renderHome() {
+    var c = S.course; if (!c) return;
+    setText('todayLabel', c.date.replace(/-/g, '.') + ' 코스');
+    setText('courseTotal', '약 ' + minutes(c.totalSec) + '분 · ' + c.items.length + '개 영상');
+    var warmItems = c.items.filter(function (it) { return it.seg === 'warm'; });
+    var mainItems = c.items.filter(function (it) { return it.seg !== 'warm'; });
+    var html = '<div class="seg"><div class="seg-h"><b>① 워밍업</b><span>' + minutes(c.warmSec) + '분 · ' + warmItems.length + '편</span></div>';
+    warmItems.forEach(function (it) { html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' + mmss(it.sec) + '</span></div>'; });
+    html += '</div><div class="seg"><div class="seg-h"><b>② 본 스토리</b><span>' + minutes(c.mainSec) + '분</span></div>';
+    mainItems.forEach(function (it) { html += '<div class="row"><span class="rt">' + esc(it.t) + '</span><span class="rv">' + mmss(it.sec) + '</span></div>'; });
+    html += '</div>';
+    var box = $('coursePreview'); if (box) box.innerHTML = html;
+    setText('variantNote', '오늘의 조합 ' + (c.variant + 1) + '번');
+  }
+  function toggleCoursePreview(force) {
+    var box = $('coursePreview'), btn = $('btnCourseToggle');
+    if (!box) return;
+    var open = (typeof force === 'boolean') ? force : !S.previewOpen;
+    S.previewOpen = open;
+    box.classList.toggle('hidden', !open);
+    if (btn) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = open ? '코스 순서 접기 ▴' : '코스 순서 보기 ▾';
+    }
   }
 
-  function scrollTop() {
-    try { if (typeof global.scrollTo === 'function') global.scrollTo(0, 0); } catch (e) {}
-  }
+  /* ───────────── 재생 ───────────── */
+  var player = null;
+  var YT_API_SRC = 'https://www.youtube.com/iframe_api';
+
+  function screenOfPlayerWrap() { return $('screenPlayer'); }
 
   function setScreen(name) {
     var prev = S.screen;
     S.screen = name;
     show('screenHome', name === 'home');
     show('screenPlayer', name === 'player');
-    if (name !== 'player') {
-      /* 재생 화면을 벗어나면 전체화면/가로 오버레이를 먼저 걷어 홈 화면이 가려지지 않게 합니다. */
-      exitFs();
-    }
-    if (name === 'home') {
-      stopClock();
-      setCurtain(false);
-      hideFinish();
-    }
+    show('screenQuiz', name === 'quiz');
+    show('screenWords', name === 'words');
+    show('screenWord', name === 'word');
+    if (name !== 'player') exitFs();
+    if (name === 'home') { stopClock(); setCurtain(false); hideFinish(); }
     if (prev !== name) {
-      renderTabs();
-      renderGrid();
+      if (name === 'home' || name === 'player') { renderChips(); renderList(); }
       scrollTop();
     }
   }
+  function scrollTop() { try { if (typeof global.scrollTo === 'function') global.scrollTo(0, 0); } catch (e) {} }
 
-  /* ───────────── 유튜브 플레이어 ───────────── */
   function ensureYT(cb) {
     if (player) { if (typeof cb === 'function') cb(); return; }
     if (S.ytFailed) { if (typeof cb === 'function') cb(); return; }
     if (global.YT && global.YT.Player) { createPlayer(cb); return; }
-
     var settled = false;
     global.onYouTubeIframeAPIReady = function () { settled = true; createPlayer(cb); };
     var tag = global.document.createElement('script');
-    tag.src = YT_API_SRC;
-    tag.async = true;
-    tag.onerror = function () {
-      if (settled) return;
-      S.ytFailed = true; showPlayHint(true);
-      if (typeof cb === 'function') cb();
-    };
+    tag.src = YT_API_SRC; tag.async = true;
+    tag.onerror = function () { if (settled) return; S.ytFailed = true; showPlayHint(true); if (typeof cb === 'function') cb(); };
     (global.document.head || global.document.body).appendChild(tag);
     global.setTimeout(function () {
       if (settled || player) return;
-      if (!(global.YT && global.YT.Player)) {
-        S.ytFailed = true; showPlayHint(true);
-        if (typeof cb === 'function') cb();
-      }
+      if (!(global.YT && global.YT.Player)) { S.ytFailed = true; showPlayHint(true); if (typeof cb === 'function') cb(); }
     }, 12000);
   }
-
   function createPlayer(cb) {
-    var host = $('ytFrame');
-    if (!host) return;
+    var host = $('ytFrame'); if (!host) return;
     try {
       player = new global.YT.Player(host, {
-        width: '100%',
-        height: '100%',
-        videoId: '',
-        playerVars: {
-          autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1,
-          controls: 1, fs: 1, iv_load_policy: 3
-        },
+        width: '100%', height: '100%', videoId: '',
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 1, fs: 1, iv_load_policy: 3 },
         events: {
           onReady: function () {
             S.ytReady = true;
@@ -534,59 +678,48 @@
             if (st === 2) { S.playing = false; S.paused = true; updateNowPlaying(); releaseWakeLock(); }
           },
           onError: function () {
-            /* 영상 하나가 막혀도 코스가 멈추지 않게 다음으로 넘어갑니다.
-               마지막 영상이 막힌 경우에는 코스 끝 화면을 띄워 멈추지 않게 합니다. */
             global.setTimeout(function () {
               if (S.index >= S.queue.length - 1) {
-                S.playing = false; S.paused = false;
-                releaseWakeLock(); updateNowPlaying(); showFinish();
+                if (S.mode === 'random' || S.mode === 'seq') { S.index = 0; loadCurrent(true); updateNowPlaying(); return; }
+                S.playing = false; S.paused = false; releaseWakeLock(); updateNowPlaying(); showFinish();
               } else next(true);
             }, 800);
           }
         }
       });
-    } catch (err) {
-      S.ytFailed = true;
-      showPlayHint(true);
-      if (typeof cb === 'function') cb();
-    }
+    } catch (err) { S.ytFailed = true; showPlayHint(true); if (typeof cb === 'function') cb(); }
   }
+  function showPlayHint(on) { show('playHint', !!on); }
 
-  function showPlayHint(on) {
-    show('playHint', !!on);
+  function markWatched(it) {
+    if (!it || !it.gk) return;
+    if (!VID[it.gk]) { VID[it.gk] = 1; saveVid(); }
+    if (!SEEN[it.gk]) { SEEN[it.gk] = 1; saveSeen(); }
+    if (BEST[it.gk] && !GEMS[it.gk]) { GEMS[it.gk] = 1; saveGem(); sndGem(); bumpGem(); toast('💎 보석을 얻었어요!'); }
   }
 
   function loadCurrent(autoplay) {
     var it = S.queue[S.index];
     if (!it) return;
     updateNowPlaying();
+    markWatched(it);
     if (!player) {
       S.pendingPlay = true;
-      ensureYT(function () {
-        if (player) { S.pendingPlay = false; loadCurrent(autoplay); }
-        else showPlayHint(true);
-      });
+      ensureYT(function () { if (player) { S.pendingPlay = false; loadCurrent(autoplay); } else showPlayHint(true); });
       return;
     }
     try {
       if (autoplay === false) player.cueVideoById(it.v);
       else player.loadVideoById(it.v);
-    } catch (e) { /* 아래 playCurrent 에서 다시 시도 */ }
+    } catch (e) {}
     if (autoplay !== false) playCurrent();
   }
-
   function playCurrent() {
     if (!player) return;
-    try {
-      if (typeof player.playVideo === 'function') player.playVideo();
-    } catch (e) {}
-    S.playing = true;
-    S.paused = false;
-    showPlayHint(false);
-    updateNowPlaying();
-    acquireWakeLock();
+    try { if (typeof player.playVideo === 'function') player.playVideo(); } catch (e) {}
+    S.playing = true; S.paused = false;
+    showPlayHint(false); updateNowPlaying(); acquireWakeLock();
   }
-
   function togglePause() {
     if (!player) { loadCurrent(true); return; }
     try {
@@ -595,197 +728,412 @@
     } catch (e) {}
     updateNowPlaying();
   }
-
   function onEnded() {
-    if (S.index < S.queue.length - 1) {
-      S.index += 1;
-      loadCurrent(true);
-      updateNowPlaying();
-      return;
-    }
-    S.playing = false;
-    S.paused = false;
-    releaseWakeLock();
-    updateNowPlaying();
-    showFinish();
+    if (S.index < S.queue.length - 1) { S.index += 1; loadCurrent(true); updateNowPlaying(); return; }
+    if (S.mode === 'random') { reshuffleQueue(); S.index = 0; loadCurrent(true); updateNowPlaying(); return; }
+    if (S.mode === 'seq') { S.index = 0; loadCurrent(true); updateNowPlaying(); return; }
+    S.playing = false; S.paused = false;
+    releaseWakeLock(); updateNowPlaying(); showFinish();
   }
-
   function next(force) {
     if (!S.queue.length) return;
-    if (S.index < S.queue.length - 1) {
-      S.index += 1;
-      loadCurrent(true);
-      updateNowPlaying();
-      return;
-    }
+    if (S.index < S.queue.length - 1) { S.index += 1; loadCurrent(true); updateNowPlaying(); return; }
+    if (S.mode === 'random') { reshuffleQueue(); S.index = 0; loadCurrent(true); updateNowPlaying(); return; }
+    if (S.mode === 'seq') { S.index = 0; loadCurrent(true); updateNowPlaying(); return; }
     if (force) return;
-    S.playing = false;
-    releaseWakeLock();
-    showFinish();
+    S.playing = false; releaseWakeLock(); showFinish();
   }
-
   function prev() {
     if (!S.queue.length) return;
     if (S.index > 0) { S.index -= 1; loadCurrent(true); updateNowPlaying(); }
-    else { loadCurrent(true); }
+    else loadCurrent(true);
+  }
+  function reshuffleQueue() {
+    var list = currentList().map(function (it) { return cloneItem(it); });
+    if (list.length) S.queue = shuffle(list);
   }
 
-  /* ───────────── 재생 시작 · 코스 전환 ───────────── */
+  /* 재생 목록 시작 — 지금 고른 목록(전체·종류·시리즈) 그대로 */
+  function startList(mode) {
+    var list = currentList();
+    if (!list.length) {
+      if (!BD && (S.cat === 'blocks' || S.cat === 'alpha')) { toast('블록스 영상을 불러오는 중이에요'); loadBlocks(); }
+      else toast('영상이 없어요');
+      return;
+    }
+    var q = list.map(function (it) { return cloneItem(it); });
+    if (mode === 'random') shuffle(q);
+    S.queue = q; S.index = 0; S.mode = mode;
+    S.queueLabel = filterLabel() + (mode === 'random' ? ' 🔀 랜덤' : ' ▶ 순서대로');
+    S.finished = false; hideFinish();
+    setScreen('player'); setCurtain(false);
+    updateNowPlaying(); loadCurrent(true);
+    global.setTimeout(function () { if (!S.playing) showPlayHint(true); }, 2500);
+  }
+
   function start(course) {
     var c = course || S.course || buildCourse(todayStr(), S.variant);
     S.course = c;
-    S.queue = c.items.slice();
-    S.index = 0;
+    S.queue = c.items.map(function (it) { return cloneItem(it); });
+    S.index = 0; S.mode = 'course';
     S.queueLabel = '🎧 오늘의 코스';
-    S.finished = false;
-    hideFinish();
-    setScreen('player');
-    setCurtain(false);
-    updateNowPlaying();
-    loadCurrent(true);
-    /* 유튜브가 첫 프레임을 그릴 시간을 조금 준 뒤 안내를 띄웁니다. */
+    S.finished = false; hideFinish();
+    setScreen('player'); setCurtain(false);
+    updateNowPlaying(); loadCurrent(true);
     global.setTimeout(function () { if (!S.playing) showPlayHint(true); }, 2500);
     return c;
   }
-
-  function restartCourse() {
-    return start(S.course || buildCourse(todayStr(), S.variant));
-  }
-
-  /* 🔀 랜덤 코스 이어듣기: 듣던 순서 뒤에 새 랜덤 코스를 붙이고 그 첫 영상부터 재생합니다. */
+  function restartCourse() { return start(S.course || buildCourse(todayStr(), S.variant)); }
   function randomContinue() {
-    S.variant = (S.variant || 0) + 1;
-    var c = buildCourse(todayStr(), S.variant);
+    var list = currentList().map(function (it) { return cloneItem(it); });
+    if (!list.length) return;
+    shuffle(list);
     var at = (S.queue || []).length;
-    S.course = c;
-    S.queue = (S.queue || []).concat(c.items.slice());
+    S.queue = (S.queue || []).concat(list);
     S.index = at;
-    S.queueLabel = '🔀 랜덤 코스 ' + (S.variant + 1) + '번째';
-    S.finished = false;
-    hideFinish();
+    S.mode = 'random';
+    S.queueLabel = filterLabel() + ' 🔀 랜덤';
+    S.finished = false; hideFinish();
     if (S.screen !== 'player') setScreen('player');
-    updateNowPlaying();
-    loadCurrent(true);
-    return c;
+    updateNowPlaying(); loadCurrent(true);
   }
-
   function changeCourse(opts) {
     opts = opts || {};
     S.variant = (S.variant || 0) + 1;
     var c = buildCourse(todayStr(), S.variant);
     S.course = c;
-    if (opts.keepScreen === 'home' || S.screen === 'home') {
-      renderHome();
-      if (opts.autoplay) start(c);
-      return c;
-    }
-    start(c);
-    return c;
+    if (S.screen === 'home' && !opts.autoplay) { renderHome(); return c; }
+    return start(c);
   }
-
   function extendCourse() {
     S.variant = (S.variant || 0) + 1;
     var c = buildCourse(todayStr(), S.variant);
     var atEnd = S.index >= S.queue.length - 1;
     var startAt = S.queue.length;
-    S.queue = S.queue.concat(c.items);
-    S.course = c;
-    S.finished = false;
-    hideFinish();
-    renderQueue();
-    setText('npOrder', (S.index + 1) + ' / ' + S.queue.length);
-    if (atEnd || !S.playing) {
-      S.index = startAt;
-      loadCurrent(true);
-    }
+    S.queue = S.queue.concat(c.items.map(function (it) { return cloneItem(it); }));
+    S.course = c; S.finished = false; hideFinish();
+    if (atEnd || !S.playing) { S.index = startAt; loadCurrent(true); }
     updateNowPlaying();
     return c;
   }
 
-  /* 🎬 썸네일을 눌렀을 때: 그 영상부터, 같은 그룹의 다음 영상들로 자연스럽게 이어집니다. */
+  /* 카드 누르기: 지금 고른 목록의 그 영상부터 순서대로 */
   function playItem(v) {
-    var item = findItem(v);
+    var item = itemByVid(v);
     if (!item) return false;
-    if (S.screen === 'player' && currentVideoId() === v) {
+    if (S.screen === 'player' && S.queue[S.index] && S.queue[S.index].v === v) {
       if (S.paused) togglePause(); else if (!S.playing) playCurrent();
       return true;
     }
-    var fromPlayer = (S.screen === 'player');
-    var group = groupItems(item.g);
-    var startAt = 0;
-    for (var i = 0; i < group.length; i++) { if (group[i].v === v) { startAt = i; break; } }
-    var items = [];
-    var seg = groupInfo(item.g).seg;
-    var acc = 0;
-    /* 누른 영상부터 그 그룹의 다음 영상들로 30분쯤 이어 듣습니다(최소 두 곡). */
-    for (var j = startAt; j < group.length; j++) {
-      if (items.length >= 2 && acc >= PICK_CAP_SEC) break;
-      items.push(cloneItem(group[j], seg));
-      acc += group[j].sec || 0;
-    }
-    if (!items.length) items = [cloneItem(item, seg)];
-
-    S.queue = items;
-    S.index = 0;
-    S.queueLabel = groupInfo(item.g).label + ' 이어듣기';
-    S.finished = false;
-    hideFinish();
-    S.filter = item.g;
-    if (S.screen === 'player') { renderTabs(); renderGrid(); }
-    setScreen('player');
-    setCurtain(false);
-    updateNowPlaying();
-    loadCurrent(true);
+    var list = currentList();
+    var at = 0, found = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].v === v) { found = i; break; } }
+    if (found < 0) { list = [item]; found = 0; }
+    S.queue = list.slice(found).map(function (it) { return cloneItem(it); });
+    S.index = 0; S.mode = 'seq';
+    S.queueLabel = filterLabel() + ' ▶ 이어서';
+    S.finished = false; hideFinish();
+    var wasPlayer = (S.screen === 'player');
+    setScreen('player'); setCurtain(false);
+    updateNowPlaying(); loadCurrent(true);
     global.setTimeout(function () { if (!S.playing) showPlayHint(true); }, 2500);
-    if (fromPlayer) {
+    if (wasPlayer) {
       var pl = global.document.querySelector('.player');
-      if (pl && typeof pl.scrollIntoView === 'function') {
-        try { pl.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-        catch (e) { try { pl.scrollIntoView(); } catch (e2) {} }
-      }
+      if (pl && typeof pl.scrollIntoView === 'function') { try { pl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
     }
     return true;
   }
 
   function goHome() {
     try { if (player && player.stopVideo) player.stopVideo(); } catch (e) {}
-    S.playing = false;
-    S.paused = false;
+    S.playing = false; S.paused = false;
     releaseWakeLock();
     if (S.course) renderHome();
     setScreen('home');
   }
-
   function showFinish() {
     S.finished = true;
-    /* 코스 끝 화면이 전체화면·가로 오버레이 뒤에 가려지지 않게 먼저 걷어냅니다. */
     exitFs();
     setText('fSub', S.queue.length + '개 영상을 다 들었어요. 더 들을까요?');
-    show('finish', true);
-    setCurtain(false);
+    show('finish', true); setCurtain(false);
   }
   function hideFinish() { show('finish', false); }
+
+  /* ───────────── 듣는 순서 · 지금 재생 ───────────── */
+  function currentVideoId() {
+    if (S.screen !== 'player') return '';
+    if (!S.queue || !S.queue.length) return '';
+    var it = S.queue[S.index];
+    return it ? it.v : '';
+  }
+  function updatePlayingMarks() {
+    var d = global.document; if (!d) return;
+    var cur = currentVideoId();
+    var cards = d.querySelectorAll('.vcard');
+    for (var i = 0; i < cards.length; i++) {
+      var on = !!cur && cards[i].getAttribute('data-v') === cur;
+      cards[i].classList.toggle('playing', on);
+      cards[i].setAttribute('aria-current', on ? 'true' : 'false');
+    }
+  }
+  function renderQueue() {
+    var box = $('queueList'); if (!box) return;
+    if (!S.queue || !S.queue.length) { box.innerHTML = ''; return; }
+    var len = S.queue.length;
+    var from = Math.max(0, S.index - 3);
+    var to = Math.min(len, from + 45);
+    var html = '';
+    if (from > 0) html += '<div class="q"><span class="qtx"><b>… 앞 ' + from + '편</b></span></div>';
+    for (var i = from; i < to; i++) {
+      var it = S.queue[i];
+      var cls = i < S.index ? 'q past' : (i === S.index ? 'q now' : 'q');
+      var mark = i < S.index ? '✓' : (i === S.index ? (S.paused ? '⏸' : (S.playing ? '▶' : '•')) : '');
+      html += '<div class="' + cls + '" data-i="' + i + '">' +
+        '<span class="qth"><img src="' + thumbUrl(it.v) + '" alt="" loading="lazy" decoding="async"><i class="qn">' + (i + 1) + '</i></span>' +
+        '<span class="qtx"><b>' + esc(it.t) + '</b><i>' + esc(it.ch || '') + (it.sec ? ' · ' + mmss(it.sec) : '') + '</i></span>' +
+        '<span class="qm">' + mark + '</span></div>';
+    }
+    if (to < len) html += '<div class="q"><span class="qtx"><b>… 뒤 ' + (len - to) + '편</b></span></div>';
+    box.innerHTML = html;
+  }
+  function updateQuizBtn() {
+    var it = S.queue && S.queue[S.index];
+    var btn = $('btnQuiz'); if (!btn) return;
+    var qz = it && it.qk ? QUIZ[it.qk] : null;
+    if (!qz || !qz.length) { show('btnQuiz', false); return; }
+    show('btnQuiz', true);
+    var done = it.gk && GEMS[it.gk];
+    btn.className = 'qbtn' + (done ? ' done' : '');
+    btn.innerHTML = (done ? '💎 학습활동 다시 풀기' : '✏️ 학습활동 ' + qz.length + '문제');
+  }
+  function updateNowPlaying() {
+    var it = S.queue && S.queue[S.index];
+    setText('qLabel', S.queueLabel || '듣는 순서');
+    if (it) {
+      setText('npTitle', it.t);
+      setText('npMeta', (it.ch || '') + (it.sec ? ' · ' + mmss(it.sec) : ''));
+      setText('npOrder', (S.index + 1) + ' / ' + S.queue.length);
+      setText('cTitle', it.t);
+      setText('cOrder', (S.index + 1) + ' / ' + S.queue.length);
+      var left = 0;
+      for (var i = S.index; i < Math.min(S.queue.length, S.index + 60); i++) left += (S.queue[i].sec || 0);
+      setText('qNote', '남은 ' + (S.queue.length - S.index) + '편' + (left ? ' · 약 ' + minutes(left) + '분' : ''));
+    } else { setText('qNote', ''); }
+    setText('cPlay', S.paused ? '▶️' : '⏸');
+    setText('btnPause', S.paused ? '▶️ 다시 재생' : '⏸ 일시정지');
+    renderQueue(); updatePlayingMarks(); updateQuizBtn();
+  }
+
+  /* ───────────── 학습활동(퀴즈) ───────────── */
+  var QS = { qk: '', gk: '', back: 'player', title: '', qi: 0, tries: 0, total: 0, firstRight: 0, reveal: false, dead: [], finished: false, newGem: false, busy: false, autoT: null };
+  function qTypeLabel(q) {
+    return q.askEn ? '영어' : (q.t === 'say' ? '듣기' : q.t === 'build' ? '글자 조립' : q.t === 'pic' ? '그림' :
+      q.t === 'count' ? '세기' : q.t === 'calc' ? '계산' : q.t === 'cmp' ? '크기 비교' : q.t === 'next' ? '다음 수' : '생각하기');
+  }
+  function blockColors(n) {
+    var pal = ['#ff5a5f', '#ffb020', '#3ec1a0', '#5b8def', '#a259ff', '#ff7ab6'];
+    var out = '';
+    for (var i = 0; i < n; i++) out += '<i style="background:' + pal[i % pal.length] + '"></i>';
+    return out;
+  }
+  function qVisual(q) {
+    if (q.t === 'count') return '<div class="blkrow">' + blockColors(q.blocks || 1) + '</div>';
+    if (q.t === 'calc') return '<div class="eq">' + esc(q.calc || '') + ' = ?</div>';
+    if (q.t === 'build') return '<div class="parts">' + (q.parts || []).map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('<em style="font-style:normal;font-size:1.2rem">+</em>') + '</div>';
+    if (q.t === 'pic') return '<div class="pic">' + esc(q.emoji || '') + '</div>';
+    if (q.t === 'say') return '<button class="speakerbig" type="button" data-say="' + esc(q.say) + '" aria-label="다시 듣기">🔊</button>';
+    return '';
+  }
+  function openQuiz(qk, gk, back, title) {
+    var qs = QUIZ[qk];
+    if (!qs || !qs.length) return;
+    try { if (player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
+    QS = { qk: qk, gk: gk || '', back: back || (S.screen === 'player' ? 'player' : 'home'), title: title || '',
+      qi: 0, tries: 0, total: qs.length, firstRight: 0, reveal: false, dead: [], finished: false, newGem: false, busy: false, autoT: null };
+    renderQuiz();
+    setScreen('quiz');
+    var q = qs[0];
+    if (q && q.t === 'say') global.setTimeout(function () { speak(q.say, 'en-US', .85); }, 320);
+  }
+  function renderQuiz() {
+    var box = $('screenQuiz'); if (!box) return;
+    var qs = QUIZ[QS.qk] || [];
+    if (!qs.length) { box.innerHTML = ''; return; }
+    if (QS.finished) { box.innerHTML = resultHtml(qs); return; }
+    var q = qs[QS.qi];
+    var opts = (q.opts || []).map(function (o, k) {
+      var ko = q.optsKo && q.optsKo[k] ? '<small>' + esc(q.optsKo[k]) + '</small>' : '';
+      var cls = 'opt';
+      if (QS.reveal || QS.tries >= 2) {
+        if (k === q.a) cls += ' right';
+        else if (QS.dead.indexOf(k) >= 0) cls += ' wrong dead';
+      } else if (QS.dead.indexOf(k) >= 0) cls += ' dead';
+      return '<button type="button" class="' + cls + '" data-pick="' + k + '"' + ((QS.dead.indexOf(k) >= 0 || QS.reveal) ? ' disabled' : '') + '>' +
+        '<span class="idx">' + (k + 1) + '</span><span class="lbl">' + esc(o) + ko + '</span></button>';
+    }).join('');
+    var fb = '';
+    if (QS.tries === 1 && !QS.reveal) fb = '<div class="fb hint show">아차! <b>한 번 더</b> 생각해 볼까요? 💪</div>';
+    else if (QS.reveal) {
+      fb = '<div class="fb ' + (QS.tries === 0 ? 'good' : 'ans') + ' show">' +
+        (QS.tries === 0 ? '정답이야! 🎉 ' : '이게 정답이에요! ') + esc(q.why || '') + '</div>';
+    }
+    var askKo = q.askEn ? '<div class="askEn">' + esc(q.askEn) + '</div><div class="askKo">' + esc(q.ask) + '</div>'
+      : '<div class="ask"><span>' + esc(q.ask) + '</span><button type="button" class="spk" data-read="' + esc(q.ask) + '" data-lang="ko-KR" aria-label="읽어 주기">🔊</button></div>';
+    var extraSpk = q.askEn ? '<button type="button" class="mini" style="margin-top:10px" data-read="' + esc(q.askEn + '. ' + (q.opts || []).join(', ')) + '" data-lang="en-US">🔊 영어로 듣기</button>' : '';
+    box.innerHTML = '<div class="qz">' +
+      '<div class="qbar"><button type="button" class="icbtn" data-qback="1" aria-label="뒤로">←</button>' +
+      '<span class="pbar"><i style="width:' + Math.round((QS.qi + 1) / qs.length * 100) + '%"></i></span>' +
+      '<span class="num">' + (QS.qi + 1) + ' / ' + qs.length + '</span></div>' +
+      (QS.title ? '<div class="listh" style="margin:0 2px 6px"><b>' + esc(QS.title) + '</b><span>학습활동</span></div>' : '') +
+      '<div class="qcard"><span class="qtype">' + qTypeLabel(q) + '</span>' + askKo + extraSpk +
+      '<div class="vis">' + qVisual(q) + '</div>' +
+      '<div class="opts">' + opts + '</div>' + fb +
+      '<button type="button" class="nextbtn ' + (QS.reveal ? 'show' : '') + '" data-qnext="1">' + (QS.qi + 1 === qs.length ? '결과 보기 🎉' : '다음 문제 →') + '</button>' +
+      '</div></div>';
+  }
+  function resultHtml(qs) {
+    var got = !!QS.newGem;
+    var again = '';
+    if (!got && !GEMS[QS.gk]) {
+      again = '<button type="button" class="bigbtn" data-qvideo="1">▶ 영상 보고 보석 받기</button>';
+    }
+    return '<div class="result">' +
+      '<div style="position:relative">' + (got ? '<div class="gemwin">💎</div><span class="spark" style="left:-52px;top:6px">✨</span><span class="spark" style="right:-54px;top:22px;animation-delay:.3s">✨</span><span class="spark" style="left:-26px;bottom:-4px;animation-delay:.6s">⭐</span><span class="spark" style="right:-30px;bottom:2px;animation-delay:.9s">✨</span>' : '<div class="gemwin">🌟</div>') + '</div>' +
+      '<h2>' + (got ? '보석을 얻었어요!' : '학습활동 끝!') + '</h2>' +
+      '<div class="score">' + QS.total + '문제 중 ' + QS.firstRight + '개 맞혔어요</div>' +
+      '<p>' + (got ? '영상 보고 학습까지, 보석 하나 획득!' : (GEMS[QS.gk] ? '이미 받은 보석이에요. 다시 봐도 좋아요!' : '영상을 먼저 보면 보석을 받을 수 있어요')) + '</p>' +
+      '<div class="btns">' + again +
+      '<button type="button" class="bigbtn ghost" data-qback="1">닫기</button>' +
+      '<button type="button" class="mini" data-qhome="1">🏠 처음으로</button></div></div>';
+  }
+  function itemByIdGk(gk) {
+    for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].gk === gk) return CATALOG[i];
+    return null;
+  }
+  function playByGk(gk) {
+    var it = itemByIdGk(gk);
+    if (!it) return false;
+    /* 그 영상이 있는 시리즈로 목록을 맞추고 그 영상부터 재생합니다(학습활동 결과 화면에서). */
+    if (it.sr) { S.cat = it.cat; S.sr = it.sr; S.limit = 48; renderChips(); }
+    return playItem(it.v);
+  }
+  function finishQuiz() {
+    var prev = BEST[QS.gk] || 0;
+    if (QS.firstRight > prev || !(QS.gk in BEST)) { BEST[QS.gk] = Math.max(prev, QS.firstRight); saveBest(); }
+    QS.newGem = false;
+    if (VID[QS.gk] && !GEMS[QS.gk]) { GEMS[QS.gk] = 1; saveGem(); QS.newGem = true; sndGem(); }
+    if (!GEMS[QS.gk] && !VID[QS.gk]) sndGood();
+    QS.finished = true;
+    renderQuiz();
+    bumpGem();
+  }
+  function advanceQuiz() {
+    if (QS.autoT) { clearTimeout(QS.autoT); QS.autoT = null; }
+    if (QS.busy) return;
+    QS.busy = true; global.setTimeout(function () { QS.busy = false; }, 260);
+    var qs = QUIZ[QS.qk] || [];
+    if (QS.qi + 1 < qs.length) {
+      QS.qi++; QS.tries = 0; QS.reveal = false; QS.dead = [];
+      renderQuiz();
+      var q = qs[QS.qi];
+      if (q && q.t === 'say') global.setTimeout(function () { speak(q.say, 'en-US', .85); }, 320);
+    } else finishQuiz();
+  }
+  function closeQuiz() {
+    if (QS.back === 'player') setScreen('player');
+    else setScreen('home');
+    updateNowPlaying();
+  }
+
+  /* ───────────── 사이트워드 100 ───────────── */
+  function openWords() {
+    S.cat = 'word'; S.sr = '';
+    renderChips();
+    var box = $('screenWords');
+    if (!box) return;
+    if (!SW.length) {
+      box.innerHTML = '<div class="qbar"><button type="button" class="icbtn" data-wordsback="1">←</button><span class="num">사이트워드 100</span></div>' +
+        '<div class="loading">단어 카드를 불러오는 중이에요…</div>';
+      loadBlocks(function () {
+        SW = (BD && BD.sw) ? BD.sw : [];
+        if (S.screen === 'words') openWords();
+      });
+      setScreen('words');
+      return;
+    }
+    var chips = SW.map(function (w, i) { return '<button type="button" class="swchip" data-word="' + i + '">' + esc(w.word) + '</button>'; }).join('');
+    box.innerHTML = '<div class="qbar"><button type="button" class="icbtn" data-wordsback="1" aria-label="뒤로">←</button>' +
+      '<span class="pbar"><i style="width:100%"></i></span><span class="num">100단어</span></div>' +
+      '<div class="swhead" style="margin-top:2px"><span class="word" style="font-size:1.5rem">사이트워드 100</span></div>' +
+      '<div class="swnote">자주 나오는 영어 단어 100개 · 눌러서 문장까지 들어요</div>' +
+      '<div class="swgrid">' + chips + '</div>';
+    setScreen('words');
+  }
+  function openWord(i) {
+    var w = SW[i]; if (!w) { openWords(); return; }
+    var box = $('screenWord');
+    var sents = (w.sentences || []).map(function (x, k) {
+      return '<div class="sent" data-si="' + k + '"><span class="n">' + (k + 1) + '</span><span class="tx">' +
+        '<span class="en">' + esc(x.en) + '</span><span class="ko">' + esc(x.ko) + '</span></span>' +
+        '<button type="button" class="snd" data-read="' + esc(x.en) + '" data-lang="en-US">🔊</button></div>';
+    }).join('');
+    box.innerHTML = '<div class="qbar"><button type="button" class="icbtn" data-wordsback="1" aria-label="뒤로">←</button>' +
+      '<span class="pbar"><i style="width:' + Math.round((i + 1) / SW.length * 100) + '%"></i></span>' +
+      '<span class="num">' + (i + 1) + ' / ' + SW.length + '</span></div>' +
+      '<div class="swhead"><span class="word">' + esc(w.word) + '</span><span class="ko">' + esc(w.word_ko) + '</span></div>' +
+      '<div class="swnote">' + esc(w.note || '') + '</div>' +
+      '<div class="swbtns"><button type="button" data-read="' + esc(w.word) + '" data-lang="en-US">🔊 보통</button>' +
+      '<button type="button" data-read="' + esc(w.word) + '" data-lang="en-US" data-rate="0.55">🐢 천천히</button></div>' +
+      '<button type="button" class="mini" data-playall="' + i + '">🔁 문장 10개 이어 듣기</button>' +
+      '<div class="slist">' + sents + '</div>' +
+      '<div class="swbtns">' + (i > 0 ? '<button type="button" data-word="' + (i - 1) + '">← 이전 단어</button>' : '') +
+      (i < SW.length - 1 ? '<button type="button" data-word="' + (i + 1) + '">다음 단어 →</button>' : '') + '</div>';
+    setScreen('word');
+  }
+  var swStop = false;
+  function playAllSentences(i) {
+    var w = SW[i]; if (!w) return;
+    var list = (w.sentences || []).slice();
+    swStop = false;
+    var k = 0;
+    function mark(n, on) { var el = global.document.querySelector('.sent[data-si="' + n + '"]'); if (el) el.classList.toggle('on', !!on); }
+    function done() { for (var n = 0; n < list.length; n++) mark(n, false); }
+    function step() {
+      if (swStop || k >= list.length) { done(); return; }
+      mark(k - 1, false); mark(k, true);
+      var advanced = false;
+      function nxt() { if (advanced) return; advanced = true; if (swStop) return; k++; global.setTimeout(step, 420); }
+      try {
+        var u = new global.SpeechSynthesisUtterance(list[k].en);
+        u.lang = 'en-US'; u.rate = .84;
+        var v = voices.filter(function (x) { return (x.lang || '').toLowerCase().indexOf('en') === 0; })[0];
+        if (v) u.voice = v;
+        u.onend = nxt; u.onerror = nxt;
+        global.speechSynthesis.cancel();
+        global.speechSynthesis.speak(u);
+        global.setTimeout(function () { if (!advanced) nxt(); }, Math.max(1800, list[k].en.length * 80));
+      } catch (e) { global.setTimeout(function () { if (!advanced) nxt(); }, 1400); }
+    }
+    step();
+  }
 
   /* ───────────── 커튼 모드 ───────────── */
   function setCurtain(on) {
     S.curtain = !!on;
-    var el = $('curtain');
-    if (el) el.classList.toggle('open', S.curtain);
+    var el = $('curtain'); if (el) el.classList.toggle('open', S.curtain);
     if (global.document) global.document.body.classList.toggle('curtain-on', S.curtain);
-    if (S.curtain) { startClock(); updateNowPlaying(); }
-    else { stopClock(); }
+    if (S.curtain) { startClock(); updateNowPlaying(); } else stopClock();
   }
+  function tickClock() {
+    var d = new Date();
+    setText('cClock', pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()));
+  }
+  function startClock() { if (S.clockTimer) return; tickClock(); S.clockTimer = global.setInterval(tickClock, 1000) || null; }
+  function stopClock() { if (S.clockTimer) { global.clearInterval(S.clockTimer); S.clockTimer = null; } }
 
-  /* ───────────── 화면 꽉 채우기 · 가로로 크게 (v4) ─────────────
-     · '가로로 크게'는 requestFullscreen() 도 screen.orientation.lock() 도 쓰지 않고,
-       CSS position:fixed 90도 회전 오버레이(body.fs-land) 하나만 띄웁니다.
-       (reading/index.html 과 같은 방식)
-     · resize / orientationchange 에서 회전 상태를 자동으로 켜거나 끄지 않습니다.
-       회전은 오직 사용자가 '가로로 크게' · '가로 회전/세로 복귀' · '작게 보기'를 눌렀을 때만 바뀝니다.
-       → 가로↔세로가 저절로 반복되는 일이 없습니다. */
+  /* ───────────── 화면 꽉 채우기 · 가로로 크게 ───────────── */
   function natFsEl() {
-    var d = global.document;
-    if (!d) return null;
+    var d = global.document; if (!d) return null;
     return d.fullscreenElement || d.webkitFullscreenElement || null;
   }
   function isPortraitView() {
@@ -796,7 +1144,6 @@
   function fsBtnLabel() {
     setText('ytFsLand', S.fsLand ? '🔄 세로로 보기' : '🔄 가로로 크게');
     setText('ytFsRot', S.fsLand ? '🔄 세로 복귀' : '🔄 가로 회전');
-    /* 이미 가로 화면(태블릿)에서는 돌릴 것이 없으므로 오버레이의 회전 버튼을 감춥니다. */
     var rot = $('ytFsRot');
     if (rot) rot.classList.toggle('hidden', !S.fsLand && !isPortraitView());
   }
@@ -807,36 +1154,27 @@
   }
   function exitFs() {
     if (!global.document) return;
-    S.fsPseudo = false;
-    setFsLand(false);
+    S.fsPseudo = false; setFsLand(false);
     global.document.body.classList.remove('fs-on', 'fs-native');
     var n = natFsEl();
-    if (n) {
-      try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); }
-      catch (e) {}
-    }
+    if (n) { try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); } catch (e) {} }
   }
   function enterFsLand() {
     if (!global.document || S.screen !== 'player') return;
     var n = natFsEl();
-    if (n) {
-      try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); }
-      catch (e) {}
-    }
+    if (n) { try { (global.document.exitFullscreen || global.document.webkitExitFullscreen || function () {}).call(global.document); } catch (e) {} }
     global.document.body.classList.remove('fs-native');
     S.fsPseudo = true;
     global.document.body.classList.add('fs-on');
-    /* 폰·태블릿이 세로일 때만 90도 회전. 이미 가로 화면이면 회전 없이 꽉 채우기만. */
     setFsLand(isPortraitView());
   }
   function toggleFsRot() {
-    if (S.fsLand) { setFsLand(false); return; }            /* 세로 복귀: 오버레이는 두고 회전만 해제 */
-    if (!isPortraitView()) return;                        /* 이미 가로 화면이면 돌리지 않음 */
+    if (S.fsLand) { setFsLand(false); return; }
+    if (!isPortraitView()) return;
     if (!S.fsPseudo && !natFsEl()) { enterFsLand(); return; }
     setFsLand(true);
   }
   function enterFs() {
-    /* ⛶ 화면 꽉 채우기: 회전 없이 지금 방향 그대로 전체화면만 */
     if (!global.document || S.screen !== 'player') return;
     if (S.fsPseudo || natFsEl()) return;
     var host = global.document.querySelector('#screenPlayer .player');
@@ -844,11 +1182,10 @@
     var fn = host.requestFullscreen || host.webkitRequestFullscreen;
     if (!fn) { S.fsPseudo = true; global.document.body.classList.add('fs-on'); return; }
     var p = null;
-    try { p = fn.call(host); }
-    catch (e) { S.fsPseudo = true; global.document.body.classList.add('fs-on'); return; }
+    try { p = fn.call(host); } catch (e) { S.fsPseudo = true; global.document.body.classList.add('fs-on'); return; }
     if (p && typeof p.then === 'function') {
       p.then(function () { global.document.body.classList.add('fs-native'); })
-       .catch(function () { S.fsPseudo = true; global.document.body.classList.add('fs-on'); });   /* 기기가 거절하면 오버레이로 */
+       .catch(function () { S.fsPseudo = true; global.document.body.classList.add('fs-on'); });
     } else {
       global.setTimeout(function () {
         if (!global.document) return;
@@ -857,46 +1194,30 @@
       }, 160);
     }
   }
-  function toggleFs() {
-    if (S.fsPseudo || natFsEl()) exitFs();
-    else enterFs();
-  }
+  function toggleFs() { if (S.fsPseudo || natFsEl()) exitFs(); else enterFs(); }
 
-  /* ───────────── 화면 꺼짐 방지 (Wake Lock) ───────────── */
-  function wakeSupported() {
-    return !!(global.navigator && global.navigator.wakeLock && typeof global.navigator.wakeLock.request === 'function');
-  }
+  /* ───────────── 화면 꺼짐 방지 ───────────── */
   function acquireWakeLock() {
     if (S.wakeLock) return;
-    if (!wakeSupported()) { S.wakeLockSupported = false; return; }
-    S.wakeLockSupported = true;
+    if (!(global.navigator && global.navigator.wakeLock)) return;
     try {
       var p = global.navigator.wakeLock.request('screen');
       if (p && typeof p.then === 'function') {
         p.then(function (sentinel) {
           S.wakeLock = sentinel;
-          if (sentinel && typeof sentinel.addEventListener === 'function') {
-            sentinel.addEventListener('release', function () { S.wakeLock = null; });
-          }
+          if (sentinel && typeof sentinel.addEventListener === 'function') sentinel.addEventListener('release', function () { S.wakeLock = null; });
         }).catch(function () { S.wakeLock = null; });
       }
     } catch (e) { S.wakeLock = null; }
   }
-  function releaseWakeLock() {
-    if (!S.wakeLock) return;
-    try { S.wakeLock.release(); } catch (e) {}
-    S.wakeLock = null;
-  }
+  function releaseWakeLock() { if (!S.wakeLock) return; try { S.wakeLock.release(); } catch (e) {} S.wakeLock = null; }
   function onVisibility() {
-    if (!global.document) return;
-    if (global.document.visibilityState !== 'visible') return;
+    if (!global.document || global.document.visibilityState !== 'visible') return;
     if (!S.playing || S.paused) return;
-    /* 화면이 다시 보이면 잠금을 새로 걸어 둡니다(숨는 동안 브라우저가 풀어 놓기 때문). */
-    releaseWakeLock();
-    acquireWakeLock();
+    releaseWakeLock(); acquireWakeLock();
   }
 
-  /* ───────────── 이벤트 연결 ───────────── */
+  /* ───────────── 이벤트 ───────────── */
   var wired = false;
   function wire() {
     if (wired) return;
@@ -907,7 +1228,8 @@
       if (el) el.addEventListener('click', function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); fn(ev); });
     }
     on('btnStart', function () { start(); });
-    on('btnOtherHome', function () { changeCourse({ keepScreen: 'home' }); });
+    on('btnShuffle', function () { startList('random'); });
+    on('btnSeq', function () { startList('seq'); });
     on('btnCourseToggle', function () { toggleCoursePreview(); });
     on('btnHome', goHome);
     on('btnPause', togglePause);
@@ -928,36 +1250,98 @@
     on('btnOtherFinish', function () { changeCourse({}); });
     on('btnHomeFinish', goHome);
     on('playHint', function () { if (player) playCurrent(); else loadCurrent(true); });
+    on('btnQuiz', function () {
+      var it = S.queue && S.queue[S.index];
+      if (it && it.qk) openQuiz(it.qk, it.gk, 'player', it.t);
+    });
+    on('btnMore', function () { S.limit += 48; renderList(); });
+    on('btnMorePlayer', function () { S.limit += 48; renderList(); });
+    on('gemTop', function () {
+      if (SW.length) openWords(); else toast('학습활동을 풀면 💎 보석을 모아요');
+    });
     var ql = $('queueList');
     if (ql) ql.addEventListener('click', function (ev) {
       var row = ev.target && ev.target.closest ? ev.target.closest('[data-i]') : null;
       if (!row) return;
       var i = parseInt(row.getAttribute('data-i'), 10);
-      if (!isNaN(i) && i >= 0 && i < S.queue.length) {
-        S.index = i; loadCurrent(true); updateNowPlaying();
-      }
+      if (!isNaN(i) && i >= 0 && i < S.queue.length) { S.index = i; loadCurrent(true); updateNowPlaying(); }
     });
-    /* 썸네일 카드·큰 탭은 두 화면에 같은 모양으로 그려지므로 문서에서 한 번에 받습니다. */
+
     if (d && d.addEventListener) {
       d.addEventListener('click', function (ev) {
         var t = ev.target;
         if (!t || !t.closest) return;
+
         var card = t.closest('.vcard[data-v]');
-        if (card) {
+        if (card) { if (ev.preventDefault) ev.preventDefault(); playItem(card.getAttribute('data-v')); return; }
+
+        var cat = t.closest('.chip[data-cat]');
+        if (cat) {
           if (ev.preventDefault) ev.preventDefault();
-          playItem(card.getAttribute('data-v'));
+          var k = cat.getAttribute('data-cat');
+          if (k === 'word') { openWords(); return; }
+          S.cat = k; S.sr = ''; S.limit = 48;
+          renderChips(); renderList();
+          if (S.screen === 'player') { /* 재생 화면에서는 목록만 바뀝니다 */ }
           return;
         }
-        var tab = t.closest('.tab[data-f]');
-        if (tab) {
+        var sc = t.closest('.schip[data-sr]');
+        if (sc) {
           if (ev.preventDefault) ev.preventDefault();
-          setFilter(tab.getAttribute('data-f'));
+          S.sr = sc.getAttribute('data-sr') || ''; S.limit = 48;
+          renderChips(); renderList();
+          return;
+        }
+        var qb = t.closest('[data-quiz]');
+        if (qb) {
+          if (ev.preventDefault) ev.preventDefault();
+          openQuiz(qb.getAttribute('data-quiz'), qb.getAttribute('data-qgk'), 'home', '시리즈 퀴즈');
+          return;
+        }
+        var pick = t.closest('[data-pick]');
+        if (pick && !pick.disabled) {
+          var kk = +pick.getAttribute('data-pick');
+          var qs = QUIZ[QS.qk] || [];
+          var q = qs[QS.qi]; if (!q) return;
+          if (kk === q.a) {
+            if (QS.tries === 0) QS.firstRight++;
+            sndGood(); QS.reveal = true;
+            renderQuiz();
+            QS.autoT = global.setTimeout(function () { advanceQuiz(); }, 1150);
+          } else {
+            QS.tries++; QS.dead.push(kk); sndBad();
+            if (QS.tries >= 2) QS.reveal = true;
+            renderQuiz();
+          }
+          return;
+        }
+        if (t.closest('[data-qnext]')) { advanceQuiz(); return; }
+        if (t.closest('[data-qback]')) { closeQuiz(); return; }
+        if (t.closest('[data-qhome]')) { goHome(); return; }
+        var qv = t.closest('[data-qvideo]');
+        if (qv) {
+          var gk2 = QS.gk;
+          closeQuiz();
+          playByGk(gk2);
+          return;
+        }
+        var rd = t.closest('[data-read]');
+        if (rd) { speak(rd.getAttribute('data-read'), rd.getAttribute('data-lang') || 'en-US', parseFloat(rd.getAttribute('data-rate') || '.92')); return; }
+        var sy = t.closest('[data-say]');
+        if (sy) { speak(sy.getAttribute('data-say'), 'en-US', .82); return; }
+        var pa = t.closest('[data-playall]');
+        if (pa) { playAllSentences(+pa.getAttribute('data-playall')); return; }
+        var wd = t.closest('[data-word]');
+        if (wd) { openWord(+wd.getAttribute('data-word')); return; }
+        if (t.closest('[data-wordsback]')) {
+          if (S.screen === 'word') { openWords(); }
+          else { S.cat = 'all'; renderChips(); setScreen('home'); }
+          return;
         }
       });
       d.addEventListener('visibilitychange', onVisibility);
       ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
         d.addEventListener(ev, function () {
-          /* 들어가고 나가는 것만 반영합니다. 회전(fs-land)·오버레이(fs-on) 상태는 여기서 건드리지 않습니다. */
           if (natFsEl()) { d.body.classList.add('fs-native'); return; }
           d.body.classList.remove('fs-native');
         });
@@ -967,33 +1351,36 @@
 
   function boot() {
     wire();
+    if (BD) buildCatalog();
     S.variant = 0;
-    S.filter = 'all';
     S.course = buildCourse(todayStr(), S.variant);
-    renderTabs();
-    renderGrid();
+    renderChips();
     renderHome();
+    renderList();
     fsBtnLabel();
     setScreen('home');
     toggleCoursePreview(false);
     tickClock();
-    /* 첫 화면에서 미리 플레이어를 준비해 두면, 시작 버튼을 누른 그 순간에
-       바로 재생을 걸 수 있어 태블릿에서도 소리와 함께 자동 재생됩니다. */
+    bumpGem();
+    updatePlayNote();
     ensureYT();
+    /* 라디오만 들을 때를 위해 블록스 자료는 뒤에서 조용히 미리 받아 둡니다. */
+    global.setTimeout(function () { loadBlocks(); }, 900);
   }
 
-  /* 테스트/다른 화면에서 쓰는 공개 API */
   var App = {
-    version: '8.0.0',
-    data: DATA,
+    version: '10.0.0',
+    data: RADIO,
+    series: SERIE,
+    defs: DEFS,
+    cats: CATS,
     catalog: CATALOG,
-    groups: GROUPS,
-    tabs: TABS,
     state: S,
+    quiz: QUIZ,
     todayStr: todayStr,
     buildCourse: buildCourse,
-    hashSeed: hashSeed,
     start: start,
+    startList: startList,
     next: next,
     prev: prev,
     togglePause: togglePause,
@@ -1002,8 +1389,12 @@
     randomContinue: randomContinue,
     restartCourse: restartCourse,
     playItem: playItem,
-    setFilter: setFilter,
     goHome: goHome,
+    setCat: function (k) { S.cat = k; S.sr = ''; S.limit = 48; renderChips(); renderList(); },
+    setSeries: function (k) { S.sr = k; S.limit = 48; renderChips(); renderList(); },
+    openQuiz: openQuiz,
+    openWords: openWords,
+    openWord: openWord,
     setCurtain: setCurtain,
     enterFsLand: enterFsLand,
     enterFs: enterFs,
@@ -1014,25 +1405,24 @@
     isPortraitView: isPortraitView,
     onEnded: onEnded,
     renderHome: renderHome,
-    renderTabs: renderTabs,
-    renderGrid: renderGrid,
+    renderList: renderList,
+    renderChips: renderChips,
     renderQueue: renderQueue,
     updateNowPlaying: updateNowPlaying,
-    updatePlayingMarks: updatePlayingMarks,
     toggleCoursePreview: toggleCoursePreview,
     thumbUrl: thumbUrl,
     mmss: mmss,
     esc: esc,
+    gemCount: gemCount,
     getPlayer: function () { return player; },
-    _internals: { S: S, setScreen: setScreen }
+    blocksState: function () { return blocksState; },
+    loadBlocks: loadBlocks,
+    _internals: { S: S, setScreen: setScreen, currentList: currentList, QS: QS, itemByVid: itemByVid }
   };
   global.RadioApp = App;
 
   if (global.document) {
-    if (global.document.readyState === 'loading') {
-      global.document.addEventListener('DOMContentLoaded', boot);
-    } else {
-      boot();
-    }
+    if (global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', boot);
+    else boot();
   }
 })(window);
