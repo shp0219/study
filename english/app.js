@@ -189,7 +189,8 @@
 
   var view = {
     screen: 'pick', unitId: null, pid: null, tab: 'listen', step: 'words',
-    quiz: null, qs: null, quizPid: null, qi: 0, locked: false, timer: null
+    quiz: null, qs: null, quizPid: null, qi: 0, locked: false, timer: null,
+    mapCh: null, unitFrom: 'home'
   };
 
   /* ───────────────────────── 도구 ───────────────────────── */
@@ -724,14 +725,14 @@
     u.patterns.forEach(function (x) { if (x.key === c.pid) p = x; });
     p = p || u.patterns[0];
     var ch = chapterOf(u.id);
-    var base = (ch ? ch.n + '장 ' + ch.name + ' · ' : '') + storyOf(u.id).place + ' · ' + p.label;
+    var place = storyOf(u.id).place;
     var sub, title = '이어서 모험하기';
     if (c.tab === 'quiz') {
       var qs = pr.quiz[p.pid], len = quizFor(p).length;
-      if (qs && qs.done) sub = charName() + ' · ' + base + ' · 퀴즈 완료! 다음 모험';
-      else sub = charName() + ' · ' + base + ' · 퀴즈 ' + Math.min((qs ? qs.i : 0) + 1, len) + '/' + len;
+      if (qs && qs.done) sub = charName() + ' · ' + place + ' · 퀴즈 완료!';
+      else sub = charName() + ' · ' + place + ' · 퀴즈 ' + Math.min((qs ? qs.i : 0) + 1, len) + '/' + len;
     } else {
-      sub = charName() + ' · ' + base + ' · 듣기 · ' + (STEP_NAME[c.step] || '단어');
+      sub = charName() + ' · ' + place + ' · ' + (STEP_NAME[c.step] || '단어') + ' 듣기';
     }
     return { course: 'phonics', unitId: u.id, pid: p.key, tab: c.tab || 'listen', step: c.step || 'words', title: title, sub: sub };
   }
@@ -739,7 +740,7 @@
   /* ───────────────────────── 화면 ───────────────────────── */
 
   function show(id) {
-    ['screenPick', 'screenHome', 'screenUnit'].forEach(function (k) {
+    ['screenPick', 'screenHome', 'screenMap', 'screenUnit'].forEach(function (k) {
       var el = document.getElementById(k);
       if (el) el.classList.toggle('hidden', k !== id);
     });
@@ -792,72 +793,117 @@
     var frStory = storyOf(fr.id), frCh = chapterOf(fr.id);
     var allDone = unitDoneOf(pr, fr);
     document.getElementById('homeMsg').textContent = cheerFor(fr.id) || c.hello;
-    setHead('유니혀니 영어·파닉스', c.name + '의 모험 · ' + (allDone ? '모든 장 완료!' : (frCh ? frCh.n + '장 ' : '') + frStory.place));
+    setHead('유니혀니 영어·파닉스', c.name + '의 모험 · ' + (allDone ? '모든 장 완료!' : '다음은 ' + frStory.place));
 
     document.getElementById('starCount').textContent = pr.stars;
     document.getElementById('starMax').textContent = '/ ' + TOTAL_Q;
-    document.getElementById('heroNow').textContent = allDone
-      ? '모든 모험을 마쳤어요! 🎉'
-      : '지금은 ' + (frCh ? frCh.n + '장 ' + frCh.name + ' · ' : '') + frStory.place;
     var doneP = donePatterns(pr);
     document.getElementById('heroBar').style.width = Math.round(doneP / D.patterns.length * 100) + '%';
     document.getElementById('heroSub').textContent =
-      '파닉스 ' + doneP + '/' + D.patterns.length + '패턴 · 영어 놀이터 별 ' + englishStars() + '개';
+      '파닉스 ' + doneP + '/' + D.patterns.length + '패턴 · 영어 별 ' + englishStars() + '개';
 
-    /* 이어하기 */
+    /* 이어서 하기 — 화면에서 가장 큰 버튼 */
     var ri = resumeInfo(), card = document.getElementById('resumeCard');
+    card.classList.remove('hidden');
     if (ri) {
-      card.classList.remove('hidden');
       card.classList.toggle('eng', ri.course === 'english');
-      document.getElementById('resumeTitle').textContent = ri.title;
+      document.getElementById('resumeTitle').textContent = '이어서 하기';
       document.getElementById('resumeSub').textContent = ri.sub;
     } else {
-      card.classList.add('hidden');
+      card.classList.remove('eng');
+      document.getElementById('resumeTitle').textContent = allDone ? '처음부터 다시 보기' : '첫 모험 시작하기';
+      document.getElementById('resumeSub').textContent = charName() + ' · ' + frStory.place + ' · ' + fr.patterns[0].label;
     }
 
-    /* 코스 카드 */
+    /* 코스 타일 */
     document.getElementById('phBar').style.width = Math.round(doneP / D.patterns.length * 100) + '%';
     document.getElementById('enBar').style.width = Math.round(Math.min(1, englishStars() / LV_MAX_STARS) * 100) + '%';
     document.getElementById('engSub').textContent = englishLevelsDone() > 0
-      ? 'Lv.1~6 · 별 ' + englishStars() + '개 · ' + englishLevelsDone() + '단계 해냈어요'
+      ? '별 ' + englishStars() + '개 · ' + englishLevelsDone() + '단계 해냈어요'
       : '듣고 고르고 따라 말해요';
-
-    renderMap(fr);
   }
 
-  function renderMap(fr) {
-    var pr = prof();
-    var html = '';
-    D.story.chapters.forEach(function (ch) {
-      var cp = chapterProgress(ch);
-      html += '<div class="chap m-' + (ch.mood || 'green') + '">' +
-        '<span class="cemo">' + ch.emoji + '</span>' +
-        '<span class="cn">제' + ch.n + '장</span>' +
-        '<b>' + esc(ch.name) + '</b>' +
-        '<p>' + esc(ch.intro) + '</p>' +
-        '<span class="cprog">유닛 ' + cp.done + '/' + cp.total + ' 통과 · 별 ' + cp.stars + '개</span>' +
-        '</div><div class="road">';
+  /* ───────────────────── 파닉스 모험 지도 (장 탭) ───────────────────── */
 
-      ch.units.forEach(function (uid) {
-        var u = D.byId[uid];
-        if (!u) return;
-        var st = storyOf(uid);
-        var done = unitDoneOf(pr, u);
-        var now = (uid === fr.id);
-        var got = unitStarsOf(pr, u), tot = unitTotalOf(u);
-        html += '<div class="stop' + (done ? ' done' : '') + (now ? ' now' : '') + '">' +
-          '<span class="num">' + st.no + '</span>' +
-          '<button class="node" data-unit="' + esc(uid) + '" aria-label="' + esc(st.place) + ' 열기">' +
-          '<span class="ni">' + st.emoji + '</span>' +
-          '<span class="nt"><b>' + esc(st.place) + '<em>' + esc(u.title) + '</em></b>' +
-          '<span class="story">' + esc(st.line) + '</span></span>' +
-          '<span class="np"><span class="us' + (got ? '' : ' zero') + '">★ ' + got + '/' + tot + '</span>' +
-          (done ? '<span class="stamp">🏅 스탬프</span>' : '') +
-          '</span></button></div>';
-      });
+  function chapterById(id) {
+    for (var i = 0; i < D.story.chapters.length; i++) {
+      if (D.story.chapters[i].id === id) return D.story.chapters[i];
+    }
+    return D.story.chapters[0];
+  }
 
-      html += '</div>';
+  function goMap(chId) {
+    if (!S.char) { renderPick(); return; }
+    view.screen = 'map';
+    var fu = frontierUnit(), fch = fu ? chapterOf(fu.id) : null;
+    view.mapCh = chId || (fch ? fch.id : D.story.chapters[0].id);
+    show('screenMap');
+    document.getElementById('btnBack').classList.remove('hidden');
+    document.getElementById('btnChar').classList.remove('hidden');
+    document.getElementById('hdAv').innerHTML = charSvg(S.char);
+    var ch = chapterById(view.mapCh);
+    setHead('🗺️ 파닉스 모험 지도', '제' + ch.n + '장 ' + ch.name + ' · 유닛 ' + chapterUnits(ch).length + '개');
+    renderMap();
+    try { window.scrollTo(0, 0); } catch (e) { }
+  }
+
+  function renderMap() {
+    var pr = prof(), fr = frontierUnit();
+    var ch = chapterById(view.mapCh);
+    var idx = D.story.chapters.indexOf(ch);
+
+    /* 장 탭 — 현재 장은 크게 강조, 다 끝난 장은 ✓ */
+    var tabs = '';
+    D.story.chapters.forEach(function (c) {
+      var cp = chapterProgress(c), full = cp.done >= cp.total;
+      tabs += '<button class="ctab' + (c.id === ch.id ? ' on' : '') + (full ? ' done' : '') + '" data-chapter="' + c.id +
+        '" aria-label="제' + c.n + '장 ' + esc(c.name) + (c.id === ch.id ? ' (보는 중)' : '') + '">' +
+        '<span class="cte">' + c.emoji + '</span><b>' + c.n + '장</b>' +
+        '<span class="ctp">' + (full ? '✓ 완료' : cp.done + '/' + cp.total) + '</span></button>';
     });
+    document.getElementById('chapTabs').innerHTML = tabs;
+
+    /* 고른 장의 유닛만 보여 줌 */
+    var cp = chapterProgress(ch);
+    var pct = Math.round(cp.done / Math.max(1, cp.total) * 100);
+    var html = '<div class="chap m-' + (ch.mood || 'green') + '">' +
+      '<span class="cemo">' + ch.emoji + '</span>' +
+      '<span class="cn">제' + ch.n + '장</span>' +
+      '<b>' + esc(ch.name) + '</b>' +
+      '<p>' + esc(ch.intro) + '</p>' +
+      '<div class="cprogbar"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="cprogtxt">유닛 ' + cp.done + '/' + cp.total + ' 통과 · 별 ' + cp.stars + '개</span>' +
+      '<p class="cgoal">🏁 다 하면 · ' + esc(ch.clear) + '</p>' +
+      '</div><div class="road">';
+
+    ch.units.forEach(function (uid) {
+      var u = D.byId[uid];
+      if (!u) return;
+      var st = storyOf(uid);
+      var done = unitDoneOf(pr, u);
+      var now = (uid === fr.id);
+      var got = unitStarsOf(pr, u), tot = unitTotalOf(u);
+      var pd = 0;
+      u.patterns.forEach(function (pp) { if (patternDone(pr, pp.pid)) pd++; });
+      html += '<div class="stop' + (done ? ' done' : '') + (now ? ' now' : '') + '">' +
+        '<span class="num">' + st.no + '</span>' +
+        '<button class="node" data-unit="' + esc(uid) + '" aria-label="' + esc(st.place) + ' 열기">' +
+        '<span class="ni">' + st.emoji + '</span>' +
+        '<span class="nt"><b>' + esc(st.place) + '<em>' + esc(u.title) + '</em></b>' +
+        '<span class="story">' + esc(st.line) + '</span>' +
+        '<span class="nbar"><i style="width:' + Math.round(pd / Math.max(1, u.patterns.length) * 100) + '%"></i></span></span>' +
+        '<span class="np"><span class="us' + (got ? '' : ' zero') + '">★ ' + got + '/' + tot + '</span>' +
+        (done ? '<span class="stamp">🏅 스탬프</span>' : '') +
+        '</span></button></div>';
+    });
+    html += '</div>';
+
+    if (idx >= 0 && idx < D.story.chapters.length - 1) {
+      var nc = D.story.chapters[idx + 1];
+      html += '<button class="mapnext" data-chapter="' + nc.id + '">다음 장 ' + nc.emoji + ' 제' + nc.n + '장 ' + esc(nc.name) + ' →</button>';
+    } else {
+      html += '<button class="mapnext" data-home="1">🏠 처음 화면으로</button>';
+    }
     document.getElementById('mapRoot').innerHTML = html;
   }
 
@@ -877,6 +923,8 @@
     var u = D.byId[unitId];
     if (!u) return;
     if (view.timer) { clearTimeout(view.timer); view.timer = null; }
+    view.unitFrom = (view.screen === 'map') ? 'map' : 'home';
+    view.screen = 'unit';
     view.unitId = unitId;
 
     var target = null;
@@ -921,10 +969,13 @@
     var u = curUnit();
     if (!u) return;
     var st = storyOf(u.id), ch = chapterOf(u.id);
+    var one = (ch ? '제' + ch.n + '장 ' : '') + esc(st.line);
     document.getElementById('storyBand').innerHTML =
-      '<div class="sline"><span class="stag">이야기</span>' + (ch ? '제' + ch.n + '장 ' + esc(ch.name) + ' · ' : '') + esc(st.line) + '</div>' +
-      '<div class="bubble-row"><span class="av">' + charSvg(S.char) + '</span>' +
-      '<div class="bubble">' + esc(cheerFor(u.id)) + '</div></div>';
+      '<button class="sbar" data-story="1" aria-label="이야기 펴기·접기">' +
+      '<span class="stag">📖 이야기</span><span class="sone">' + one + '</span><span class="sar">▾</span>' +
+      '</button>' +
+      '<div class="sbody"><div class="bubble-row"><span class="av">' + charSvg(S.char) + '</span>' +
+      '<div class="bubble">' + esc(cheerFor(u.id)) + '</div></div></div>';
   }
 
   function setTab(tab, force) {
@@ -1240,8 +1291,8 @@
         '<span class="bi">🔊</span><span class="bt">눌러서 듣기</span></button></div>';
     } else if (q.type === 'fill') {
       html += '<div class="qvisual"><div class="blankword"><b>' + esc(q.display) + '</b></div>' +
-        '<div style="text-align:center;margin-top:7px"><button class="bigbtn" id="qPlay" style="min-height:52px;flex-direction:row;gap:7px">' +
-        '<span class="bi" style="font-size:1.1rem">🔊</span><span class="bt">단어 듣기</span></button></div></div>';
+        '<div style="text-align:center;margin-top:7px"><button class="bigbtn" id="qPlay" style="min-height:64px;flex-direction:row;gap:7px">' +
+        '<span class="bi" style="font-size:1.3rem">🔊</span><span class="bt">단어 듣기</span></button></div></div>';
     } else if (q.type === 'sentence') {
       html += '<div class="qvisual"><div class="blankword"><b style="letter-spacing:0;font-size:1rem;color:#3a3350;line-height:1.5">' +
         decorate(q.display, p) + '</b></div></div>';
@@ -1397,7 +1448,10 @@
     var btn = (t && t.closest) ? t.closest('button') : null;
     if (!btn) return;
 
-    if (btn.id === 'btnBack') { renderHome(); return; }
+    if (btn.id === 'btnBack') {
+      if (view.screen === 'unit' && view.unitFrom === 'map') { goMap(view.mapCh); return; }
+      renderHome(); return;
+    }
     if (btn.id === 'btnChar') { renderPick(); return; }
     if (btn.id === 'btnSound') {
       S.sound = !S.sound; save();
@@ -1408,9 +1462,10 @@
     }
     if (btn.id === 'resumeCard') {
       var ri = resumeInfo();
-      if (!ri) return;
-      if (ri.course === 'english') { openEnglish(); return; }
-      goUnit(ri.unitId, ri.pid, ri.tab, ri.step);
+      if (ri && ri.course === 'english') { openEnglish(); return; }
+      if (ri) { goUnit(ri.unitId, ri.pid, ri.tab, ri.step); return; }
+      var fu = frontierUnit();
+      goUnit(fu.id, fu.patterns[0].key, 'listen');
       return;
     }
     if (btn.hasAttribute('data-char')) {
@@ -1427,8 +1482,13 @@
     if (btn.hasAttribute('data-course')) {
       var course = btn.getAttribute('data-course');
       if (course === 'english') { openEnglish(); return; }
-      var anchor = document.getElementById('mapAnchor');
-      if (anchor && anchor.scrollIntoView) { try { anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { anchor.scrollIntoView(); } }
+      goMap();
+      return;
+    }
+    if (btn.hasAttribute('data-chapter')) { goMap(btn.getAttribute('data-chapter')); return; }
+    if (btn.hasAttribute('data-story')) {
+      var sb = document.getElementById('storyBand');
+      if (sb) sb.classList.toggle('open');
       return;
     }
     if (btn.hasAttribute('data-unit')) { goUnit(btn.getAttribute('data-unit'), null, 'listen'); return; }
@@ -1481,7 +1541,9 @@
   window.addEventListener('pageshow', function (ev) {
     if (!S.char) return;
     if (ev && ev.persisted) {
-      if (syncEnglish() && view.screen === 'home') renderHome();
+      var synced = syncEnglish();
+      if (view.screen === 'home') renderHome();
+      else if (view.screen === 'map' && synced) renderMap();
     }
   });
 
@@ -1512,6 +1574,7 @@
     renderHome: renderHome,
     renderPick: renderPick,
     renderMap: renderMap,
+    goMap: goMap,
     markInfo: markInfo,
     chipsOf: chipsOf,
     totalQuestions: TOTAL_Q,
