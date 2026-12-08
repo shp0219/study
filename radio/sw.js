@@ -1,17 +1,20 @@
-/* 유니혀니 영상·라디오 놀이터 — /radio/ 폴더 전용 서비스 워커 (v10 · 학습 놀이터 통합)
+/* 무지개놀이터 — /radio/ 폴더 전용 서비스 워커 (v11 · 학습 놀이터 + 채널 통합)
    · 이 워커의 범위는 /radio/ 안으로만 한정됩니다(다른 놀이터 폴더와 캐시를 섞지 않음).
    · 화면(HTML)과 앱 코드(app.js·data.js·blocks-data.js·manifest)는 항상 네트워크 우선
      → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘 같은 고정 파일만 캐시 우선이라 오프라인에서도 앱이 열립니다.
    · 유튜브(iframe/oembed/썸네일 i.ytimg.com) 등 바깥 요청은 절대 건드리지 않습니다.
    · v9 → v10(2026-12-09): 학습 놀이터(blocks/)와 라디오를 하나로 합치며
-     캐시 이름을 uni-radio-v10 으로 올리고, 블록스 자료(blocks-data.js)를 CORE 에 넣었습니다. */
-const CACHE = 'uni-radio-v10';
+     캐시 이름을 uni-radio-v10 으로 올리고, 블록스 자료(blocks-data.js)를 CORE 에 넣었습니다.
+   · v10 → v11(2026-12-09): 이름을 '무지개놀이터'로 바꾸고, 역할놀이 채널 자료(channels-data.js)를
+     CORE 에 넣었습니다(app.js?v=11). */
+const CACHE = 'uni-radio-v11';
 const CORE = [
   './index.html',
-  './app.js?v=10',
+  './app.js?v=11',
   './data.js?v=6',
   './blocks-data.js?v=1',
+  './channels-data.js?v=1',
   './manifest.json?v=2',
   './icon-192.png',
   './icon-512.png',

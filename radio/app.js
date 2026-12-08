@@ -1,4 +1,4 @@
-/* 유니혀니 영상·라디오 놀이터 — 앱 로직 (v10 · 학습 놀이터 + 라디오 통합)
+/* 무지개놀이터 — 앱 로직 (v11 · 학습 놀이터 + 라디오 + 역할놀이 채널 통합)
    ─ 학습 놀이터(blocks/)의 모든 영상(넘버블록스·알파블록스·블루이·리틀폭스·닥터 비녹스 …)과
      영어 라디오의 영상(동요·그림책·추천책·내 책·엘리펀트 & 피기 …), BEST 20(20시리즈)을
      한 목록으로 합쳤습니다. 유튜브 영상 ID 가 같으면 한 번만 넣습니다(중복 제거).
@@ -13,6 +13,7 @@
   var RADIO = global.RADIO_DATA || { warm: [], mid: [], main: [], hp: [], ep: [], mine: [] };
   var B20 = (global.BEST20 && global.BEST20.series && global.BEST20.series.length) ? global.BEST20 : null;
   var BD = global.BLOCKS_DATA || null;          /* blocks-data.js — 필요할 때 내려받습니다 */
+  var CH = global.CHANNELS || null;             /* channels-data.js — 역할놀이 채널 6곳 */
 
   /* ───────────── 작은 도우미 ───────────── */
   function $(id) { return global.document.getElementById(id); }
@@ -152,6 +153,13 @@
     { key: 'sesame', cat: 'song', best: 'sesame', sym: '🐦', ko: '세서미 스트리트', sub: 'Sesame Street', color: 'linear-gradient(135deg,#ffb020,#3ec1a0)' },
     { key: 'eggschool', cat: 'song', best: 'eggschool', sym: '🚌', ko: '에그스쿨', sub: 'Egg School', color: 'linear-gradient(135deg,#ffcf6b,#ff8f5a)' },
     { key: 'song', cat: 'song', warmSong: '*', sym: '🎵', ko: '동요 모음', sub: '밝은 영어 동요', color: 'linear-gradient(135deg,#8c6cf0,#e06fa8)' },
+    /* 🎭 역할놀이·일상 — 요즘 보는 영어 채널 6곳 (2026-12-09) */
+    { key: 'rubybonnie', cat: 'roleplay', ch: 'rubybonnie', sym: '💗', ko: '루비와 보니', sub: 'Ruby and Bonnie', color: 'linear-gradient(135deg,#ff7ab6,#ffb020)' },
+    { key: 'alice', cat: 'roleplay', ch: 'alice', sym: '👧', ko: '앨리스', sub: 'Alice', color: 'linear-gradient(135deg,#ffb020,#e06fa8)' },
+    { key: 'katyadima', cat: 'roleplay', ch: 'katyadima', sym: '🧒', ko: '카티아와 디마', sub: 'Katya and Dima', color: 'linear-gradient(135deg,#5aa9f8,#8c6cf0)' },
+    { key: 'vanimani', cat: 'roleplay', ch: 'vanimani', sym: '👨‍👩‍👧‍👦', ko: '바니마니', sub: 'VaniMani', color: 'linear-gradient(135deg,#3ec1a0,#5aa9f8)' },
+    { key: 'vladniki', cat: 'roleplay', ch: 'vladniki', sym: '🚗', ko: '블라드와 니키', sub: 'Vlad and Niki', color: 'linear-gradient(135deg,#ff5a5f,#ffb020)' },
+    { key: 'mayamary', cat: 'roleplay', ch: 'mayamary', sym: '🌸', ko: '마야와 메리', sub: 'Maya and Mary', color: 'linear-gradient(135deg,#e06fa8,#a259ff)' },
     /* 🔬 과학·자연 */
     { key: 'drbinocs', cat: 'science', blocks: 'drbinocs', sym: '🔬', ko: '닥터 비녹스', sub: '과학', color: 'linear-gradient(135deg,#3ec1a0,#2f7d5b)' },
     { key: 'scishow', cat: 'science', best: 'scishow', sym: '🔬', ko: '사이쇼 키즈', sub: 'SciShow Kids', color: 'linear-gradient(135deg,#5aa9f8,#3ec1a0)' },
@@ -184,6 +192,7 @@
     { key: 'bluey', sym: '🐶', label: '블루이' },
     { key: 'peppa', sym: '🐷', label: '페파 피그' },
     { key: 'song', sym: '🎵', label: '동요·노래' },
+    { key: 'roleplay', sym: '🎭', label: '역할놀이·일상' },
     { key: 'science', sym: '🔬', label: '과학·자연' },
     { key: 'story', sym: '🐙', label: '탐험·애니' },
     { key: 'book', sym: '📚', label: '영어 책' },
@@ -206,6 +215,7 @@
     return n;
   }
   function bestSeries(key) { if (!B20) return null; for (var i = 0; i < B20.series.length; i++) if (B20.series[i].key === key) return B20.series[i]; return null; }
+  function channelInfo(key) { if (!CH || !CH.channels) return null; for (var i = 0; i < CH.channels.length; i++) if (CH.channels[i].key === key) return CH.channels[i]; return null; }
   function blocksSeries(key) { if (!BD) return null; for (var i = 0; i < BD.series.length; i++) if (BD.series[i].key === key) return BD.series[i]; return null; }
 
   function buildCatalog() {
@@ -281,6 +291,15 @@
           sr: def.key, cat: def.cat, qk: '', gk: '' });
       }
     }
+    function pushChannel(def, ckey) {
+      var ci = channelInfo(ckey);
+      if (!ci) return;
+      var vs = ci.vids || [];
+      for (var i = 0; i < vs.length; i++) {
+        add(def, { v: vs[i].v, t: vs[i].t, ch: ci.ko, sec: vs[i].sec || 0, lv: ci.en || '',
+          sr: def.key, cat: def.cat, qk: '', gk: '' });
+      }
+    }
 
     for (var d = 0; d < DEFS.length; d++) {
       var def = DEFS[d];
@@ -288,6 +307,7 @@
       if (def.blocks) pushBlocks(def, def.blocks);
       if (def.best) pushBest(def, def.best);
       if (def.radio) pushRadio(def, def.radio);
+      if (def.ch) pushChannel(def, def.ch);
       if (def.warmSong) pushWarm(def, def.warmSong);
       if (def.warmBook) {
         var wl = RADIO.warm || [];
@@ -302,15 +322,17 @@
 
     /* 시리즈 화면 정보 */
     for (var k = 0; k < DEFS.length; k++) {
-      var df = DEFS[k], bs = blocksSeries(df.blocks), b2 = bestSeries(df.best);
+      var df = DEFS[k], bs = blocksSeries(df.blocks), b2 = bestSeries(df.best), ci = channelInfo(df.ch);
       var arr = ITEMS[df.key] || [];
       SERIE[df.key] = {
         key: df.key, def: df, items: arr, cat: df.cat,
-        sym: df.sym, ko: df.ko, sub: df.sub, color: df.color,
+        sym: ci ? ci.sym : df.sym, ko: ci ? ci.ko : df.ko, sub: ci ? ci.en : df.sub, color: df.color,
         count: arr.length,
-        age: b2 ? b2.age : '', en: b2 ? b2.en : (bs ? bs.sub : ''),
-        intro: b2 ? b2.intro : (bs ? (bs.desc || bs.sub) : ''),
-        tip: b2 ? b2.tip : '', svc: b2 ? b2.svc : '', link: b2 ? b2.link : ''
+        age: b2 ? b2.age : '',
+        en: b2 ? b2.en : (ci ? (ci.handle || ci.en) : (bs ? bs.sub : '')),
+        intro: b2 ? b2.intro : (ci ? ci.intro : (bs ? (bs.desc || bs.sub) : '')),
+        tip: b2 ? b2.tip : (ci ? ci.tip : ''),
+        svc: b2 ? b2.svc : '', link: b2 ? b2.link : (ci ? ci.url : '')
       };
     }
     applySeenAsGems();
@@ -451,6 +473,9 @@
     if (se.svc && se.link) {
       svc = '<a class="sh-svc' + (se.svc === 'Prime Video' ? ' pv' : '') + '" href="' + esc(se.link) +
         '" target="_blank" rel="noopener">' + esc(se.svc) + ' 본편 ↗</a>';
+    } else if (se.link) {
+      svc = '<a class="sh-svc" style="background:#f1ebff;color:#5b3fb0" href="' + esc(se.link) +
+        '" target="_blank" rel="noopener">공식 채널 ↗</a>';
     }
     var qz = QUIZ['b20:' + se.def.best];
     var qbtn = qz ? '<button type="button" class="sh-quiz" data-quiz="b20:' + esc(se.def.best) + '" data-qgk="b20:' + esc(se.def.best) + '">✏️ 시리즈 퀴즈 ' + qz.length + '문제</button>' : '';
@@ -939,6 +964,13 @@
 
   /* ───────────── 학습활동(퀴즈) ───────────── */
   var QS = { qk: '', gk: '', back: 'player', title: '', qi: 0, tries: 0, total: 0, firstRight: 0, reveal: false, dead: [], finished: false, newGem: false, busy: false, autoT: null };
+  function resetQuiz(qk, gk, back, title) {
+    /* 화면·테스트가 같은 객체를 계속 바라보도록 새로 만들지 않고 값만 바꿉니다. */
+    QS.qk = qk; QS.gk = gk || ''; QS.back = back || 'player'; QS.title = title || '';
+    QS.qi = 0; QS.tries = 0; QS.total = (QUIZ[qk] || []).length; QS.firstRight = 0;
+    QS.reveal = false; QS.dead = []; QS.finished = false; QS.newGem = false; QS.busy = false;
+    if (QS.autoT) { global.clearTimeout(QS.autoT); QS.autoT = null; }
+  }
   function qTypeLabel(q) {
     return q.askEn ? '영어' : (q.t === 'say' ? '듣기' : q.t === 'build' ? '글자 조립' : q.t === 'pic' ? '그림' :
       q.t === 'count' ? '세기' : q.t === 'calc' ? '계산' : q.t === 'cmp' ? '크기 비교' : q.t === 'next' ? '다음 수' : '생각하기');
@@ -961,8 +993,7 @@
     var qs = QUIZ[qk];
     if (!qs || !qs.length) return;
     try { if (player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
-    QS = { qk: qk, gk: gk || '', back: back || (S.screen === 'player' ? 'player' : 'home'), title: title || '',
-      qi: 0, tries: 0, total: qs.length, firstRight: 0, reveal: false, dead: [], finished: false, newGem: false, busy: false, autoT: null };
+    resetQuiz(qk, gk, back || (S.screen === 'player' ? 'player' : 'home'), title);
     renderQuiz();
     setScreen('quiz');
     var q = qs[0];
@@ -1379,7 +1410,7 @@
   }
 
   var App = {
-    version: '10.0.0',
+    version: '11.0.0',
     data: RADIO,
     series: SERIE,
     defs: DEFS,
