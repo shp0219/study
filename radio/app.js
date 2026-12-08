@@ -396,6 +396,19 @@
     fsLand: false
   };
 
+  function setCat(key) {
+    S.cat = key; S.sr = '';
+    /* 시리즈가 하나뿐인 종류(블루이·알파블록스·페파 피그)는 그 시리즈를 바로 고른 것으로 봅니다. */
+    var ds = catDefs(key);
+    if (ds.length === 1) S.sr = ds[0].key;
+    S.limit = 48;
+    renderChips(); renderList();
+  }
+  function setSeries(key) {
+    S.sr = key || ''; S.limit = 48;
+    renderChips(); renderList();
+  }
+
   /* ───────────── 목록 ───────────── */
   function currentList() {
     if (S.sr) return seriesItems(S.sr);
@@ -1280,16 +1293,13 @@
           if (ev.preventDefault) ev.preventDefault();
           var k = cat.getAttribute('data-cat');
           if (k === 'word') { openWords(); return; }
-          S.cat = k; S.sr = ''; S.limit = 48;
-          renderChips(); renderList();
-          if (S.screen === 'player') { /* 재생 화면에서는 목록만 바뀝니다 */ }
+          setCat(k);
           return;
         }
         var sc = t.closest('.schip[data-sr]');
         if (sc) {
           if (ev.preventDefault) ev.preventDefault();
-          S.sr = sc.getAttribute('data-sr') || ''; S.limit = 48;
-          renderChips(); renderList();
+          setSeries(sc.getAttribute('data-sr') || '');
           return;
         }
         var qb = t.closest('[data-quiz]');
@@ -1390,8 +1400,8 @@
     restartCourse: restartCourse,
     playItem: playItem,
     goHome: goHome,
-    setCat: function (k) { S.cat = k; S.sr = ''; S.limit = 48; renderChips(); renderList(); },
-    setSeries: function (k) { S.sr = k; S.limit = 48; renderChips(); renderList(); },
+    setCat: setCat,
+    setSeries: setSeries,
     openQuiz: openQuiz,
     openWords: openWords,
     openWord: openWord,
