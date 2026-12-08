@@ -1,6 +1,8 @@
 /* 유니혀니 BEST 20 — 영어 라디오(radio/)와 영어·파닉스 놀이터(english/)가 함께 읽는 자료 (2026-12-09)
    · 전직 교사 엄마가 고른 영어 영상 BEST 20(사용자가 보내 준 네이버 카페 목록)을 시리즈별로 정리했습니다.
    · 영상 ID 는 모두 YouTube oEmbed 200 + nocookie 임베드 200 + 한국에서의 실제 IFrame 재생을 확인했습니다.
+   · 2026-12-09 보강: 시리즈마다 4~6편이 되도록 71편을 더해 20시리즈 112편. 새로 넣은 영상도 모두
+     oEmbed 200 + youtube-nocookie 임베드 200 + 공식 채널 확인을 마쳤습니다.
    · svc 값이 있으면 넷플릭스·프라임비디오 본편 안내 배지를 함께 보여 줍니다(영상은 공식 클립).
    · 문구 초안은 포도(Gemini · Groq)로 만들고, 캐릭터 이름·표현·퀴즈는 사람이 검수해 고쳤습니다. */
 window.BEST20 = {
@@ -51,7 +53,27 @@ window.BEST20 = {
      "t": "Bluey Family Time 합본",
      "sec": 1488
     }
-   ]
+   ,
+    {
+     "v": "ftIeN8adm6I",
+     "t": "Rain · S3 짧은 에피소드",
+     "sec": 118
+    },
+    {
+     "v": "1LC6Lbbp71o",
+     "t": "Pass the Parcel · S3 짧은 에피소드",
+     "sec": 125
+    },
+    {
+     "v": "Xkjohmn8HS4",
+     "t": "Cricket 그림책 낭독 · Toni Collette",
+     "sec": 384
+    },
+    {
+     "v": "xbFVLkJuew0",
+     "t": "Bluey's Xmas Storybook · 크리스마스 합본",
+     "sec": 1777
+    }]
   },
   {
    "key": "scishow",
@@ -95,7 +117,27 @@ window.BEST20 = {
      "t": "The Biggest Volcano is in Space",
      "sec": 348
     }
-   ]
+   ,
+    {
+     "v": "fSIFU8OTwrg",
+     "t": "How Do Bats See with Sound? · 반향정위",
+     "sec": 252
+    },
+    {
+     "v": "fEiVi9TB_RQ",
+     "t": "What Causes Thunder and Lightning?",
+     "sec": 218
+    },
+    {
+     "v": "ta154f5Rp5Y",
+     "t": "Busy Bees! · 꿀벌의 세계",
+     "sec": 240
+    },
+    {
+     "v": "DTK-uWx_VQo",
+     "t": "Fruits and Vegetables · 과일과 채소의 차이",
+     "sec": 249
+    }]
   },
   {
    "key": "littlebear",
@@ -139,7 +181,22 @@ window.BEST20 = {
      "t": "Birthday Soup · Polar Bear",
      "sec": 1448
     }
-   ]
+   ,
+    {
+     "v": "nCkvQ10y_Zo",
+     "t": "Ep.1 · What Will Little Bear Wear?",
+     "sec": 1452
+    },
+    {
+     "v": "UvsZtlrHXVs",
+     "t": "Ep.11 · Little Bear and The Wind",
+     "sec": 1447
+    },
+    {
+     "v": "YaSTz8Vhi3U",
+     "t": "Ep.9 · Emily's Visit",
+     "sec": 1452
+    }]
   },
   {
    "key": "danieltiger",
@@ -183,7 +240,27 @@ window.BEST20 = {
      "t": "Daniel Gets Mad · Katerina Gets Mad",
      "sec": 1594
     }
-   ]
+   ,
+    {
+     "v": "FQR0HkJK4lY",
+     "t": "Daniel Goes to the Hospital · 전체 에피소드",
+     "sec": 1624
+    },
+    {
+     "v": "zd1pRAEEvZE",
+     "t": "Snowflake Day! · 전체 에피소드",
+     "sec": 1594
+    },
+    {
+     "v": "T7V1uvW-SWI",
+     "t": "The Neighborhood Wedding · 전체 에피소드",
+     "sec": 1594
+    },
+    {
+     "v": "Xyjvkj17GU4",
+     "t": "It's Love Day! · 전체 에피소드",
+     "sec": 1593
+    }]
   },
   {
    "key": "emily",
@@ -232,7 +309,22 @@ window.BEST20 = {
      "t": "오블렉 슬라임 만들기",
      "sec": 108
     }
-   ]
+   ,
+    {
+     "v": "kInWnfWHP98",
+     "t": "How to Make a Flying Ghost · 유령 실험",
+     "sec": 170
+    },
+    {
+     "v": "UIa8T4T1RiE",
+     "t": "Make Your Own Cloud in a Bottle",
+     "sec": 144
+    },
+    {
+     "v": "9sASBxlBGLg",
+     "t": "How to Make Pumpkin Barf · 호박 실험",
+     "sec": 83
+    }]
   },
   {
    "key": "puffinrock",
@@ -276,7 +368,22 @@ window.BEST20 = {
      "t": "Learning with Puffin Rock",
      "sec": 195
     }
-   ]
+   ,
+    {
+     "v": "C7dirlzNesI",
+     "t": "Friendship On Puffin Rock · 우정 합본",
+     "sec": 255
+    },
+    {
+     "v": "nz8TZ4yFSok",
+     "t": "Exploring On Puffin Rock · 탐험 합본",
+     "sec": 186
+    },
+    {
+     "v": "mqaThx_Jkg4",
+     "t": "Oona & Baba Sibling Compilation",
+     "sec": 196
+    }]
   },
   {
    "key": "eggschool",
@@ -320,7 +427,27 @@ window.BEST20 = {
      "t": "뮤지컬라임 · Wee Willie Winkie",
      "sec": 90
     }
-   ]
+   ,
+    {
+     "v": "gKy1-fCq-iE",
+     "t": "세계명작동화 · Stone Soup",
+     "sec": 102
+    },
+    {
+     "v": "Q7-x2eiX7N0",
+     "t": "세계명작동화 · The Nightingale",
+     "sec": 129
+    },
+    {
+     "v": "GwWsONCbPQ8",
+     "t": "뮤지컬라임 · Rain, Rain, Go Away",
+     "sec": 88
+    },
+    {
+     "v": "LeNi78dQhPw",
+     "t": "뮤지컬라임 · Hickory, Dickory, Dock",
+     "sec": 62
+    }]
   },
   {
    "key": "sss",
@@ -364,7 +491,27 @@ window.BEST20 = {
      "t": "Our Listening Ears",
      "sec": 139
     }
-   ]
+   ,
+    {
+     "v": "YaFSwBg1qvg",
+     "t": "Put on Your Shoes · 신발 신기 노래",
+     "sec": 185
+    },
+    {
+     "v": "-HOQGg7uuQQ",
+     "t": "Counting Up To 20 · 바다동물 수 세기",
+     "sec": 154
+    },
+    {
+     "v": "hDqWTltrGJ8",
+     "t": "Shapes I See At The Beach · 모양 노래",
+     "sec": 175
+    },
+    {
+     "v": "wtX9hMdLuew",
+     "t": "I'm Going On A Trip · 여행 가방 노래",
+     "sec": 196
+    }]
   },
   {
    "key": "walrus",
@@ -408,7 +555,27 @@ window.BEST20 = {
      "t": "Feelings Song",
      "sec": 262
     }
-   ]
+   ,
+    {
+     "v": "gghDRJVxFxU",
+     "t": "Hello Song for Kids",
+     "sec": 131
+    },
+    {
+     "v": "mXMofxtDPUQ",
+     "t": "Days of the Week Song",
+     "sec": 149
+    },
+    {
+     "v": "qi8_BWg8WDU",
+     "t": "Numbers 1-20 Song",
+     "sec": 113
+    },
+    {
+     "v": "tfAB4BXSHOA",
+     "t": "Weather Song · 날씨 노래",
+     "sec": 146
+    }]
   },
   {
    "key": "alphablocks",
@@ -452,7 +619,27 @@ window.BEST20 = {
      "t": "The ABC's Phonics Song 합본",
      "sec": 1443
     }
-   ]
+   ,
+    {
+     "v": "BScgKbbxObk",
+     "t": "A-Z · S1 E1 전체 에피소드",
+     "sec": 180
+    },
+    {
+     "v": "-FcJYS-TAZE",
+     "t": "Cat · S2 E6 전체 에피소드",
+     "sec": 300
+    },
+    {
+     "v": "0MjuWvjxiLw",
+     "t": "In · S2 E2 전체 에피소드",
+     "sec": 300
+    },
+    {
+     "v": "oIXIs0-6jyM",
+     "t": "Taps · S2 E1 전체 에피소드",
+     "sec": 300
+    }]
   },
   {
    "key": "numberblocks",
@@ -496,7 +683,22 @@ window.BEST20 = {
      "t": "Fruit Salad Split",
      "sec": 296
     }
-   ]
+   ,
+    {
+     "v": "VrTfmsIq_Rk",
+     "t": "The Third Button · S8 E1 전체 에피소드",
+     "sec": 270
+    },
+    {
+     "v": "atGvlUlnvcU",
+     "t": "The Great Bug Race · S8 E2 전체 에피소드",
+     "sec": 270
+    },
+    {
+     "v": "fTZt5yHk630",
+     "t": "The Big Picture · S8 E3 전체 에피소드",
+     "sec": 270
+    }]
   },
   {
    "key": "natgeokids",
@@ -540,7 +742,27 @@ window.BEST20 = {
      "t": "Strangest Creatures in the Ocean",
      "sec": 180
     }
-   ]
+   ,
+    {
+     "v": "moIrGJh56Sg",
+     "t": "Sharks! · Weird But True 전체 에피소드",
+     "sec": 1331
+    },
+    {
+     "v": "6Eyz9qUAYRg",
+     "t": "Grizzly vs. Panda vs. Polar Bear!",
+     "sec": 310
+    },
+    {
+     "v": "nXjhakGU9dM",
+     "t": "Battle of the Birds · 독수리·매·부엉이",
+     "sec": 315
+    },
+    {
+     "v": "9q3uiSeT80M",
+     "t": "Battle of the Bugs · 거미·딱정벌레·개미",
+     "sec": 316
+    }]
   },
   {
    "key": "octonauts",
@@ -584,7 +806,27 @@ window.BEST20 = {
      "t": "The Baby Dolphin",
      "sec": 616
     }
-   ]
+   ,
+    {
+     "v": "ZffZzHupUjk",
+     "t": "The Giant Squid · S1 전체 에피소드",
+     "sec": 616
+    },
+    {
+     "v": "1nzgjcKtPZE",
+     "t": "The Hermit Crab · S1 전체 에피소드",
+     "sec": 616
+    },
+    {
+     "v": "bnD8gMn9Mbc",
+     "t": "The Emperor Penguins · S4 전체 에피소드",
+     "sec": 616
+    },
+    {
+     "v": "7gqNUf4YPyk",
+     "t": "The Lost Sea Star · S1 전체 에피소드",
+     "sec": 615
+    }]
   },
   {
    "key": "curiousgeorge",
@@ -628,7 +870,22 @@ window.BEST20 = {
      "t": "George Learns to Brush His Teeth",
      "sec": 282
     }
-   ]
+   ,
+    {
+     "v": "O4K0T6ZmY_o",
+     "t": "George Goes To The Dentist!",
+     "sec": 271
+    },
+    {
+     "v": "IzvLtJD3iT8",
+     "t": "George Goes Camping",
+     "sec": 298
+    },
+    {
+     "v": "Pmi7uDUl1mU",
+     "t": "George Makes a Mess",
+     "sec": 300
+    }]
   },
   {
    "key": "sarahduck",
@@ -672,7 +929,22 @@ window.BEST20 = {
      "t": "Go Stargazing",
      "sec": 405
     }
-   ]
+   ,
+    {
+     "v": "Id2fco8nd-c",
+     "t": "Scarf Lady's House · 전체 에피소드",
+     "sec": 390
+    },
+    {
+     "v": "-cgcojnRLbk",
+     "t": "No More Wool · 전체 에피소드",
+     "sec": 420
+    },
+    {
+     "v": "43zz8ttYpmo",
+     "t": "Rainbow Lemon Water · 전체 에피소드",
+     "sec": 405
+    }]
   },
   {
    "key": "benholly",
@@ -716,7 +988,22 @@ window.BEST20 = {
      "t": "The North Pole! 전체 에피소드",
      "sec": 606
     }
-   ]
+   ,
+    {
+     "v": "l1jh9TPnYUU",
+     "t": "The Royal Fairy Picnic · S1 E1",
+     "sec": 595
+    },
+    {
+     "v": "Kmw12eUP4MM",
+     "t": "Holly's Magic Wand · S1 E3",
+     "sec": 594
+    },
+    {
+     "v": "VQvSdM61kQY",
+     "t": "Gaston the Ladybird · S1 E2",
+     "sec": 593
+    }]
   },
   {
    "key": "tumbleleaf",
@@ -760,7 +1047,22 @@ window.BEST20 = {
      "t": "No Sweater · Mushroom Manor",
      "sec": 380
     }
-   ]
+   ,
+    {
+     "v": "3iQzBWdn-Gs",
+     "t": "A Tick in Time · Lazy River",
+     "sec": 327
+    },
+    {
+     "v": "c6B6X6R0h1k",
+     "t": "Mirror Magic · True Grit",
+     "sec": 283
+    },
+    {
+     "v": "b45i2sYBCtE",
+     "t": "Cube Route · Berry Blast",
+     "sec": 303
+    }]
   },
   {
    "key": "peppa",
@@ -804,7 +1106,22 @@ window.BEST20 = {
      "t": "Peppa Finds a Secret Tunnel",
      "sec": 1246
     }
-   ]
+   ,
+    {
+     "v": "e96Y5q_V1CQ",
+     "t": "Hide and Seek · 새 이야기 20분",
+     "sec": 1259
+    },
+    {
+     "v": "NWB5FMX9Wu4",
+     "t": "Broken Arm · 크리스마스 이야기",
+     "sec": 1347
+    },
+    {
+     "v": "oNyhcX8jH5g",
+     "t": "GIANT Sandwich · 도시락 이야기",
+     "sec": 1623
+    }]
   },
   {
    "key": "sesame",
@@ -848,7 +1165,27 @@ window.BEST20 = {
      "t": "Elmo and Tango's Puppy Playdate",
      "sec": 1605
     }
-   ]
+   ,
+    {
+     "v": "7akVTpAAtMY",
+     "t": "I Love a Rainbow Song · Ms. Rachel와 함께",
+     "sec": 100
+    },
+    {
+     "v": "8m_5axjXLVM",
+     "t": "This is the Way We Go to School Song",
+     "sec": 131
+    },
+    {
+     "v": "uUudukv3bEI",
+     "t": "The Thankful Song · Chris Pratt와 함께",
+     "sec": 120
+    },
+    {
+     "v": "YDZ4uRzE77c",
+     "t": "Potty Song · GOT TO GO!",
+     "sec": 145
+    }]
   },
   {
    "key": "storyline",
@@ -892,7 +1229,27 @@ window.BEST20 = {
      "t": "The Most Magnificent Thing · Olivia Munn",
      "sec": 488
     }
-   ]
+   ,
+    {
+     "v": "r9mryuEKkKc",
+     "t": "The Rainbow Fish · Ernest Borgnine",
+     "sec": 380
+    },
+    {
+     "v": "7j0OY3236jw",
+     "t": "Harry the Dirty Dog · Betty White",
+     "sec": 292
+    },
+    {
+     "v": "HuEUTaacy_o",
+     "t": "Just SNOW Already! · Julianna Margulies",
+     "sec": 316
+    },
+    {
+     "v": "gIQhxayNX1o",
+     "t": "Guji Guji · Robert Guillaume",
+     "sec": 394
+    }]
   }
  ]
 };
