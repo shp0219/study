@@ -1,8 +1,8 @@
 /* 유니혀니 영어·파닉스 놀이터 — 허브 전용 서비스 워커 (v1)
    · 캐시 범위: 허브 파일(index.html · app.js · data.js · 아이콘 · manifest)만.
    · lv/ (영어 회화 놀이터) 와 ../gate.js · ../pwa-install.js 는 절대 건드리지 않습니다.
-   · 화면(HTML)·앱 코드는 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다. */
-const CACHE = 'uni-english-hub-v4';
+   · 화면(HTML)·앱 코드는 네트워크 우선(브라우저 HTTP 캐시도 건너뜀) → 새로 배포한 내용이 바로 반영됩니다. */
+const CACHE = 'uni-english-hub-v5';
 const CORE = [
   './index.html',
   './app.js',
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
