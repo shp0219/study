@@ -5,7 +5,7 @@
    · 유튜브(iframe/oembed/썸네일 i.ytimg.com) 등 바깥 요청은 절대 건드리지 않습니다.
    · v7 → v8(2026-12-09): 🌟 BEST 20 탭에 맞춰 캐시 이름을 올리고 CORE 를 app.js?v=7 로 버스팅했습니다.
      BEST 20 자료(../best20.js)는 이 워커 범위 밖이라 캐시하지 않고 네트워크에서 바로 받습니다.
-   · v8 → v9(2026-12-09): BEST 20 을 시리즈당 4~6편(총 112편)으로 늘리며 app.js?v=8 · data.js?v=6 으로 올렸습니다. */
+   · v8 → v9(2026-12-09): BEST 20 을 시리즈당 4~6편(총 111편)으로 늘리며 app.js?v=8 · data.js?v=6 으로 올렸습니다. */
 const CACHE = 'uni-radio-v9';
 const CORE = [
   './index.html',

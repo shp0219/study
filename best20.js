@@ -1,7 +1,7 @@
 /* 유니혀니 BEST 20 — 영어 라디오(radio/)와 영어·파닉스 놀이터(english/)가 함께 읽는 자료 (2026-12-09)
    · 전직 교사 엄마가 고른 영어 영상 BEST 20(사용자가 보내 준 네이버 카페 목록)을 시리즈별로 정리했습니다.
    · 영상 ID 는 모두 YouTube oEmbed 200 + nocookie 임베드 200 + 한국에서의 실제 IFrame 재생을 확인했습니다.
-   · 2026-12-09 보강: 시리즈마다 4~6편이 되도록 71편을 더해 20시리즈 112편. 새로 넣은 영상도 모두
+   · 2026-12-09 보강: 시리즈마다 4~6편이 되도록 20시리즈 111편. 새로 넣은 영상도 모두
      oEmbed 200 + youtube-nocookie 임베드 200 + 공식 채널 확인을 마쳤습니다.
    · svc 값이 있으면 넷플릭스·프라임비디오 본편 안내 배지를 함께 보여 줍니다(영상은 공식 클립).
    · 문구 초안은 포도(Gemini · Groq)로 만들고, 캐릭터 이름·표현·퀴즈는 사람이 검수해 고쳤습니다. */
@@ -226,41 +226,36 @@ window.BEST20 = {
     ],
     "answer": 0
    },
-   "ch": "PBS KIDS",
+   "ch": "Daniel Tiger's Neighbourhood",
    "svc": "",
    "link": "",
    "vids": [
     {
-     "v": "5AJBCXTrPJA",
-     "t": "Daniel Asks What Friends Like",
-     "sec": 1594
+     "v": "1DgGuZ8jSR0",
+     "t": "Celebrate Fall · 가을 이야기 합본",
+     "sec": 3699
     },
     {
-     "v": "923WfmDgQMc",
-     "t": "Daniel Gets Mad · Katerina Gets Mad",
-     "sec": 1594
+     "v": "EuTmVnABgNg",
+     "t": "Daniel is Thankful for Family! · 가족 이야기 합본",
+     "sec": 3746
+    },
+    {
+     "v": "p-Qw9ntXy_s",
+     "t": "Snow Day Fun · 눈 오는 날",
+     "sec": 1235
+    },
+    {
+     "v": "l_Ko1z59PE8",
+     "t": "Daniel Learns to Be a Good Friend",
+     "sec": 942
+    },
+    {
+     "v": "WlYB7PfHnx4",
+     "t": "Thanksgiving Arts and Crafts · 만들기",
+     "sec": 899
     }
-   ,
-    {
-     "v": "FQR0HkJK4lY",
-     "t": "Daniel Goes to the Hospital · 전체 에피소드",
-     "sec": 1624
-    },
-    {
-     "v": "zd1pRAEEvZE",
-     "t": "Snowflake Day! · 전체 에피소드",
-     "sec": 1594
-    },
-    {
-     "v": "T7V1uvW-SWI",
-     "t": "The Neighborhood Wedding · 전체 에피소드",
-     "sec": 1594
-    },
-    {
-     "v": "Xyjvkj17GU4",
-     "t": "It's Love Day! · 전체 에피소드",
-     "sec": 1593
-    }]
+   ]
   },
   {
    "key": "emily",
