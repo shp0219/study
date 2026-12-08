@@ -805,15 +805,18 @@
     /* 이어서 하기 — 화면에서 가장 큰 버튼 */
     var ri = resumeInfo(), card = document.getElementById('resumeCard');
     card.classList.remove('hidden');
+    var ctaTitle;
     if (ri) {
       card.classList.toggle('eng', ri.course === 'english');
-      document.getElementById('resumeTitle').textContent = '이어서 하기';
+      ctaTitle = '이어서 하기';
       document.getElementById('resumeSub').textContent = ri.sub;
     } else {
       card.classList.remove('eng');
-      document.getElementById('resumeTitle').textContent = allDone ? '처음부터 다시 보기' : '첫 모험 시작하기';
+      ctaTitle = allDone ? '처음부터 다시 보기' : '첫 모험 시작하기';
       document.getElementById('resumeSub').textContent = charName() + ' · ' + frStory.place + ' · ' + fr.patterns[0].label;
     }
+    document.getElementById('resumeTitle').textContent = ctaTitle;
+    card.setAttribute('aria-label', ctaTitle);
 
     /* 코스 타일 */
     document.getElementById('phBar').style.width = Math.round(doneP / D.patterns.length * 100) + '%';
