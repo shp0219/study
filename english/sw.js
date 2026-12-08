@@ -2,11 +2,12 @@
    · 캐시 범위: 허브 파일(index.html · app.js · data.js · 아이콘 · manifest)만.
    · lv/ (영어 회화 놀이터) 와 ../gate.js · ../pwa-install.js 는 절대 건드리지 않습니다.
    · 화면(HTML)·앱 코드는 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다. */
-const CACHE = 'uni-english-hub-v1';
+const CACHE = 'uni-english-hub-v2';
 const CORE = [
   './index.html',
   './app.js',
   './data.js',
+  './videos.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-180.png',

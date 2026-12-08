@@ -97,6 +97,34 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .tab[data-f="mine"].on i{color:rgba(255,255,255,.9)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 
+/* ══════════ 🌟 BEST 20 (2026-12-09) ══════════ */
+/* 전직 교사 엄마가 고른 20개 시리즈를 시리즈별 머리글 + 영상 카드로 보여 줍니다. */
+.tab[data-f="best"]{grid-column:1/-1;color:#7a3b8f;background:linear-gradient(135deg,#fff3d8,#ffe9fb);box-shadow:inset 0 0 0 2px #f3d0ea}
+.tab[data-f="best"].on{color:#fff;background:linear-gradient(140deg,#f0932b,#c06fd0 55%,#e06fa8);box-shadow:0 7px 15px rgba(200,110,180,.32)}
+.tab[data-f="best"].on i{color:rgba(255,255,255,.9)}
+.bnote{grid-column:1/-1;margin:0 0 4px;padding:11px 13px;border-radius:16px;background:#fffaf0;
+  box-shadow:inset 0 0 0 1.5px #ffe6bd;font-size:.76rem;font-weight:700;color:#8a6a3a;line-height:1.45}
+.bnote b{display:block;font-size:.86rem;font-weight:900;color:#7a4a12;margin-bottom:3px}
+.shead{grid-column:1/-1;margin:12px 0 -2px;padding:12px 13px 11px;border-radius:18px;
+  background:linear-gradient(135deg,#ffffff,#f8f3ff);box-shadow:inset 0 0 0 1.5px #ece4ff,0 5px 14px rgba(120,110,160,.1)}
+.shead.first{margin-top:2px}
+.sh-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sh-sym{font-size:1.15rem;line-height:1}
+.sh-ko{font-size:.95rem;font-weight:900;color:#3f3560;letter-spacing:-.3px}
+.sh-age{font-size:.68rem;font-weight:900;color:#8a6ad0;background:#f1ebff;border-radius:999px;padding:3px 8px}
+.sh-svc{margin-left:auto;font-size:.66rem;font-weight:900;text-decoration:none;color:#fff;
+  background:linear-gradient(140deg,#e50914,#b0060f);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.sh-svc.pv{background:linear-gradient(140deg,#00a8e1,#146eb4)}
+.sh-en{display:block;margin:2px 0 0;font-size:.68rem;font-weight:800;color:#a79ec4}
+.sh-intro{margin:5px 0 0;font-size:.79rem;font-weight:700;color:#544d6e;line-height:1.4}
+.sh-expr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.sh-expr span{padding:4px 8px;border-radius:999px;font-size:.7rem;font-weight:800;color:#5b3fb0;background:#f3eeff}
+.sh-expr span i{font-style:normal;font-weight:700;color:#8c86a8}
+.sh-tip{margin:6px 0 0;font-size:.71rem;font-weight:700;color:#9c95b4;line-height:1.4}
+.vcard .svcb{position:absolute;right:5px;top:5px;padding:2px 7px;border-radius:999px;font-size:.6rem;font-weight:900;
+  color:#fff;background:rgba(229,9,20,.92);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.vcard .svcb.pv{background:rgba(20,110,180,.92)}
+
 .vcard{display:block;width:100%;text-align:left;padding:6px 6px 8px;border-radius:18px;background:#fff;
   border:3px solid transparent;box-shadow:0 5px 14px rgba(120,110,160,.13);
   transition:box-shadow .16s ease,border-color .16s ease,transform .12s ease}
@@ -360,8 +388,9 @@ body.curtain-on{overflow:hidden}
   </div>
 </div>
 
+<script src="../best20.js?v=1"></script>
 <script src="data.js?v=5"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {

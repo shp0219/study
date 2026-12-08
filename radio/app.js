@@ -1,4 +1,4 @@
-/* 유니혀니 영어 라디오 · 앱 로직 (v7 · 📚 내 책 탭 추가)
+/* 유니혀니 영어 라디오 · 앱 로직 (v8 · 🌟 BEST 20 탭 추가)
    ─ 날짜 시드로 매일 다른 30분 코스를 만들고, 유튜브 IFrame API 로 이어서 재생합니다.
    ─ 화면 맨 위에 큰 썸네일 그리드(전체 / 동요·워밍업 / 짧은 이야기 / 본 스토리 / 📚 추천책 / 🐘 엘리펀트 & 피기)를 두고,
      그림을 누르면 그 영상부터 바로 재생되며 같은 그룹의 다음 영상으로 자연스럽게 이어집니다.
@@ -10,6 +10,28 @@
   'use strict';
 
   var DATA = global.RADIO_DATA || { warm: [], mid: [], main: [] };
+
+  /* ───────────── 🌟 BEST 20 (2026-12-09) ─────────────
+     ../best20.js 의 window.BEST20 을 라디오 목록 모양으로 펼칩니다.
+     · 20개 시리즈 41편. 각 항목에 sr(시리즈 key)를 달아 두어 그리드에서 시리즈별 머리글을 그립니다.
+     · 30분 자동 코스(DATA.warm·mid·main)에는 넣지 않습니다 — 아이가 직접 고르는 보물창고입니다. */
+  var B20 = global.BEST20 && global.BEST20.series ? global.BEST20 : null;
+  if (B20) {
+    var bflat = [];
+    for (var bi = 0; bi < B20.series.length; bi++) {
+      var bse = B20.series[bi], bv = bse.vids || [];
+      for (var bj = 0; bj < bv.length; bj++) {
+        bflat.push({ v: bv[bj].v, t: bv[bj].t, ch: bse.ko, sec: bv[bj].sec || 0, lv: bse.age,
+                     seg: 'main', sr: bse.key, svc: bse.svc || '' });
+      }
+    }
+    DATA.best = bflat;
+  }
+  function bestSeriesOf(key) {
+    if (!B20) return null;
+    for (var i = 0; i < B20.series.length; i++) { if (B20.series[i].key === key) return B20.series[i]; }
+    return null;
+  }
 
   /* ───────────── 작은 도우미 ───────────── */
   function cloneItem(it, seg) {
@@ -61,6 +83,8 @@
      · hp    = hp   (📚 추천책 모음)
      · ep    = ep   (🐘 엘리펀트 & 피기 모음 — 25권 전권)  */
   var GROUPS = [
+    /* 🌟 BEST 20 — 전직 교사 엄마가 고른 20개 시리즈(2026-12-09). 맨 앞에 두어 눈에 띄게. */
+    { key: 'best',  label: '🌟 BEST 20', name: 'BEST 20', seg: 'main', src: 'best' },
     { key: 'song',  label: '🎵 동요·워밍업', name: '동요·워밍업', seg: 'warm', src: 'warm' },
     { key: 'short', label: '📖 짧은 이야기', name: '짧은 이야기', seg: 'main', src: 'mid'  },
     { key: 'story', label: '🎬 본 스토리',   name: '본 스토리',   seg: 'main', src: 'main' },
@@ -86,7 +110,7 @@
         var it = list[j];
         out.push({
           v: it.v, t: it.t, ch: it.ch || '', sec: it.sec || 0, lv: it.lv || '',
-          g: g.key, gi: j
+          g: g.key, gi: j, sr: it.sr || '', svc: it.svc || ''
         });
       }
     }
@@ -258,12 +282,16 @@
   }
 
   function cardHtml(it) {
+    var svc = it.svc
+      ? '<span class="svcb' + (it.svc === 'Prime Video' ? ' pv' : '') + '">' + esc(it.svc) + '</span>'
+      : '';
     return '<button type="button" class="vcard" data-v="' + esc(it.v) + '"' +
       ' aria-label="' + esc(it.t) + ' 바로 재생">' +
       '<span class="thumb">' +
         '<img src="' + thumbUrl(it.v) + '" alt="" width="320" height="180" loading="lazy" decoding="async">' +
         '<span class="ph" aria-hidden="true">🎬</span>' +
         '<span class="dur">' + mmss(it.sec) + '</span>' +
+        svc +
         '<span class="badge">▶ 재생 중</span>' +
       '</span>' +
       '<span class="vt">' + esc(it.t) + '</span>' +
@@ -271,12 +299,54 @@
     '</button>';
   }
 
+  /* 시리즈 머리글 — 소개·추천 연령·대표 표현·시청 팁 + 넷플릭스/프라임비디오 본편 안내 */
+  function seriesHeadHtml(se, first) {
+    var svc = '';
+    if (se.svc && se.link) {
+      svc = '<a class="sh-svc' + (se.svc === 'Prime Video' ? ' pv' : '') + '" href="' + esc(se.link) +
+        '" target="_blank" rel="noopener">' + esc(se.svc) + ' 본편 ↗</a>';
+    }
+    var expr = '';
+    if (se.expr && se.expr.length) {
+      expr = '<div class="sh-expr">';
+      for (var i = 0; i < se.expr.length; i++) {
+        expr += '<span>' + esc(se.expr[i].en) + ' <i>' + esc(se.expr[i].ko) + '</i></span>';
+      }
+      expr += '</div>';
+    }
+    return '<div class="shead' + (first ? ' first' : '') + '" data-sr="' + esc(se.key) + '">' +
+      '<div class="sh-top"><span class="sh-sym" aria-hidden="true">' + esc(se.sym) + '</span>' +
+      '<b class="sh-ko">' + esc(se.ko) + '</b><span class="sh-age">' + esc(se.age) + '</span>' + svc + '</div>' +
+      '<span class="sh-en">' + esc(se.en) + '</span>' +
+      '<p class="sh-intro">' + esc(se.intro) + '</p>' + expr +
+      '<p class="sh-tip">👀 ' + esc(se.tip) + '</p></div>';
+  }
+
+  function bestNoteHtml() {
+    return '<div class="bnote"><b>' + esc(B20.title) + ' · ' + B20.series.length + '시리즈</b>' +
+      esc(B20.source) + '<br>' + esc(B20.note) + '</div>';
+  }
+
   function gridIdForScreen() { return S.screen === 'home' ? 'gridHome' : 'gridPlayer'; }
 
   function renderGrid() {
     var list = filteredList();
     var html = '';
-    for (var i = 0; i < list.length; i++) html += cardHtml(list[i]);
+    if (B20 && S.filter === 'best') {
+      /* 시리즈별 머리글을 카드 사이에 끼워 그립니다(칸 전체를 쓰는 .shead). */
+      html += bestNoteHtml();
+      var curKey = '';
+      for (var b = 0; b < list.length; b++) {
+        if (list[b].sr !== curKey) {
+          curKey = list[b].sr;
+          var se = bestSeriesOf(curKey);
+          if (se) html += seriesHeadHtml(se, b === 0);
+        }
+        html += cardHtml(list[b]);
+      }
+    } else {
+      for (var i = 0; i < list.length; i++) html += cardHtml(list[i]);
+    }
     /* 화면에 보이는 쪽 그리드만 그립니다(태블릿에서 썸네일 요청이 두 배가 되지 않도록). */
     var ids = ['gridHome', 'gridPlayer'];
     var active = gridIdForScreen();
@@ -913,7 +983,7 @@
 
   /* 테스트/다른 화면에서 쓰는 공개 API */
   var App = {
-    version: '7.0.0',
+    version: '8.0.0',
     data: DATA,
     catalog: CATALOG,
     groups: GROUPS,
