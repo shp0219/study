@@ -1,0 +1,21 @@
+{
+  "name": "CU 2026 손익표",
+  "short_name": "CU 손익표",
+  "description": "뉴수원역자이남문점 2026년 월별 손익표 · 비밀번호 잠금",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/cu2026/",
+  "start_url": "/cu2026/",
+  "scope": "/cu2026/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f2ece0",
+  "theme_color": "#5b2d8e",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
