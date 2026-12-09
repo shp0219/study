@@ -348,8 +348,8 @@ body[data-view="card"] #tableWrap{display:none}
 
   <div class="installbar" id="installBar" hidden>
     <span class="ib-ico">📲</span>
-    <span class="ib-txt" id="installTxt">홈 화면에 앱으로 설치해 두면 바로 열려요</span>
-    <button type="button" class="ib-go" id="installGo">앱 설치</button>
+    <span class="ib-txt" id="installTxt">설치해 두면 바탕화면에서 바로 열려요</span>
+    <button type="button" class="ib-go" id="installGo">📲 홈 화면에 앱 설치</button>
     <button type="button" class="ib-x" id="installX" aria-label="설치 안내 닫기">✕</button>
   </div>
 
@@ -697,10 +697,10 @@ function afterShow(){
   var txt=document.getElementById('installTxt');
   if(installEvt){
     go.textContent='📲 홈 화면에 앱 설치';
-    txt.textContent='홈 화면에 앱으로 설치해 두면 바로 열려요';
+    txt.textContent='설치해 두면 바탕화면에서 바로 열려요';
   } else {
-    go.textContent='설치 방법';
-    txt.textContent='홈 화면에 앱 아이콘으로 추가할 수 있어요';
+    go.textContent='📲 홈 화면에 앱 설치';
+    txt.textContent='설치 창이 안 뜨면 크롬 ⋮ → 홈 화면에 추가';
   }
   installBar.hidden=false;
 }
