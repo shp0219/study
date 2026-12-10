@@ -1,7 +1,7 @@
 /* 유니의 리딩 놀이터 — 홈 화면 앱(standalone) 실행용 서비스 워커
    · 화면(HTML)은 항상 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘·매니페스트 같은 고정 파일만 캐시해서 앱 아이콘/오프라인 실행을 돕습니다. */
-const CACHE = 'uni-reading-v8';   /* v8: 삭제된 ORT Stage 1 영상 51권을 같은 책의 정상 영상으로 교체하고, 바뀐 영상 안내를 대본 참고에 덧붙임(2026-12-07) · index.html 은 항상 네트워크 우선 */
+const CACHE = 'uni-reading-v9';   /* v9: Reading A-Z Level A 《I See My Colors》(Maribeth Boelts) 1권·8문장 추가(2026-12-10) · index.html 은 항상 네트워크 우선 */
 const CORE = [
   './',
   './index.html',
