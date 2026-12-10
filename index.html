@@ -2553,10 +2553,12 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     $('#chProgFoot').textContent = left ? (left + '개 남았어요') : '모두 졸업! 🏅';
 
     var q = chDailyQueue();
-    if (CH.today.done && q.length) {
+    if (!q.length) {
+      $('#chStart').textContent = left ? '오늘 몫은 끝냈어요! 내일 또 만나요' : '이 코스는 모두 졸업했어요! 🏅';
+    } else if (CH.today.done) {
       $('#chStart').textContent = '한 번 더 도전! · ' + q.length + '개 🔁';
     } else {
-      $('#chStart').textContent = q.length ? ('오늘의 챌린지 시작! · ' + q.length + '개 🚀') : '오늘 몫은 끝냈어요! 내일 또 만나요';
+      $('#chStart').textContent = '오늘의 챌린지 시작! · ' + q.length + '개 🚀';
     }
     $('#chStart').disabled = !q.length;
 
