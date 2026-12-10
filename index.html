@@ -2506,7 +2506,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (!d || !Array.isArray(d.ids) || !d.ids.length) return null;
     if (d.mode !== 'daily' && d.mode !== 'weekend') return null;
     if (d.mode === 'weekend' && d.week !== chWeekStart()) return null;
-    var stages = ['pre', 'type', 'retest', 'extra', 'week-test', 'week-type'];
+    var stages = ['pre', 'summary', 'type', 'retest', 'extra', 'week-test', 'week-type'];
     if (stages.indexOf(d.stage) < 0) return null;
     var queue = d.ids.map(function (id) { return CH_BY[id]; }).filter(Boolean);
     if (!queue.length) return null;
@@ -2578,12 +2578,13 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     slot.innerHTML = '<div class="resume-card">' +
       '<div class="resume-top"><span class="resume-badge">' + esc(label) + '</span></div>' +
       '<b class="resume-title">' + esc(stageLabel) + '</b>' +
-      '<small class="resume-sub">' + (r.pos + 1) + ' / ' + r.queue.length + '번째 낱말에서 멈췄어요</small>' +
+      '<small class="resume-sub">' + (r.stage === 'summary' ? '채점 결과를 보고 있었어요' : ((r.pos + 1) + ' / ' + r.queue.length + '번째 낱말에서 멈췄어요')) + '</small>' +
       '<div class="resume-actions"><button type="button" class="resume-go" data-chresume="go">▶ 이어서 하기</button>' +
       '<button type="button" class="resume-reset" data-chresume="reset">처음부터</button></div></div>';
   }
   function chStageName(stage2) {
     if (stage2 === 'pre') return '1단계 · 선시험';
+    if (stage2 === 'summary') return '1단계 · 채점 결과';
     if (stage2 === 'type') return '2단계 · 틀린 낱말 3번 쓰기';
     if (stage2 === 'retest') return '3단계 · 틀린 낱말 다시 시험';
     if (stage2 === 'extra') return '한 번 더 · 3번 쓰기';
@@ -2632,7 +2633,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     $('#chBar').style.width = (n ? ((pos + 1) / n * 100) : 0).toFixed(1) + '%';
     $('#chCount').textContent = (pos + 1) + '/' + n;
     var body = $('#chBody');
-    if (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test') chRenderListen(body, r);
+    if (r.stage === 'summary') chRenderSummary(body, r);
+    else if (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test') chRenderListen(body, r);
     else chRenderType(body, r);
     chRunSave();
     show('s-chal-play');
@@ -2678,6 +2680,31 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     $('#chInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chSubmit(); } });
     setTimeout(function () { if (CH_RUN === r && $('#chInput')) focusInput($('#chInput')); }, 60);
     chSay(it);
+  }
+  function chRenderSummary(body, r) {
+    var plan = (r.plan || []).map(function (id) { return CH_BY[id]; }).filter(Boolean);
+    var right = plan.filter(function (x) { return r.results[x.id] === true; });
+    var wrong = plan.filter(function (x) { return r.results[x.id] === false; });
+    var rows = plan.map(function (x) {
+      var ok = r.results[x.id] === true;
+      return '<div class="ch-row"><span class="ch-mark ' + (ok ? 'ok' : 'no') + '">' + (ok ? '○' : '×') + '</span>' +
+        '<span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' + esc(x.hint) + '</small></span></div>';
+    }).join('');
+    body.innerHTML =
+      '<div class="start-card" style="margin-bottom:14px">' +
+        '<div class="big-emoji">📋</div>' +
+        '<h3>1단계 채점 결과</h3>' +
+        '<p class="start-desc">' + plan.length + '개 중 <b>' + right.length + '개</b>를 맞혔어요.' +
+        (wrong.length ? '<br>틀린 <b>' + wrong.length + '개</b>만 3번씩 써 볼게요.' : '') + '</p>' +
+        '<div class="ch-pills" style="justify-content:center"><span class="ch-pill ok">○ ' + right.length + '</span>' +
+        '<span class="ch-pill no">× ' + wrong.length + '</span></div></div>' +
+      (wrong.length ? '<button type="button" class="primary big" id="chGoType">틀린 낱말 ' + wrong.length + '개, 3번 쓰기 ✏️</button>' : '') +
+      '<h3 class="sec-title">오늘의 채점표</h3>' +
+      '<div class="ch-list">' + rows + '</div>' +
+      '<p class="mini" style="margin-top:10px;text-align:center">맞힌 낱말은 이제 졸업! 틀린 낱말만 다시 연습해요.</p>';
+    var go = $('#chGoType');
+    if (go) go.onclick = chNextItem;
+    chRunSave();
   }
   function chRenderType(body, r) {
     var it = r.queue[r.pos];
@@ -2803,14 +2830,21 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (r.timer) { clearTimeout(r.timer); r.timer = null; }
     if (r.stage === 'pre') {
       if (r.wrong.length) {
-        var wrongItems = r.wrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
-        r.stage = 'type';
-        r.queue = wrongItems;
-        r.pos = 0; r.typed = 0; r.wrong = [];
+        r.stage = 'summary';
+        r.pos = r.queue.length - 1;
         chShowStage();
       } else {
         chShowDone();
       }
+      return;
+    }
+    if (r.stage === 'summary') {
+      var wrongItems2 = r.wrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
+      if (!wrongItems2.length) { chShowDone(); return; }
+      r.stage = 'type';
+      r.queue = wrongItems2;
+      r.pos = 0; r.typed = 0; r.wrong = [];
+      chShowStage();
       return;
     }
     if (r.stage === 'type') {
