@@ -1280,11 +1280,16 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (SPEECH.watchTimer) { clearTimeout(SPEECH.watchTimer); SPEECH.watchTimer = null; }
   }
 
-  /* 진행 중인 발화 세션을 끝내고 이전 onend 콜백·타이머를 모두 무효화한다. */
+    /* 진행 중인 발화 세션을 끝내고 이전 onend 콜백·타이머를 모두 무효화한다. */
   function speechStop() {
     SPEECH.token++;
     speechClearTimers();
-    try { if (TTS_OK) window.speechSynthesis.cancel(); } catch (e) {}
+    try {
+      if (TTS_OK) {
+        var synth = window.speechSynthesis;
+        if (synth.speaking || synth.pending) synth.cancel();
+      }
+    } catch (e) {}
     return SPEECH.token;
   }
 
@@ -1350,7 +1355,10 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       u.onerror = function () { settle(false); };  // cancel/중단도 여기로 오지만 토큰이 달라 무시된다
       var est = 600 + Math.ceil(word.length * 150 / r);
       SPEECH.watchTimer = setTimeout(function () { settle(true); }, est);
-      try { synth.speak(u); } catch (e) { settle(false); }
+      try {
+        if (synth.paused) synth.resume();
+        synth.speak(u);
+      } catch (e) { settle(false); }
     }
 
     speakAt(0);
@@ -2632,12 +2640,12 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     var n = r.queue.length, pos = Math.min(r.pos, n - 1);
     $('#chBar').style.width = (n ? ((pos + 1) / n * 100) : 0).toFixed(1) + '%';
     $('#chCount').textContent = (pos + 1) + '/' + n;
+    show('s-chal-play');
     var body = $('#chBody');
     if (r.stage === 'summary') chRenderSummary(body, r);
     else if (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test') chRenderListen(body, r);
     else chRenderType(body, r);
     chRunSave();
-    show('s-chal-play');
   }
   function chSay(it) {
     if (!it) return;
