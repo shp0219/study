@@ -756,7 +756,7 @@ function createSync() {
     return new Promise(function (res) {
       var t0 = Date.now();
       var iv = setInterval(function () {
-        if (window.firebase && firebase.firestore && firebase.apps && firebase.apps.length) { clearInterval(iv); res(true); }
+        if (window.firebase && firebase.firestore && window.YNH_FIREBASE_CONFIG) { clearInterval(iv); res(true); }
         else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
       }, 200);
     });
@@ -766,10 +766,7 @@ function createSync() {
       if (ok) return;
       return loadScript('../fb-config.js?v=3')
         .then(function () { return loadScript('../sdk/firebase-app-compat.js'); })
-        .then(function () { return loadScript('../sdk/firebase-firestore-compat.js'); })
-        .then(function () {
-          if (!firebase.apps.length) firebase.initializeApp(window.YNH_FIREBASE_CONFIG);
-        });
+        .then(function () { return loadScript('../sdk/firebase-firestore-compat.js'); });
     });
   }
 
@@ -778,6 +775,7 @@ function createSync() {
     syncSetState('connecting');
     loadFirebase().then(function () {
       if (!firebase.firestore) throw new Error('no firestore');
+      if (!firebase.apps.length) firebase.initializeApp(window.YNH_FIREBASE_CONFIG);
       db = firebase.firestore();
       ref = db.collection('today_study').doc('gayoon');
       ref.onSnapshot(function (snap) {
