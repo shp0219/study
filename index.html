@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="gate.js"></script>
 <script src="pwa-install.js?v=1"></script>
+<script src="spelling-data.js?v=2026-12-10"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff2f7">
@@ -355,6 +356,57 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 .resume-go{flex:1;min-height:46px;border-radius:14px;background:linear-gradient(135deg,#ff9dc0,#f2619a);color:#fff;font-size:.95rem;font-weight:900;box-shadow:0 8px 16px rgba(242,97,154,.26)}
 .resume-go:active{transform:scale(.99)}
 .resume-reset{flex:0 0 auto;min-height:46px;padding:0 15px;border-radius:14px;background:#fff;border:1px solid #eee4f6;color:#8f88a4;font-size:.82rem;font-weight:900}
+
+/* ---------- 📖 매일 맞춤법 챌린지 ---------- */
+.entry-card.chal{background:linear-gradient(140deg,#fff,#fdf3ff);border-color:#eed9fa;box-shadow:0 10px 22px rgba(180,140,220,.15)}
+.entry-card.chal .entry-em{background:#f6ecff}
+.entry-card.chal .entry-foot{color:#8a5bb8}
+.route-grid{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.route-card{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #f3e9f7;border-radius:20px;padding:12px 13px;text-align:left;box-shadow:0 8px 18px rgba(170,140,200,.10)}
+.route-card.on{border-color:#e3baf6;background:linear-gradient(140deg,#fff,#fbf4ff);box-shadow:0 10px 22px rgba(170,120,220,.16)}
+.route-em{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.3rem;background:#f8f0ff}
+.route-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.route-body b{font-size:.98rem;font-weight:900;color:#423858;letter-spacing:-.02em}
+.route-body small{font-size:.76rem;font-weight:700;color:#9189a6}
+.route-count{flex:0 0 auto;font-size:.7rem;font-weight:900;color:#8a5bb8;background:#f3e6ff;border-radius:999px;padding:4px 9px}
+.ch-size{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ch-size>span{font-size:.82rem;font-weight:900;color:#7d6e99;white-space:nowrap}
+.ch-start{width:100%;margin-top:16px}
+.ch-week{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:56px;margin-top:10px;border-radius:18px;background:linear-gradient(135deg,#ccf1e0,#8fd6b4);color:#14684a;font-size:.96rem;font-weight:900;padding:6px 12px;box-shadow:0 8px 18px rgba(80,180,140,.22);line-height:1.3}
+.ch-week small{font-size:.74rem;font-weight:800;color:#2b7a5c}
+.ch-week:disabled{background:#f1f5f2;color:#9fb3a8;box-shadow:none}
+.ch-ghost{width:100%;min-height:48px;margin-top:10px;border-radius:16px;background:#fff;border:1.5px solid #eee4f6;color:#7d6e99;font-weight:900;font-size:.88rem}
+.ch-rule{background:#fffdf7;border:1.5px dashed #f3e2bd;border-radius:16px;padding:11px 13px;margin-top:14px;font-size:.78rem;font-weight:700;color:#8a7a52;line-height:1.6}
+.ch-hintcard{background:linear-gradient(140deg,#fff,#fbf5ff);border:1.5px solid #efe2fa;border-radius:20px;padding:14px 15px;box-shadow:0 8px 18px rgba(170,140,200,.12)}
+.ch-hintcard .lbl{font-size:.72rem;font-weight:900;color:#a9557f}
+.ch-hintcard .txt{display:block;font-size:1.02rem;font-weight:900;color:#423858;margin-top:7px;line-height:1.5;letter-spacing:-.01em}
+.ch-hintcard .cat{display:inline-block;margin-top:10px;font-size:.7rem;font-weight:900;color:#6f6388;background:#f4eeff;border-radius:999px;padding:4px 9px}
+.ch-word{font-size:1.9rem;font-weight:900;color:#423858;letter-spacing:.02em;text-align:center;line-height:1.35;margin-top:8px;word-break:keep-all}
+.ch-sub{text-align:center;font-size:.84rem;font-weight:700;color:#8d86a3;margin-top:7px;line-height:1.5}
+.ch-type-count{display:flex;justify-content:center;gap:8px;margin-top:13px}
+.ch-type-count i{width:30px;height:30px;border-radius:50%;background:#f1ebf8;display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:900;color:#b1a6c3;transition:background .2s ease}
+.ch-type-count i.on{background:#ffe6a8;color:#8a5c00;box-shadow:0 0 0 3px #fff6dd}
+.ch-type-count i.ok{background:#8fd6b4;color:#0f6644}
+.ch-ox{display:flex;align-items:center;gap:7px;font-size:.96rem;font-weight:900;margin-top:12px}
+.ch-ox.ok{color:#1c8c62}
+.ch-ox.no{color:#d94a6a}
+.ch-cmp{margin-top:10px}
+.ch-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.ch-pill{font-size:.78rem;font-weight:900;border-radius:999px;padding:5px 10px;background:#fff;border:1px solid #eee4f6;color:#7d6e99}
+.ch-pill.ok{background:#e9fbf2;border-color:#b9e5cf;color:#1c8c62}
+.ch-pill.no{background:#fff0f4;border-color:#ffd0dd;color:#c9336b}
+.ch-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.ch-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f3e9f7;border-radius:15px;padding:10px 12px}
+.ch-row .ch-row-txt{flex:1;min-width:0}
+.ch-row b{font-size:.98rem;font-weight:900;color:#423858;letter-spacing:-.01em}
+.ch-row small{display:block;font-size:.72rem;font-weight:700;color:#a29ab8;margin-top:3px}
+.ch-row .ch-row-btn{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:12px;background:#ffeef5;color:#c9336b;font-size:.76rem;font-weight:900}
+.ch-mark{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;font-weight:900;background:#f4eefb;color:#8f88a4}
+.ch-mark.ok{background:#e4f9ee;color:#1c8c62}
+.ch-mark.no{background:#ffe9f0;color:#d94a6a}
+.ch-prog{margin-top:12px}
+.ch-prog .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:900;color:#5d5179}
+.ch-prog .top span:last-child{color:#a9557f}
 </style>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </head>
@@ -389,7 +441,19 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         </span>
         <span class="entry-go">›</span>
       </button>
+
+      <button type="button" class="entry-card chal" id="btnEnterChal">
+        <span class="entry-em">📖</span>
+        <span class="entry-body">
+          <b>매일 맞춤법 챌린지</b>
+          <small>1·2학년 단어 · 헷갈리는 맞춤법</small>
+          <span class="entry-foot"><span id="entryChalToday">오늘 10개</span><span id="entryChalGrad">졸업 0 / 340</span></span>
+        </span>
+        <span class="entry-go">›</span>
+      </button>
     </div>
+
+    <div id="chHomeWeek"></div>
 
     <div id="resumeSlot" class="resume-slot"></div>
 
@@ -663,6 +727,83 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       <h2>오늘의 결과</h2>
     </div>
     <div id="spDoneBody"></div>
+  </section>
+
+  <!-- ============ 📖 매일 맞춤법 챌린지 (홈) ============ -->
+  <section class="screen" id="s-chal">
+    <div class="bar-head">
+      <button type="button" class="icon-btn" id="chBackHome" aria-label="처음으로">🏠</button>
+      <h2>📖 매일 맞춤법 챌린지</h2>
+    </div>
+    <p class="lead small">코스를 고르면 오늘 할 낱말을 준비해 줄게요.</p>
+
+    <div id="chResumeSlot" class="resume-slot"></div>
+
+    <div class="route-grid" id="chCourses"></div>
+
+    <div class="ch-size">
+      <span>하루 학습량</span>
+      <div class="seg grow" id="chSizeSeg">
+        <button type="button" data-size="10" class="on">10개</button>
+        <button type="button" data-size="15">15개</button>
+        <button type="button" data-size="20">20개</button>
+      </div>
+    </div>
+
+    <div class="progress-card">
+      <div class="progress-top">
+        <span class="star-count">🏅 졸업 <b id="chProgTotal">0 / 0</b></span>
+        <span class="mini" id="chProgFoot"></span>
+      </div>
+      <div class="bar"><i id="chProgBar"></i></div>
+    </div>
+
+    <button type="button" class="primary big ch-start" id="chStart">오늘의 챌린지 시작! 🚀</button>
+    <button type="button" class="ch-week" id="chWeekend">📅 주말 복습 <small>이번 주 틀린 단어 <b id="chWeekCnt">0</b>개</small></button>
+    <button type="button" class="ch-ghost" id="chOpenProgress">🏅 졸업한 단어 · 진행 현황 보기</button>
+
+    <div class="ch-rule">
+      <b>이렇게 해요</b><br>
+      1️⃣ 선시험(듣고 쓰기) → 2️⃣ 틀린 낱말만 보고 3번 쓰기 → 3️⃣ 틀린 낱말만 다시 시험<br>
+      선시험에서 한 번에 맞히거나, 주말 복습에서 맞히면 <b>졸업</b>해서 다시 나오지 않아요.
+    </div>
+
+    <details class="parent-tip">
+      <summary>부모님께 💡</summary>
+      <p>매일 <b>1학년·2학년 교과서 단어</b>나 <b>헷갈리는 맞춤법 100선</b>에서 정한 개수만큼 듣고 써요. 동음이의어(낳다/낫다 등)는 화면의 뜻 풀이와 예문으로 정답이 하나로 정해져요.</p>
+      <p>소리가 안 나오면 시험 화면의 <b>‘엄마가 읽어주기’</b>를 눌러 주세요.</p>
+      <p>평일 선시험에서 틀린 낱말은 <b>‘이번 주 틀린 단어’</b>에 모여 주말 복습으로 다시 확인해요. 주가 바뀌면(월요일) 목록이 새로 시작돼요.</p>
+    </details>
+    <p class="footnote">매일 조금씩, 즐겁게 ✏️</p>
+  </section>
+
+  <!-- ============ 📖 챌린지 진행 ============ -->
+  <section class="screen" id="s-chal-play">
+    <div class="bar-head">
+      <button type="button" class="icon-btn" id="chPlayBack" aria-label="뒤로">←</button>
+      <div class="progress"><i id="chBar"></i></div>
+      <span class="count" id="chCount">1/10</span>
+    </div>
+    <p class="mode-eyebrow" id="chStageLabel">1단계 · 선시험</p>
+    <div id="chBody"></div>
+  </section>
+
+  <!-- ============ 📖 챌린지 결과 ============ -->
+  <section class="screen" id="s-chal-done">
+    <div class="bar-head">
+      <button type="button" class="icon-btn" id="chDoneHome" aria-label="처음으로">🏠</button>
+      <h2>오늘의 결과</h2>
+    </div>
+    <div id="chDoneBody"></div>
+  </section>
+
+  <!-- ============ 📖 졸업 · 진행 현황 ============ -->
+  <section class="screen" id="s-chal-progress">
+    <div class="bar-head">
+      <button type="button" class="icon-btn" id="chProgBack" aria-label="뒤로">←</button>
+      <h2>🏅 졸업한 단어</h2>
+    </div>
+    <div id="chProgBody"></div>
   </section>
 
 <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
@@ -1333,6 +1474,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 
     $('#entrySpellTodo').textContent = '공부할 ' + spTodoCount() + '개';
     $('#entrySpellDone').textContent = '완료 ' + spDoneCount() + '개';
+
+    chHomeSummary();
 
     renderResumeCard();
   }
@@ -2208,6 +2351,603 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     toast(r.added + '개 저장했어요!' + (r.dup ? ' (중복 ' + r.dup + '개 제외)' : ''));
   }
 
+  /* ============================================================
+     📖 매일 맞춤법 챌린지 (spelling-data.js)
+     1단계 선시험 → 2단계 틀린 낱말 3번 타자 → 3단계 재시험 → 주말 복습
+     - 선시험에서 한 번에 맞히면 '졸업' (이후 매일 출제·주말 복습에서 빠져요)
+     - 선시험에서 틀린 낱말은 '이번 주 틀린 단어'에 자동 저장
+     - 주말 복습에서 맞히면 '졸업'
+     ============================================================ */
+  var CH_KEY = 'gayun.spelling.challenge.v1';
+  var CH_RESUME_KEY = 'gayun.spelling.challenge.resume.v1';
+  var CH_DATA = (window.SPELLING_DATA || []).filter(function (x) {
+    return x && typeof x.id === 'string' && typeof x.word === 'string' && x.word &&
+      (x.category === 'g1' || x.category === 'g2' || x.category === 'confuse');
+  });
+  var CH_BY = {};
+  for (var chi = 0; chi < CH_DATA.length; chi++) CH_BY[CH_DATA[chi].id] = CH_DATA[chi];
+  var CH_CATS = {
+    g1: { label: '1학년 교과서 단어', em: '1️⃣', sub: '받아쓰기에 좋은 초1 낱말' },
+    g2: { label: '2학년 교과서 단어', em: '2️⃣', sub: '초2 교과서 낱말' },
+    confuse: { label: '헷갈리는 맞춤법 100선', em: '🩹', sub: '낳다/낫다, 안/않처럼 헷갈리는 말' }
+  };
+  function chDateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function chTodayStr() { return chDateStr(new Date()); }
+  function chWeekStart() {
+    var n = new Date();
+    var back = (n.getDay() + 6) % 7;   /* 월요일이 한 주의 시작 */
+    return chDateStr(new Date(n.getFullYear(), n.getMonth(), n.getDate() - back));
+  }
+  function chLoadState() {
+    var base = { v: 1, course: 'g1', size: 10, graduated: {}, lastSeen: {},
+                 weekly: { week: chWeekStart(), ids: {} },
+                 today: { date: chTodayStr(), ids: [], done: false },
+                 stats: { days: 0, tries: 0, correct: 0 } };
+    var raw = null, d = null;
+    try { raw = store.get(CH_KEY); } catch (e) { raw = null; }
+    try { d = raw ? JSON.parse(raw) : null; } catch (e) { d = null; }
+    if (d && typeof d === 'object') {
+      if (CH_CATS[d.course]) base.course = d.course;
+      if (d.size === 10 || d.size === 15 || d.size === 20) base.size = d.size;
+      if (d.graduated && typeof d.graduated === 'object') {
+        Object.keys(d.graduated).forEach(function (id) {
+          if (!CH_BY[id]) return;
+          var g = d.graduated[id];
+          base.graduated[id] = { at: (g && Number(g.at)) || 0, by: (g && g.by === 'weekend') ? 'weekend' : 'pre' };
+        });
+      }
+      if (d.lastSeen && typeof d.lastSeen === 'object') {
+        Object.keys(d.lastSeen).forEach(function (id) {
+          if (CH_BY[id] && Number(d.lastSeen[id]) > 0) base.lastSeen[id] = Number(d.lastSeen[id]);
+        });
+      }
+      if (d.weekly && typeof d.weekly === 'object' && d.weekly.ids && typeof d.weekly.ids === 'object') {
+        base.weekly.week = typeof d.weekly.week === 'string' ? d.weekly.week : chWeekStart();
+        Object.keys(d.weekly.ids).forEach(function (id) {
+          if (!CH_BY[id]) return;
+          var w = d.weekly.ids[id];
+          base.weekly.ids[id] = { n: (w && Number(w.n)) || 1, at: (w && Number(w.at)) || 0 };
+        });
+      }
+      if (d.today && d.today.date === chTodayStr() && Array.isArray(d.today.ids)) {
+        base.today.ids = d.today.ids.filter(function (id) { return !!CH_BY[id]; });
+        base.today.done = !!d.today.done;
+      }
+      if (d.stats && typeof d.stats === 'object') {
+        base.stats.days = Number(d.stats.days) || 0;
+        base.stats.tries = Number(d.stats.tries) || 0;
+        base.stats.correct = Number(d.stats.correct) || 0;
+      }
+    }
+    if (base.weekly.week !== chWeekStart()) base.weekly = { week: chWeekStart(), ids: {} };
+    Object.keys(base.weekly.ids).forEach(function (id) { if (base.graduated[id]) delete base.weekly.ids[id]; });
+    return base;
+  }
+  var CH = chLoadState();
+  function chSave() { try { store.set(CH_KEY, JSON.stringify(CH)); } catch (e) { /* 저장 실패해도 계속 */ } }
+
+  function chWeeklyItems() {
+    return Object.keys(CH.weekly.ids).map(function (id) { return CH_BY[id]; }).filter(Boolean)
+      .sort(function (a, b) { return (CH.weekly.ids[a.id].at || 0) - (CH.weekly.ids[b.id].at || 0); });
+  }
+  function chMarkWeekly(id) {
+    if (!CH_BY[id]) return;
+    var cur = CH.weekly.ids[id];
+    CH.weekly.ids[id] = { n: (cur ? cur.n : 0) + 1, at: Date.now() };
+    chSave();
+  }
+  function chGraduate(id, by) {
+    if (!CH_BY[id]) return;
+    CH.graduated[id] = { at: Date.now(), by: by === 'weekend' ? 'weekend' : 'pre' };
+    delete CH.weekly.ids[id];
+    chSave();
+  }
+  function chUngraduate(id) {
+    if (!CH_BY[id]) return;
+    delete CH.graduated[id];
+    CH.lastSeen[id] = 1;
+    chSave();
+  }
+  function chCatTotal(cat) { return CH_DATA.filter(function (x) { return x.category === cat; }).length; }
+  function chCatGrad(cat) { return CH_DATA.filter(function (x) { return x.category === cat && CH.graduated[x.id]; }).length; }
+  function chPool(cat) { return CH_DATA.filter(function (x) { return x.category === cat && !CH.graduated[x.id]; }); }
+  function chDailyQueue() {
+    if (!CH_DATA.length) return [];
+    var pool = chPool(CH.course).filter(function (x) { return CH.today.ids.indexOf(x.id) < 0; });
+    pool.sort(function (a, b) {
+      var la = CH.lastSeen[a.id] || 0, lb = CH.lastSeen[b.id] || 0;
+      if (la !== lb) return la - lb;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    return pool.slice(0, CH.size);
+  }
+
+  /* ---------- 채점용 정규화 ---------- */
+  function chNorm(s) {
+    var t = norm(s);
+    t = t.replace(/[.?!,~]/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    return t;
+  }
+  function chSame(a, b) { return chNorm(a) === chNorm(b); }
+
+  /* ---------- 진행 상태 ---------- */
+  var CH_RUN = null;
+  function chNewRun(mode, stage2, queue) {
+    return { mode: mode, stage: stage2, queue: queue, plan: queue.map(function (x) { return x.id; }),
+             pos: 0, wrong: [], stillWrong: [], typed: 0, results: {}, gradIds: [],
+             locked: false, timer: null, practiced: false };
+  }
+  function chRunSave() {
+    try {
+      if (!CH_RUN || !CH_RUN.queue.length) { store.set(CH_RESUME_KEY, ''); return; }
+      store.set(CH_RESUME_KEY, JSON.stringify({
+        v: 1, ts: Date.now(), week: chWeekStart(), mode: CH_RUN.mode, stage: CH_RUN.stage,
+        ids: CH_RUN.queue.map(function (x) { return x.id; }), plan: CH_RUN.plan.slice(),
+        pos: CH_RUN.pos, wrong: CH_RUN.wrong.slice(), stillWrong: CH_RUN.stillWrong.slice(),
+        typed: CH_RUN.typed, results: CH_RUN.results, gradIds: CH_RUN.gradIds.slice()
+      }));
+    } catch (e) { /* 무시 */ }
+  }
+  function chRunClear() {
+    try { store.set(CH_RESUME_KEY, ''); } catch (e) {}
+  }
+  function chRunLoad() {
+    var raw = null, d = null;
+    try { raw = store.get(CH_RESUME_KEY); } catch (e) { return null; }
+    try { d = raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    if (!d || !Array.isArray(d.ids) || !d.ids.length) return null;
+    if (d.mode !== 'daily' && d.mode !== 'weekend') return null;
+    if (d.mode === 'weekend' && d.week !== chWeekStart()) return null;
+    var stages = ['pre', 'type', 'retest', 'extra', 'week-test', 'week-type'];
+    if (stages.indexOf(d.stage) < 0) return null;
+    var queue = d.ids.map(function (id) { return CH_BY[id]; }).filter(Boolean);
+    if (!queue.length) return null;
+    return {
+      mode: d.mode, stage: d.stage, queue: queue,
+      plan: (Array.isArray(d.plan) ? d.plan : []).filter(function (id) { return !!CH_BY[id]; }),
+      pos: Math.max(0, Math.min(Number(d.pos) || 0, queue.length - 1)),
+      wrong: (Array.isArray(d.wrong) ? d.wrong : []).filter(function (id) { return !!CH_BY[id]; }),
+      stillWrong: (Array.isArray(d.stillWrong) ? d.stillWrong : []).filter(function (id) { return !!CH_BY[id]; }),
+      typed: Math.max(0, Math.min(Number(d.typed) || 0, 2)),
+      results: (d.results && typeof d.results === 'object') ? d.results : {},
+      gradIds: (Array.isArray(d.gradIds) ? d.gradIds : []).filter(function (id) { return !!CH_BY[id]; }),
+      locked: false, timer: null, practiced: false, ts: Number(d.ts) || 0
+    };
+  }
+
+  /* ---------- 챌린지 홈 ---------- */
+  function chPlanBadge() {
+    if (CH.today.done) return '오늘 몫 완료';
+    var q = chDailyQueue();
+    return q.length ? ('오늘 ' + q.length + '개') : '오늘 몫 완료';
+  }
+  function renderChalHome() {
+    if (!CH_DATA.length) {
+      $('#chCourses').innerHTML = '<p class="mini">낱말 자료를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요.</p>';
+      $('#chStart').disabled = true;
+      return;
+    }
+    var html = '';
+    ['g1', 'g2', 'confuse'].forEach(function (cat) {
+      var c = CH_CATS[cat], total = chCatTotal(cat), grad = chCatGrad(cat);
+      html += '<button type="button" class="route-card' + (CH.course === cat ? ' on' : '') + '" data-course="' + cat + '">' +
+        '<span class="route-em">' + c.em + '</span>' +
+        '<span class="route-body"><b>' + esc(c.label) + '</b><small>' + esc(c.sub) + ' · 졸업 ' + grad + '/' + total + '</small></span>' +
+        (CH.course === cat ? '<span class="route-count">선택</span>' : '') + '</button>';
+    });
+    $('#chCourses').innerHTML = html;
+    $$('#chSizeSeg button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.size) === CH.size); });
+
+    var cat = CH.course, total = chCatTotal(cat), grad = chCatGrad(cat), left = total - grad;
+    $('#chProgTotal').textContent = grad + ' / ' + total;
+    $('#chProgBar').style.width = (total ? (grad / total * 100) : 0).toFixed(1) + '%';
+    $('#chProgFoot').textContent = left ? (left + '개 남았어요') : '모두 졸업! 🏅';
+
+    var q = chDailyQueue();
+    if (CH.today.done && q.length) {
+      $('#chStart').textContent = '한 번 더 도전! · ' + q.length + '개 🔁';
+    } else {
+      $('#chStart').textContent = q.length ? ('오늘의 챌린지 시작! · ' + q.length + '개 🚀') : '오늘 몫은 끝냈어요! 내일 또 만나요';
+    }
+    $('#chStart').disabled = !q.length;
+
+    var wk = chWeeklyItems();
+    $('#chWeekCnt').textContent = wk.length;
+    $('#chWeekend').disabled = !wk.length;
+
+    renderChRunCard();
+  }
+  function renderChRunCard() {
+    var slot = $('#chResumeSlot');
+    if (!slot) return;
+    var r = chRunLoad();
+    if (!r) { slot.innerHTML = ''; return; }
+    var label = r.mode === 'weekend' ? '주말 복습' : '매일 챌린지';
+    var stageLabel = chStageName(r.stage);
+    slot.innerHTML = '<div class="resume-card">' +
+      '<div class="resume-top"><span class="resume-badge">' + esc(label) + '</span></div>' +
+      '<b class="resume-title">' + esc(stageLabel) + '</b>' +
+      '<small class="resume-sub">' + (r.pos + 1) + ' / ' + r.queue.length + '번째 낱말에서 멈췄어요</small>' +
+      '<div class="resume-actions"><button type="button" class="resume-go" data-chresume="go">▶ 이어서 하기</button>' +
+      '<button type="button" class="resume-reset" data-chresume="reset">처음부터</button></div></div>';
+  }
+  function chStageName(stage2) {
+    if (stage2 === 'pre') return '1단계 · 선시험';
+    if (stage2 === 'type') return '2단계 · 틀린 낱말 3번 쓰기';
+    if (stage2 === 'retest') return '3단계 · 틀린 낱말 다시 시험';
+    if (stage2 === 'extra') return '한 번 더 · 3번 쓰기';
+    if (stage2 === 'week-test') return '주말 복습 · 받아쓰기 시험';
+    return '주말 복습 · 틀린 낱말 3번 쓰기';
+  }
+
+  /* ---------- 시작 ---------- */
+  function chStartDaily() {
+    if (!CH_DATA.length) { toast('낱말 자료를 불러오지 못했어요'); return; }
+    var q = chDailyQueue();
+    if (!q.length) { toast('오늘 몫은 끝냈어요! 내일 또 만나요 🌙'); return; }
+    chRunClear();
+    CH_RUN = chNewRun('daily', 'pre', q);
+    CH.today.ids = CH.today.ids.concat(q.map(function (x) { return x.id; }));
+    var now = Date.now();
+    q.forEach(function (x) { CH.lastSeen[x.id] = now; });
+    chSave();
+    chShowStage();
+  }
+  function chStartWeekend() {
+    var list = chWeeklyItems();
+    if (!list.length) { toast('이번 주에 틀린 낱말이 없어요! 👍'); return; }
+    chRunClear();
+    CH_RUN = chNewRun('weekend', 'week-test', shuffle(list));
+    chShowStage();
+  }
+  function chResumeGo() {
+    var r = chRunLoad();
+    if (!r) { renderChalHome(); toast('이어갈 챌린지가 없어요'); return; }
+    CH_RUN = r;
+    if (CH_RUN.mode === 'daily' && CH_RUN.stage === 'pre') {
+      var now = Date.now();
+      CH_RUN.queue.forEach(function (x) { if (CH.today.ids.indexOf(x.id) < 0) CH.today.ids.push(x.id); CH.lastSeen[x.id] = now; });
+      chSave();
+    }
+    chShowStage();
+  }
+
+  /* ---------- 화면 그리기 ---------- */
+  function chShowStage() {
+    var r = CH_RUN;
+    if (!r) { renderChalHome(); show('s-chal'); return; }
+    $('#chStageLabel').textContent = chStageName(r.stage);
+    var n = r.queue.length, pos = Math.min(r.pos, n - 1);
+    $('#chBar').style.width = (n ? ((pos + 1) / n * 100) : 0).toFixed(1) + '%';
+    $('#chCount').textContent = (pos + 1) + '/' + n;
+    var body = $('#chBody');
+    if (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test') chRenderListen(body, r);
+    else chRenderType(body, r);
+    chRunSave();
+    show('s-chal-play');
+  }
+  function chSay(it) {
+    if (!it) return;
+    if (it.category === 'confuse') speak(it.word + '. ' + it.example, DB.rate);
+    else speak(it.word, DB.rate);
+  }
+  function chRenderListen(body, r) {
+    var it = r.queue[r.pos];
+    if (!it) { chFinishStage(); return; }
+    var cat = CH_CATS[it.category] || { label: '' };
+    var isWeek = r.stage === 'week-test';
+    body.innerHTML =
+      '<div class="ch-hintcard">' +
+        '<span class="lbl">' + (isWeek ? '이번 주에 틀렸던 낱말이에요 · 뜻을 보고 들어 보세요' : '이 낱말의 뜻') + '</span>' +
+        '<b class="txt">' + esc(it.hint) + '</b>' +
+        '<span class="cat">' + esc(cat.label) + '</span>' +
+      '</div>' +
+      '<button type="button" class="listen-big" id="chListen">🔊 다시 듣기</button>' +
+      '<div class="tool-row">' +
+        '<button type="button" class="tool-btn" id="chListenEx">🎧 예문 듣기</button>' +
+        '<button type="button" class="tool-btn" id="chPeek">👩 엄마가 읽어주기</button>' +
+      '</div>' +
+      '<div class="peek-panel hidden" id="chPeekBox"></div>' +
+      '<div class="answer-card">' +
+        '<label class="answer-label" for="chInput">듣고 여기에 써 보세요</label>' +
+        '<input class="answer" id="chInput" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="여기에 써 보세요" aria-label="맞춤법 답">' +
+        '<button type="button" class="check-btn" id="chSubmitBtn">확인 ✔</button>' +
+      '</div>' +
+      '<div id="chFeed" aria-live="polite"></div>';
+    r.locked = false;
+    $('#chListen').onclick = function () { chSay(it); };
+    $('#chListenEx').onclick = function () { speak(it.example, DB.rate); };
+    $('#chPeek').onclick = function () {
+      var box = $('#chPeekBox');
+      var open = box.classList.toggle('hidden') === false;
+      box.innerHTML = '<b>' + esc(it.word) + '</b><br><span class="mini">' + esc(it.example) + '</span>';
+      this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    $('#chSubmitBtn').onclick = chSubmit;
+    $('#chInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chSubmit(); } });
+    setTimeout(function () { if (CH_RUN === r && $('#chInput')) focusInput($('#chInput')); }, 60);
+    chSay(it);
+  }
+  function chRenderType(body, r) {
+    var it = r.queue[r.pos];
+    if (!it) { chFinishStage(); return; }
+    var dots = '';
+    for (var i = 0; i < 3; i++) {
+      dots += '<i class="' + (i < r.typed ? 'ok' : (i === r.typed ? 'on' : '')) + '">' + (i < r.typed ? '✓' : (i + 1)) + '</i>';
+    }
+    body.innerHTML =
+      '<div class="ch-hintcard">' +
+        '<span class="lbl">' + (r.stage === 'week-type' ? '주말 복습 · 이렇게 써요' : '이렇게 써요') + '</span>' +
+        '<div class="ch-word">' + esc(it.word) + '</div>' +
+        '<div class="ch-sub">' + esc(it.hint) + '</div>' +
+        '<div class="ch-type-count" id="chDots">' + dots + '</div>' +
+      '</div>' +
+      '<div class="answer-card">' +
+        '<label class="answer-label" for="chInput">정답을 보고 똑같이 써 보세요</label>' +
+        '<input class="answer" id="chInput" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="여기에 써 보세요" aria-label="맞춤법 답">' +
+        '<button type="button" class="check-btn" id="chSubmitBtn">확인 ✔</button>' +
+      '</div>' +
+      '<div id="chFeed" aria-live="polite"></div>' +
+      '<p class="mini" style="text-align:center">한 번 쓸 때마다 동그라미가 채워져요. 3번 쓰면 다음 낱말로 넘어가요.</p>';
+    r.locked = false;
+    $('#chSubmitBtn').onclick = chSubmit;
+    $('#chInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chSubmit(); } });
+    setTimeout(function () { if (CH_RUN === r && $('#chInput')) focusInput($('#chInput')); }, 60);
+  }
+
+  /* ---------- 채점 ---------- */
+  function chSubmit() {
+    var r = CH_RUN;
+    if (!r || r.locked) return;
+    var input = $('#chInput');
+    if (!input) return;
+    var val = input.value;
+    if (!chNorm(val)) { toast('먼저 한 번 써 보세요! ✏️'); focusInput(input); return; }
+    var it = r.queue[r.pos];
+    if (!it) return;
+    var ok = chSame(val, it.word);
+    r.locked = true;
+
+    if (r.stage === 'type' || r.stage === 'week-type' || r.stage === 'extra') {
+      if (ok) {
+        r.typed++;
+        ding(true);
+        if (r.typed >= 3) {
+          $('#chFeed').innerHTML = '<div class="feedback"><div class="ch-ox ok">⭕ 3번 완성! 참 잘했어요</div></div>';
+          chAutoNext(650);
+          chRunSave();
+          return;
+        }
+        var dots = '';
+        for (var i = 0; i < 3; i++) {
+          dots += '<i class="' + (i < r.typed ? 'ok' : (i === r.typed ? 'on' : '')) + '">' + (i < r.typed ? '✓' : (i + 1)) + '</i>';
+        }
+        var dl = $('#chDots'); if (dl) dl.innerHTML = dots;
+        input.value = '';
+        r.locked = false;
+        $('#chFeed').innerHTML = '<div class="feedback"><div class="ch-ox ok">⭕ 좋아요! ' + r.typed + '/3</div></div>';
+        focusInput(input);
+        chRunSave();
+      } else {
+        ding(false);
+        shake(input);
+        r.locked = false;
+        $('#chFeed').innerHTML = '<div class="feedback"><div class="ch-ox no">❌ 글자를 하나씩 보고 다시 써 보세요</div>' +
+          compareHTML(it.word, val) + '</div>';
+        focusInput(input);
+      }
+      return;
+    }
+
+    /* 듣고 쓰는 단계: 선시험 · 재시험 · 주말 복습 */
+    if (r.stage === 'pre') r.results[it.id] = ok;
+    if (r.stage === 'week-test') r.results[it.id] = ok;
+
+    var grad = false;
+    if (ok && (r.stage === 'pre' || r.stage === 'week-test')) {
+      chGraduate(it.id, r.stage === 'week-test' ? 'weekend' : 'pre');
+      r.gradIds.push(it.id);
+      grad = true;
+    }
+    if (!ok) {
+      if (r.stage === 'pre') { r.wrong.push(it.id); chMarkWeekly(it.id); }
+      if (r.stage === 'week-test') { chMarkWeekly(it.id); if (r.stillWrong.indexOf(it.id) < 0) r.stillWrong.push(it.id); }
+      if (r.stage === 'retest' && r.stillWrong.indexOf(it.id) < 0) r.stillWrong.push(it.id);
+    }
+    if (ok) ding(true); else ding(false);
+
+    $('#chFeed').innerHTML = ok
+      ? '<div class="feedback"><div class="ch-ox ok">⭕ 정답!' + (grad ? ' 🏅 졸업했어요!' : '') + '</div>' +
+        '<div class="mini">' + esc(it.word) + ' · ' + esc(it.example) + '</div></div>'
+      : '<div class="feedback"><div class="ch-ox no">❌ 조금 달라요</div>' +
+        '<div class="ch-cmp">' + compareHTML(it.word, val) + '</div>' +
+        '<div class="mini">' + esc(it.hint) + ' · ' + esc(it.example) + '</div>' +
+        '<button type="button" class="primary" id="chNextBtn" style="width:100%;margin-top:10px">다음 →</button></div>';
+    if (ok) chAutoNext(950);
+    else {
+      var nb = $('#chNextBtn');
+      if (nb) nb.onclick = chNextItem;
+    }
+    chRunSave();
+    if (grad) confetti(12);
+  }
+  function chAutoNext(ms) {
+    var r = CH_RUN;
+    if (!r) return;
+    if (r.timer) clearTimeout(r.timer);
+    r.timer = setTimeout(chNextItem, ms);
+  }
+  function chNextItem() {
+    var r = CH_RUN;
+    if (!r) return;
+    if (r.timer) { clearTimeout(r.timer); r.timer = null; }
+    r.locked = false;
+    r.typed = 0;
+    if (r.pos + 1 < r.queue.length) { r.pos++; chShowStage(); return; }
+    chFinishStage();
+  }
+  function chFinishStage() {
+    var r = CH_RUN;
+    if (!r) return;
+    if (r.timer) { clearTimeout(r.timer); r.timer = null; }
+    if (r.stage === 'pre') {
+      if (r.wrong.length) {
+        var wrongItems = r.wrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
+        r.stage = 'type';
+        r.queue = wrongItems;
+        r.pos = 0; r.typed = 0; r.wrong = [];
+        chShowStage();
+      } else {
+        chShowDone();
+      }
+      return;
+    }
+    if (r.stage === 'type') {
+      r.stage = 'retest';
+      r.pos = 0; r.typed = 0; r.stillWrong = [];
+      chShowStage();
+      return;
+    }
+    if (r.stage === 'week-test') {
+      if (r.stillWrong.length) {
+        var sw = r.stillWrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
+        r.stage = 'week-type';
+        r.queue = sw;
+        r.pos = 0; r.typed = 0;
+        r.practiced = true;   /* 주말 복습은 시험→3번 쓰기까지가 한 코스예요 */
+        chShowStage();
+      } else {
+        chShowDone();
+      }
+      return;
+    }
+    chShowDone();
+  }
+
+  /* ---------- 결과 ---------- */
+  function chShowDone() {
+    var r = CH_RUN;
+    if (!r) return;
+    chRunClear();
+    var plan = (r.plan && r.plan.length ? r.plan : r.queue.map(function (x) { return x.id; }))
+      .map(function (id) { return CH_BY[id]; }).filter(Boolean);
+    var right = plan.filter(function (x) { return r.results[x.id] === true; });
+    var wrong = plan.filter(function (x) { return r.results[x.id] === false; });
+    var isWeek = r.mode === 'weekend';
+    var title = isWeek ? '주말 복습 완료!' : '오늘의 챌린지 완료!';
+    if (!isWeek && plan.length && !right.length) title = '끝까지 해 냈어요!';
+
+    if (!isWeek && CH.today.date === chTodayStr() && !CH.today.done) {
+      CH.today.done = true;
+      CH.stats.days = (CH.stats.days || 0) + 1;
+    }
+    if (plan.length) {
+      CH.stats.tries = (CH.stats.tries || 0) + plan.length;
+      CH.stats.correct = (CH.stats.correct || 0) + right.length;
+    }
+    chSave();
+
+    var rows = plan.map(function (x) {
+      var res = r.results[x.id];
+      var cls = res === true ? 'ok' : (res === false ? 'no' : '');
+      var mark = res === true ? '○' : (res === false ? '×' : '·');
+      return '<div class="ch-row"><span class="ch-mark ' + cls + '">' + mark + '</span>' +
+        '<span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' + esc(x.hint) + '</small></span></div>';
+    }).join('');
+
+    var html = '<div class="start-card" style="margin-bottom:16px">' +
+      '<div class="big-emoji">' + (wrong.length ? '🌱' : '🏆') + '</div>' +
+      '<h3>' + esc(title) + '</h3>' +
+      '<p class="start-desc">' + plan.length + '개 중 <b>' + right.length + '개</b>를 한 번에 맞혔어요.' +
+      (r.gradIds.length ? '<br>새로 <b>' + r.gradIds.length + '개</b>를 졸업했어요! 🏅' : '') + '</p>' +
+      '<div class="ch-pills" style="justify-content:center">' +
+        '<span class="ch-pill ok">○ ' + right.length + '</span>' +
+        '<span class="ch-pill no">× ' + wrong.length + '</span>' +
+        '<span class="ch-pill">졸업 ' + r.gradIds.length + '</span>' +
+      '</div></div>' +
+      '<h3 class="sec-title">' + (isWeek ? '이번 주에 만난 낱말' : '오늘 만난 낱말') + '</h3>' +
+      '<div class="ch-list">' + rows + '</div>';
+
+    if (r.stillWrong.length && !r.practiced) {
+      html += '<button type="button" class="ch-week" data-act="extra" style="margin-top:14px">🔁 틀린 낱말 ' + r.stillWrong.length + '개, 3번 더 쓰기</button>';
+    }
+    if (r.stillWrong.length) {
+      html += '<p class="mini" style="margin-top:12px">다시 틀린 낱말은 <b>이번 주 틀린 단어</b>에 남아 주말 복습에서 또 만나요.</p>';
+    } else if (!wrong.length) {
+      html += '<p class="mini" style="margin-top:12px">한 번에 다 맞혔어요! 정말 멋져요 ✨</p>';
+    }
+    html += '<div class="nav-row" style="margin-top:16px">' +
+      '<button type="button" class="ghost" data-act="chal">챌린지 홈</button>' +
+      '<button type="button" class="primary" data-act="home">홈으로</button></div>';
+
+    $('#chDoneBody').innerHTML = html;
+    confetti(wrong.length ? 10 : 28);
+    show('s-chal-done');
+  }
+  function chExtraRound() {
+    var r = CH_RUN;
+    if (!r || !r.stillWrong.length) return;
+    var items = r.stillWrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
+    r.practiced = true;
+    r.stage = 'extra';
+    r.queue = items;
+    r.pos = 0; r.typed = 0;
+    r.stillWrong = [];
+    show('s-chal-play');
+    chShowStage();
+  }
+
+  /* ---------- 졸업 · 진행 현황 ---------- */
+  function renderChalProgress() {
+    var html = '';
+    ['g1', 'g2', 'confuse'].forEach(function (cat) {
+      var c = CH_CATS[cat], total = chCatTotal(cat), grad = chCatGrad(cat);
+      html += '<div class="progress-card ch-prog"><div class="top"><span>' + c.em + ' ' + esc(c.label) + '</span>' +
+        '<span>' + grad + ' / ' + total + '</span></div>' +
+        '<div class="bar"><i style="width:' + (total ? (grad / total * 100).toFixed(1) : 0) + '%"></i></div></div>';
+    });
+    var grad = CH_DATA.filter(function (x) { return CH.graduated[x.id]; })
+      .sort(function (a, b) { return (CH.graduated[b.id].at || 0) - (CH.graduated[a.id].at || 0); });
+    html += '<h3 class="sec-title">🏅 졸업한 낱말 ' + grad.length + '개</h3>';
+    if (!grad.length) html += '<p class="mini">아직 졸업한 낱말이 없어요. 선시험에서 한 번에 맞히면 졸업해요!</p>';
+    else {
+      html += '<p class="mini">‘다시 연습’을 누르면 그 낱말이 매일 출제에 다시 들어와요.</p><div class="ch-list">';
+      html += grad.map(function (x) {
+        var by = CH.graduated[x.id].by === 'weekend' ? '주말 복습' : '선시험';
+        return '<div class="ch-row"><span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' +
+          esc(CH_CATS[x.category].label) + ' · ' + by + '에서 졸업</small></span>' +
+          '<button type="button" class="ch-row-btn" data-ungrad="' + x.id + '">다시 연습</button></div>';
+      }).join('');
+      html += '</div>';
+    }
+    var wk = chWeeklyItems();
+    html += '<h3 class="sec-title">📅 이번 주 틀린 단어 ' + wk.length + '개</h3>';
+    if (!wk.length) html += '<p class="mini">이번 주에 틀린 낱말이 없어요. 멋져요! 👍</p>';
+    else {
+      html += '<p class="mini">주말 복습에서 맞히면 졸업해요. 월요일이 되면 목록이 새로 시작돼요.</p><div class="ch-list">';
+      html += wk.map(function (x) {
+        return '<div class="ch-row"><span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' + esc(x.hint) + '</small></span></div>';
+      }).join('');
+      html += '</div>';
+    }
+    $('#chProgBody').innerHTML = html;
+  }
+
+  /* ---------- 홈 화면 표시 ---------- */
+  function chHomeSummary() {
+    if (!CH_DATA.length) return;
+    var gradAll = CH_DATA.filter(function (x) { return CH.graduated[x.id]; }).length;
+    var today = $('#entryChalToday'), gradEl = $('#entryChalGrad');
+    if (today) today.textContent = chPlanBadge();
+    if (gradEl) gradEl.textContent = '졸업 ' + gradAll + ' / ' + CH_DATA.length;
+    var box = $('#chHomeWeek');
+    if (!box) return;
+    var wk = chWeeklyItems();
+    box.innerHTML = wk.length
+      ? '<button type="button" class="ch-week" id="chHomeWeekBtn" style="margin-top:12px">📅 주말 복습 <small>이번 주 틀린 단어 ' + wk.length + '개</small></button>'
+      : '';
+  }
+
   /* ---------- wiring ---------- */
   function init() {
     renderHome();
@@ -2403,6 +3143,69 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       if (e.key === 'Enter') { e.preventDefault(); spCheck(); }
     });
 
+    /* 📖 매일 맞춤법 챌린지 */
+    $('#btnEnterChal').addEventListener('click', function () { renderChalHome(); show('s-chal'); });
+    $('#chBackHome').addEventListener('click', function () { renderHome(); show('s-home'); });
+    $('#chCourses').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-course]') : null;
+      if (!b || !CH_CATS[b.dataset.course]) return;
+      CH.course = b.dataset.course;
+      chSave();
+      renderChalHome();
+    });
+    $('#chSizeSeg').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-size]') : null;
+      if (!b) return;
+      var n = Number(b.dataset.size);
+      if (n !== 10 && n !== 15 && n !== 20) return;
+      CH.size = n;
+      chSave();
+      renderChalHome();
+    });
+    $('#chStart').addEventListener('click', chStartDaily);
+    $('#chWeekend').addEventListener('click', chStartWeekend);
+    $('#chOpenProgress').addEventListener('click', function () { renderChalProgress(); show('s-chal-progress'); });
+    $('#chProgBack').addEventListener('click', function () { renderChalHome(); show('s-chal'); });
+    $('#chProgBody').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ungrad]') : null;
+      if (!b) return;
+      chUngraduate(b.dataset.ungrad);
+      renderChalProgress();
+      toast('다시 연습에 넣었어요 ✏️');
+    });
+    $('#chResumeSlot').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-chresume]') : null;
+      if (!b) return;
+      if (b.dataset.chresume === 'go') { chResumeGo(); return; }
+      CH_RUN = null;
+      chRunClear();
+      renderChRunCard();
+      toast('처음부터 새로 시작할 수 있어요');
+    });
+    $('#chHomeWeek').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('#chHomeWeekBtn') : null;
+      if (!b) return;
+      renderChalHome();
+      show('s-chal');
+      chStartWeekend();
+    });
+    $('#chPlayBack').addEventListener('click', function () {
+      if (CH_RUN) chRunSave();
+      renderChalHome();
+      show('s-chal');
+      toast('이어서 하기로 다시 시작할 수 있어요');
+    });
+    $('#chDoneHome').addEventListener('click', function () { renderHome(); show('s-home'); });
+    $('#chDoneBody').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!b) return;
+      var act = b.dataset.act;
+      if (act === 'extra') { chExtraRound(); return; }
+      if (act === 'chal') { renderChalHome(); show('s-chal'); return; }
+      renderHome();
+      show('s-home');
+    });
+
     /* test hooks for automated checks */
     window.__APP__ = {
       LEVELS: LEVELS,
@@ -2448,6 +3251,29 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       }
     };
     window.__SPELL__ = window.__APP__.SPELL;
+
+    window.__CHAL__ = {
+      data: CH_DATA,
+      state: function () { return CH; },
+      run: function () { return CH_RUN; },
+      current: function () { return CH_RUN ? CH_RUN.queue[CH_RUN.pos] : null; },
+      startDaily: chStartDaily,
+      startWeekend: chStartWeekend,
+      setCourse: function (c) { if (CH_CATS[c]) { CH.course = c; chSave(); renderChalHome(); } },
+      setSize: function (n) { if (n === 10 || n === 15 || n === 20) { CH.size = n; chSave(); renderChalHome(); } },
+      submit: function (v) { var i = $('#chInput'); if (!i) return; i.value = v; chSubmit(); },
+      next: chNextItem,
+      home: renderChalHome,
+      progress: renderChalProgress,
+      graduate: chGraduate,
+      ungraduate: chUngraduate,
+      weekList: function () { return chWeeklyItems().map(function (x) { return x.word; }); },
+      weekKey: chWeekStart,
+      todayKey: chTodayStr,
+      dailyQueue: function () { return chDailyQueue().map(function (x) { return x.id; }); },
+      stageName: chStageName,
+      norm: chNorm
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
