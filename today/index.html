@@ -131,7 +131,7 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none}
 .row-main .emo{flex:none;font-size:1.18rem;line-height:1;width:22px;text-align:center}
 .row-main .t{min-width:0;display:flex;flex-direction:column;gap:1px}
 .row-main b{font-size:.95rem;font-weight:900;color:#413c58;letter-spacing:-.35px;line-height:1.25;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .row-main em{font-style:normal;font-size:.68rem;font-weight:800;color:#9a93b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row.done .row-main b{color:#8f9a95;text-decoration:line-through;text-decoration-color:#9fd8c2;text-decoration-thickness:2px}
 .row.done .row-main em{color:#b3c4bc}
@@ -187,6 +187,21 @@ textarea#note:disabled{background:#f7f5fb;color:#b3acbf}
 /* 달력 */
 .cal-card{background:#fffdf8;border:1px solid #efe9de;border-radius:24px;padding:14px 13px 12px;
   box-shadow:0 14px 32px rgba(110,95,170,.13)}
+.mini{margin:4px 0 10px;border:1.4px solid #ece7f7;border-radius:16px;padding:8px 8px 6px;background:#fff}
+.mini-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.mini-h b{font-size:.8rem;font-weight:900;color:#4d4863;letter-spacing:-.3px}
+.mini-h button{width:32px;height:30px;border-radius:9px;background:#f6f2ff;color:#6a5ac4;font-weight:900;font-size:.9rem}
+.mini-h button[disabled]{opacity:.3}
+.mini .wk{margin-bottom:2px}
+.mini .wk span{font-size:.55rem;padding:1px 0}
+.mini .mc{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mini .mc button{position:relative;height:36px;border-radius:9px;font-size:.74rem;font-weight:800;color:#5a5470;background:transparent}
+.mini .mc button.out{visibility:hidden}
+.mini .mc button.sel{background:#7c63e8;color:#fff;box-shadow:0 4px 10px rgba(124,99,232,.28)}
+.mini .mc button.today{box-shadow:inset 0 0 0 1.8px #7c63e8;color:#5b43c0;font-weight:900}
+.mini .mc button.own::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#ffb43a}
+.mini .mc button.sel.own::after{background:#fff}
+.mini .mc button[disabled]{color:#cfc9dc}
 .cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-h b{font-size:1.02rem;font-weight:900;letter-spacing:-.5px;color:#3f3a58}
 .cal-nav{display:flex;gap:6px}
@@ -712,7 +727,12 @@ function toast(msg) {
 }
 function subj(name) {
   for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].name === name) return SUBJECTS[i];
-  return SUBJECTS[4];
+  return { name: name || '기타', cls: 's-etc' };
+}
+function subjectNames() {
+  var out = SUBJECTS.map(function (s) { return s.name; });
+  S.lib.forEach(function (it) { if (out.indexOf(it.subject) < 0) out.push(it.subject); });
+  return out;
 }
 function openSheet(html) {
   var sh = document.getElementById('sheet');
@@ -778,6 +798,7 @@ var mgFilter = 'all';
 var schMode = 'week';
 var schWd = new Date().getDay();
 var schDate = todayKey();
+var schCalY = new Date().getFullYear(), schCalM = new Date().getMonth();
 
 function renderAll() { renderToday(); renderSchedule(); renderCalendar(); renderManage(); }
 function setTab(t) {
@@ -885,11 +906,11 @@ function renderToday() {
     h += isPast ? '지난 날은 기록만 남아요.' : '아래 <b>📚 교재 고르기</b>로 교재를 담아 보세요.</div>';
   } else if (items.length) {
     var groups = [];
-    SUBJECTS.forEach(function (sj) {
-      var arr = items.filter(function (it) { return it.subject === sj.name; });
-      if (arr.length) groups.push({ sj: sj, arr: arr });
+    subjectNames().forEach(function (nm) {
+      var arr = items.filter(function (it) { return it.subject === nm; });
+      if (arr.length) groups.push({ sj: subj(nm), arr: arr });
     });
-    if (!groups.length) groups.push({ sj: SUBJECTS[4], arr: items });
+    if (!groups.length) groups.push({ sj: subj('기타'), arr: items });
     groups.forEach(function (g) {
       var dn = g.arr.filter(function (it) { return checks[it.id]; }).length;
       h += '<div class="grp"><div class="grp-h"><span class="subj ' + g.sj.cls + '">' + g.sj.name + '</span>';
@@ -1041,8 +1062,9 @@ function openPicker(key) {
   h += '<div class="pk-sum" id="pkSum"></div>';
   h += '<button class="pick-reset" id="pkReset" style="margin:0 0 8px;' + (S.plan[key] ? '' : 'display:none;') + '">요일 기본 스케줄로 되돌리기</button>';
   h += '<p class="sh-note" style="margin:-4px 3px 6px">이 날만 따로 짜요. 이름을 누르면 담기거나 빠져요. 요일 기본 스케줄은 <b>스케줄</b> 탭에서 짜요.</p>';
-  SUBJECTS.forEach(function (sj) {
-    var arr = libSorted().filter(function (it) { return it.subject === sj.name; });
+  subjectNames().forEach(function (nm) {
+    var sj = subj(nm);
+    var arr = libSorted().filter(function (it) { return it.subject === nm; });
     if (!arr.length) return;
     h += '<div class="pk-sub"><span class="subj ' + sj.cls + '">' + sj.name + '</span><b>' + arr.length + '권</b><span data-subcnt="' + sj.name + '"></span></div>';
     arr.forEach(function (it) {
@@ -1069,10 +1091,10 @@ function openPicker(key) {
     });
     document.getElementById('pkSum').innerHTML = '<span class="p">' + dstr(key) + ' ' + arr.length + '권</span>' +
       '<span class="p">' + (S.plan[key] ? '따로 짠 날' : schedTag(key)) + '</span>';
-    SUBJECTS.forEach(function (sj) {
-      var el = sh.querySelector('[data-subcnt="' + sj.name + '"]');
+    subjectNames().forEach(function (nm) {
+      var el = sh.querySelector('[data-subcnt="' + nm + '"]');
       if (!el) return;
-      var n = S.lib.filter(function (i) { return i.subject === sj.name && arr.indexOf(i.id) >= 0; }).length;
+      var n = S.lib.filter(function (i) { return i.subject === nm && arr.indexOf(i.id) >= 0; }).length;
       el.textContent = '· ' + n;
     });
     var pr0 = document.getElementById('pkReset');
@@ -1146,6 +1168,9 @@ function openItemSheet(id, addToKey) {
     subject: editing.subject, emoji: editing.emoji || '📌', title: editing.title,
     memo: editing.memo || '', link: editing.link || ''
   } : { subject: '영어', emoji: '🔤', title: '', memo: '', link: '' };
+  var KNOWN = ['영어', '수학', '국어', '한자'];
+  f.pick = KNOWN.indexOf(f.subject) >= 0 ? f.subject : '기타';
+  f.custom = (KNOWN.indexOf(f.subject) < 0 && f.subject !== '기타') ? f.subject : '';
   var target = addToKey || (viewKey >= todayKey() ? viewKey : todayKey());
 
   function formHTML() {
@@ -1153,9 +1178,11 @@ function openItemSheet(id, addToKey) {
     h += '<div class="sh-h"><b>' + (editing ? '교재 고치기' : '새 교재 추가') + '</b><button class="sh-x" data-x="1">✕</button></div>';
     h += '<div class="fld"><label>과목</label><div class="segs" id="fSubj">';
     SUBJECTS.forEach(function (sj) {
-      h += '<button data-s="' + sj.name + '" class="' + (f.subject === sj.name ? 'on' : '') + '">' + sj.name + '</button>';
+      h += '<button data-s="' + sj.name + '" class="' + (f.pick === sj.name ? 'on' : '') + '">' + sj.name + '</button>';
     });
-    h += '</div></div>';
+    h += '</div>';
+    h += '<input class="inp" id="fSubjName" maxlength="10" placeholder="새 과목 이름 (예: 과학)" value="' + esc(f.custom) + '" style="margin-top:6px;' + (f.pick === '기타' ? '' : 'display:none;') + '">';
+    h += '</div>';
     h += '<div class="fld"><label>교재 이름</label><input class="inp" id="fTitle" maxlength="30" placeholder="예: 기탄수학 E" value="' + esc(f.title) + '"></div>';
     h += '<div class="fld"><label>한 줄 메모 (선택)</label><input class="inp" id="fMemo" maxlength="24" placeholder="예: 1일차 15개" value="' + esc(f.memo) + '"></div>';
     h += '<div class="fld"><label>이모지</label><div class="emojis" id="fEmoji">';
@@ -1174,10 +1201,12 @@ function openItemSheet(id, addToKey) {
   }
   function paint() {
     var sh = document.getElementById('sheet');
-    sh.querySelectorAll('#fSubj [data-s]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === f.subject); });
+    sh.querySelectorAll('#fSubj [data-s]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === f.pick); });
     sh.querySelectorAll('#fEmoji [data-e]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-e') === f.emoji); });
     var sel = document.getElementById('fLink');
     if (sel) sel.value = f.link;
+    var ci = document.getElementById('fSubjName');
+    if (ci) ci.style.display = f.pick === '기타' ? '' : 'none';
   }
   function mount() {
     openSheet(formHTML());
@@ -1187,7 +1216,16 @@ function openItemSheet(id, addToKey) {
     document.getElementById('fLink').addEventListener('change', function () { f.link = this.value; });
     sh.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', closeSheet); });
     sh.querySelectorAll('#fSubj [data-s]').forEach(function (b) {
-      b.addEventListener('click', function () { f.subject = this.getAttribute('data-s'); paint(); });
+      b.addEventListener('click', function () {
+        f.pick = this.getAttribute('data-s');
+        f.subject = f.pick === '기타' ? ((f.custom || '').trim() || '기타') : f.pick;
+        paint();
+      });
+    });
+    var cname = document.getElementById('fSubjName');
+    if (cname) cname.addEventListener('input', function () {
+      f.custom = this.value;
+      f.subject = this.value.trim() || '기타';
     });
     sh.querySelectorAll('#fEmoji [data-e]').forEach(function (b) {
       b.addEventListener('click', function () { f.emoji = this.getAttribute('data-e'); paint(); });
@@ -1284,8 +1322,8 @@ function renderSchedule() {
     if (set) h += '<div class="sch-foot"><button id="schResetWeek">기본 목록(12권)으로 되돌리기</button></div>';
   } else {
     if (schDate < t) schDate = t;
-    h += '<div class="datepick"><input class="inp" type="date" id="schDate" value="' + schDate + '" min="' + t + '">';
-    h += '<button id="schToday">오늘</button><button id="schTomorrow">내일</button></div>';
+    h += '<div class="quick" style="margin:0 0 9px"><button id="schToday">오늘</button><button id="schTomorrow">내일</button><button id="schNextDay">모레</button></div>';
+    h += miniCal(t);
     var d = schDate;
     var list2 = baseList(d);
     var own = !!S.plan[d];
@@ -1305,7 +1343,11 @@ function renderSchedule() {
 
   var v = document.getElementById('view-sch');
   v.querySelectorAll('#schSeg [data-m]').forEach(function (b) {
-    b.addEventListener('click', function () { schMode = this.getAttribute('data-m'); renderSchedule(); });
+    b.addEventListener('click', function () {
+      schMode = this.getAttribute('data-m');
+      if (schMode === 'date') setSchDate(schDate < todayKey() ? todayKey() : schDate);
+      renderSchedule();
+    });
   });
   v.querySelectorAll('#schWd [data-wd]').forEach(function (b) {
     b.addEventListener('click', function () { schWd = +this.getAttribute('data-wd'); renderSchedule(); });
@@ -1341,16 +1383,61 @@ function renderSchedule() {
   var sd = document.getElementById('schDate');
   if (sd) sd.addEventListener('change', function () { if (this.value) { schDate = this.value; renderSchedule(); } });
   var st = document.getElementById('schToday');
-  if (st) st.addEventListener('click', function () { schDate = todayKey(); renderSchedule(); });
+  if (st) st.addEventListener('click', function () { setSchDate(todayKey()); renderSchedule(); });
   var stm = document.getElementById('schTomorrow');
-  if (stm) stm.addEventListener('click', function () { schDate = addDays(todayKey(), 1); renderSchedule(); });
+  if (stm) stm.addEventListener('click', function () { setSchDate(addDays(todayKey(), 1)); renderSchedule(); });
+  var snd = document.getElementById('schNextDay');
+  if (snd) snd.addEventListener('click', function () { setSchDate(addDays(todayKey(), 2)); renderSchedule(); });
+  v.querySelectorAll('[data-mc]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      schCalM += (+this.getAttribute('data-mc'));
+      if (schCalM < 0) { schCalM = 11; schCalY--; }
+      if (schCalM > 11) { schCalM = 0; schCalY++; }
+      renderSchedule();
+    });
+  });
+  v.querySelectorAll('[data-md]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setSchDate(this.getAttribute('data-md'));
+      renderSchedule();
+    });
+  });
   var so = document.getElementById('schOpenDate');
   if (so) so.addEventListener('click', function () { goDate(schDate); });
 }
+function setSchDate(key) {
+  schDate = key;
+  var d = fromKey(key);
+  schCalY = d.getFullYear(); schCalM = d.getMonth();
+}
+function miniCal(t) {
+  var first = new Date(schCalY, schCalM, 1).getDay();
+  var days = new Date(schCalY, schCalM + 1, 0).getDate();
+  var curY = new Date().getFullYear(), curM = new Date().getMonth();
+  var atNow = (schCalY === curY && schCalM === curM);
+  var h = '<div class="mini"><div class="mini-h">';
+  h += '<button data-mc="-1" aria-label="이전 달"' + (atNow ? ' disabled' : '') + '>‹</button>';
+  h += '<b>' + schCalY + '년 ' + (schCalM + 1) + '월</b>';
+  h += '<button data-mc="1" aria-label="다음 달">›</button></div>';
+  h += '<div class="wk"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>';
+  h += '<div class="mc">';
+  for (var i = 0; i < first; i++) h += '<button class="out" tabindex="-1"></button>';
+  for (var d = 1; d <= days; d++) {
+    var key = schCalY + '-' + pad(schCalM + 1) + '-' + pad(d);
+    var cls = '';
+    if (key === schDate) cls += ' sel';
+    if (key === t) cls += ' today';
+    if (S.plan[key]) cls += ' own';
+    h += '<button data-md="' + key + '"' + (key < t ? ' disabled' : '') + ' class="' + cls + '">' + d + '</button>';
+  }
+  h += '</div></div>';
+  return h;
+}
 function chipsGrid(list, kind) {
   var h = '';
-  SUBJECTS.forEach(function (sj) {
-    var arr = libSorted().filter(function (it) { return it.subject === sj.name; });
+  subjectNames().forEach(function (nm) {
+    var sj = subj(nm);
+    var arr = libSorted().filter(function (it) { return it.subject === nm; });
     if (!arr.length) return;
     var on = arr.filter(function (it) { return list.indexOf(it.id) >= 0; }).length;
     h += '<div class="sch-sub"><span class="subj ' + sj.cls + '">' + sj.name + '</span><b>' + on + ' / ' + arr.length + '</b></div>';
@@ -1456,16 +1543,18 @@ function renderCalendar() {
 function renderManage() {
   var arr = libSorted();
   var counts = {};
-  SUBJECTS.forEach(function (sj) { counts[sj.name] = arr.filter(function (x) { return x.subject === sj.name; }).length; });
+  var names = subjectNames();
+  names.forEach(function (nm) { counts[nm] = arr.filter(function (x) { return x.subject === nm; }).length; });
   var todayPicks = baseList(todayKey());
 
   var h = '<section class="mg-card">';
   h += '<div class="mg-h"><b>전체 교재 ' + arr.length + '권</b><span style="font-size:.66rem;font-weight:800;color:#a9a2bd">오늘 ' + todayPicks.length + '권</span></div>';
   h += '<div class="chips" id="mgChips">';
   h += '<button data-f="all" class="' + (mgFilter === 'all' ? 'on' : '') + '">전체 ' + arr.length + '</button>';
-  SUBJECTS.forEach(function (sj) {
-    if (!counts[sj.name]) return;
-    h += '<button data-f="' + sj.name + '" class="' + (mgFilter === sj.name ? 'on' : '') + '">' + sj.name + ' ' + counts[sj.name] + '</button>';
+  names.forEach(function (nm) {
+    if (!counts[nm]) return;
+    var sj = subj(nm);
+    h += '<button data-f="' + sj.name + '" class="' + (mgFilter === sj.name ? 'on' : '') + '">' + sj.name + ' ' + counts[nm] + '</button>';
   });
   h += '</div>';
   h += '<div class="mg-list">';
