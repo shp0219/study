@@ -1,9 +1,9 @@
-/* 오늘의 공부 — /today/ 폴더 전용 서비스 워커 (v1)
+/* 오늘의 공부 — /today/ 폴더 전용 서비스 워커 (v3)
    · 범위는 /today/ 안으로만 한정합니다(다른 놀이터 캐시와 섞지 않음).
    · index.html·manifest 는 네트워크 우선 → 새로 배포한 내용이 바로 보입니다.
    · 아이콘은 캐시 우선이라 오프라인에서도 앱이 열립니다.
    · 바깥(다른 도메인) 요청은 건드리지 않습니다. */
-const CACHE = 'uni-today-v1';
+const CACHE = 'uni-today-v3';
 const CORE = [
   './',
   './index.html',

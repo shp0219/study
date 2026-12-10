@@ -38,9 +38,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 오늘의 공부 노트(today_study/gayoon)
+    // 엄마 폰·가윤이 폰처럼 승인된 기기만 읽고 쓸 수 있습니다.
+    // 쓰는 기기는 문서에 updatedBy(기기 ID)를 반드시 실어야 하고,
+    // 그 기기가 devices 에서 approved 상태여야 합니다.
+    match /today_study/{docId} {
+      allow get: if true;
+      allow write: if request.resource.data.updatedBy is string
+        && request.resource.data.updatedBy.size() > 0
+        && exists(/databases/$(database)/documents/devices/$(request.resource.data.updatedBy))
+        && get(/databases/$(database)/documents/devices/$(request.resource.data.updatedBy)).data.status == 'approved';
+    }
+
     // 그 밖의 모든 경로는 막는다
     match /{document=**} {
       allow read, write: if false;
-    }
-  }
+    }  }
 }
