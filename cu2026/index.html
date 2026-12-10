@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#5b2d8e">
 <meta name="description" content="매장 전용 손익표">
-<title>CU 2026 손익표</title>
+<title>CU 2025~2026 손익표</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -323,7 +323,7 @@ body[data-view="card"] #tableWrap{display:none}
 <div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lockcard" id="lockCard">
     <div class="locklogo">CU</div>
-    <h1 id="lockTitle">2026 손익표</h1>
+    <h1 id="lockTitle">2025~2026 손익표</h1>
     <p class="locksub">뉴수원역자이남문점 · 매장 전용</p>
     <div class="pins" id="pins" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="lockmsg" id="lockMsg" role="status" aria-live="polite">비밀번호 4자리를 눌러 주세요</p>
@@ -346,7 +346,7 @@ body[data-view="card"] #tableWrap{display:none}
   <header class="top">
     <div class="logo">CU</div>
     <div class="brand">
-      <h1>2026 손익표</h1>
+      <h1>2025~2026 손익표</h1>
       <p>뉴수원역자이남문점 · 2025~2026</p>
     </div>
     <button type="button" class="locknow" id="lockNow" aria-label="지금 잠그기">🔒 잠금</button>
@@ -360,7 +360,7 @@ body[data-view="card"] #tableWrap{display:none}
   </div>
 
   <section class="receipt" aria-label="연간 요약">
-    <span class="wm">2026</span>
+    <span class="wm" id="wm">2026</span>
     <div class="r-top">
       <h2>연간 요약</h2>
       <span data-s="sub">단위 원</span>
@@ -978,7 +978,7 @@ function renderYearTabs(){
        y.label+' <small>'+y.cols[0]+'~'+y.cols[y.cols.length-1]+'월</small></button>';
   });
   els.years.innerHTML=h;
-  document.body.setAttribute('data-year',state.year);
+  document.body.setAttribute('data-yr',state.year);
 }
 function renderChips(){
   var y=Y, h='';
@@ -1091,6 +1091,8 @@ function paint(){
   var gm=document.querySelector('[data-s="gm"]'), op=document.querySelector('[data-s="op"]');
   if(gm) gm.textContent=fmt('gm','sum');
   if(op) op.textContent=fmt('op','sum');
+  var wm=document.getElementById('wm');
+  if(wm) wm.textContent=Y.id;
   var sy=document.querySelector('[data-s="sub"]');
   if(sy) sy.textContent=Y.id+'년 · '+(state.month>=Y.cols.length?'합계':'단위 원');
   renderChart();
@@ -1441,7 +1443,7 @@ document.addEventListener('click',function(e){
   if(!t.closest) return;
   var okEl=t.closest('[data-ok]');
   if(okEl){ confirmProv(okEl.dataset.ok); return; }
-  var yEl=t.closest('[data-year]');
+  var yEl=t.closest('button[data-year]');
   if(yEl){ setYear(yEl.dataset.year); renderYearTabs(); renderChips(); renderCard(); if(document.body.dataset.view==='table') renderTable(); paint(); return; }
   var navEl=t.closest('[data-nav]');
   if(navEl){ setMonth(state.month+Number(navEl.dataset.nav),false); return; }
