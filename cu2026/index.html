@@ -136,6 +136,12 @@ html[data-wide] .stickybar{margin-left:-26px;margin-right:-26px;padding-left:26p
 .sbrow{display:flex;align-items:center;gap:10px}
 .chips{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}
 .chips::-webkit-scrollbar{display:none}
+.years{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+.ychip{flex:0 0 auto;border:1px solid var(--rule);background:var(--card);color:var(--soft);border-radius:10px;
+  padding:7px 11px;font-size:12.5px;cursor:pointer;line-height:1.2;letter-spacing:-.01em}
+.ychip small{font-size:10px;color:var(--faint);margin-left:2px}
+.ychip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.ychip[aria-current="true"] small{color:rgba(255,253,247,.8)}
 .chip{flex:0 0 auto;border:1px solid var(--rule);background:var(--card);color:var(--soft);border-radius:9px;
   padding:7px 9px;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;min-width:44px;line-height:1.1}
 .chip[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}
@@ -144,7 +150,7 @@ html[data-wide] .stickybar{margin-left:-26px;margin-right:-26px;padding-left:26p
 .seg.mini{flex:0 0 auto;padding:2px}
 .seg.mini button{padding:6px 8px;font-size:11.5px;letter-spacing:-.01em}
 body[data-view="table"] .chips{display:none}
-body[data-view="table"] .sbrow::before{content:"1~12월 전체 표";flex:1 1 auto;font-size:11.5px;color:var(--faint);letter-spacing:.02em}
+body[data-view="table"] .sbrow::before{content:"연간 전체 표";flex:1 1 auto;font-size:11.5px;color:var(--faint);letter-spacing:.02em}
 
 /* ── month card ── */
 .mcard{margin-top:14px;background:var(--card);border:1px solid var(--rule);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
@@ -341,7 +347,7 @@ body[data-view="card"] #tableWrap{display:none}
     <div class="logo">CU</div>
     <div class="brand">
       <h1>2026 손익표</h1>
-      <p>뉴수원역자이남문점 · 1~12월</p>
+      <p>뉴수원역자이남문점 · 2025~2026</p>
     </div>
     <button type="button" class="locknow" id="lockNow" aria-label="지금 잠그기">🔒 잠금</button>
   </header>
@@ -357,7 +363,7 @@ body[data-view="card"] #tableWrap{display:none}
     <span class="wm">2026</span>
     <div class="r-top">
       <h2>연간 요약</h2>
-      <span>단위 원 · 12월은 진행 중</span>
+      <span data-s="sub">단위 원</span>
     </div>
     <div class="kpis">
       <div class="kpi"><span>매출</span><b class="num" data-s="rev">–</b></div>
@@ -381,6 +387,7 @@ body[data-view="card"] #tableWrap{display:none}
   </section>
 
   <div class="stickybar">
+    <div class="years" id="years" role="tablist" aria-label="연도 선택"></div>
     <div class="sbrow">
       <div class="chips" id="chips" role="tablist" aria-label="월 선택"></div>
       <div class="seg mini" role="group" aria-label="보기 전환">
@@ -398,9 +405,7 @@ body[data-view="card"] #tableWrap{display:none}
     <div class="provbar" id="provbar" hidden></div>
     <div class="twrap">
       <table class="matrix">
-        <colgroup>
-          <col style="width:122px"><col span="12"><col style="width:104px">
-        </colgroup>
+        <colgroup id="tcols"></colgroup>
         <thead><tr id="theadRow"></tr></thead>
         <tbody id="mbody"></tbody>
       </table>
@@ -416,15 +421,16 @@ body[data-view="card"] #tableWrap{display:none}
   <details class="notes">
     <summary>계산식과 원본 메모</summary>
     <ul>
-      <li><b>수입</b> = 정산금 + 기타수입</li>
-      <li><b>고정지출합계</b> = 급여 + 사회보험 + 원천세 + 노무기장료 + 임대료 + 전기요금 + 상가관리비 + 세금</li>
-      <li><b>순이익</b> = 수입 − 고정지출합계 − 소모품비</li>
-      <li><b>저축</b> = 노란우산(40만원) + 더드림박스(50만원), <b>최종이익</b> = 순이익 − 저축</li>
-      <li><b>야채청과 매출총이익</b> = 매출 − 매입, <b>78%</b> = 매출총이익 × 0.78 (원 단위 반올림)</li>
-      <li><b>영업이익률</b> = 정산금 ÷ 매출액, 합계 칸의 비율은 1~11월 평균입니다.</li>
-      <li class="warn">원본 사진의 연간 합계(순이익 95,070,387 / 최종이익 90,070,387)는 7월 기타수입 679,640원이 합산되지 않은 값입니다. 이 앱은 월별 합으로 계산해 679,640원이 더해집니다.</li>
-      <li>엑셀(.xls) 파일은 <b>수식과 서식</b>이 살아 있는 XML 스프레드시트입니다. 형식이 다르다는 Excel 안내가 뜨면 <b>예</b>를 누르면 열립니다. CSV는 숫자만 옮길 때 쓰면 됩니다.</li>
-      <li>11월 사회보험 2,200,000원과 11월 상가관리비 225,000원은 원본에서 노란색으로 표시된 <b>예상값</b>입니다. 고치거나 <b>확정</b>을 누르면 노란 표시가 사라집니다.</li>
+      <li><b>2026년</b> · 수입 = 정산금 + 기타수입 / 순이익 = 수입 − 고정지출합계 − 소모품비 / <b>저축</b> = 노란우산(40만원) + 더드림박스(50만원), <b>최종이익</b> = 순이익 − 저축</li>
+      <li><b>2025년</b> · 이익 = 정산금 + 기타수입 − 고정지출합계 / 비용합계 = 소모품비 + 기타 / 순이익 = 이익 − 비용합계</li>
+      <li><b>고정지출합계</b> = 급여 + 사회보험 + 원천세 + 노무기장료 + 임대료 + 전기요금 + 상가관리비 (+2025년 cu가맹점주연합회비) + 세금</li>
+      <li><b>야채청과</b> = 매출 − 매입(2026년 표기는 매출총이익, 2025년은 차액), <b>78%</b> = 차액 × 0.78 (원 단위 반올림)</li>
+      <li><b>영업이익률</b> = 정산금 ÷ 매출액, 합계 칸의 비율은 월 평균입니다.</li>
+      <li class="warn">2025년 4월은 개점월(부분월)이라 표에서 뺐습니다. 4월은 매출 3,680,519원·정산금 70,034,718원이지만 본부장려금 70,120,820원에 개점 일시지원 7,000만원이 섞여 있어 실제 영업이익은 34,718원입니다.</li>
+      <li>2026년 12월은 정산 마감 전이라 매출·정산금이 비어 있습니다(2027년 1월 마감 뒤 채워집니다).</li>
+      <li>11월 사회보험 2,200,000원·상가관리비 225,000원은 <b>예상값</b>입니다. 고치거나 <b>확정</b>을 누르면 노란 표시가 사라집니다.</li>
+      <li>엑셀(.xls)은 <b>2025년·2026년 시트 두 장</b>으로, 수식과 서식이 살아 있는 XML 스프레드시트입니다. 형식이 다르다는 Excel 안내가 뜨면 <b>예</b>를 누르면 열립니다. CSV는 두 해가 이어 붙은 표입니다.</li>
+      <li>원본 사진의 2026년 연간 합계(순이익 95,070,387)는 7월 기타수입 679,640원이 빠진 값이고, 2025년 사진의 합계(이익 59,474,492·순이익 57,120,962)는 기타수입 3,619,150원이 빠진 값입니다. 이 앱은 월별 합으로 계산해 두 해 모두 기타수입이 더해집니다.</li>
       <li>세금 4월 −877,920원은 환급(마이너스) 금액입니다.</li>
     </ul>
     <div class="tools">
@@ -708,182 +714,242 @@ function afterShow(){
 /* ══════════════════════════════════════════════
    3) 손익표 본체 (원래 미니앱 기능 그대로)
    ══════════════════════════════════════════════ */
-var MONEY='m', PCT='p', KEY='cu26';
-var MONTHS=12;
+var MONEY='m', PCT='p';
+var K26='cu26', K25='cu25';
+var nf=new Intl.NumberFormat('ko-KR');
 
-var ITEMS={
-  rev:{l:'매출액',t:MONEY,sec:'sales',edit:true,lead:true},
-  rebate:{l:'본부장려금',t:MONEY,sec:'sales',edit:true},
-  waste:{l:'상품폐기손실',t:MONEY,sec:'sales',edit:true},
-  gm:{l:'매출이익률',t:PCT,sec:'sales',edit:true},
-  op:{l:'영업이익률',t:PCT,sec:'sales'},
-  pay:{l:'정산금',t:MONEY,sec:'income',edit:true,hl:true},
-  other:{l:'기타수입',t:MONEY,sec:'income',edit:true},
-  income:{l:'수입',t:MONEY,sec:'income',strong:true},
-  payroll:{l:'급여',t:MONEY,sec:'fixed',edit:true},
-  insurance:{l:'사회보험',t:MONEY,sec:'fixed',edit:true},
-  withholding:{l:'원천세',t:MONEY,sec:'fixed',edit:true},
-  laborFee:{l:'노무기장료',t:MONEY,sec:'fixed',edit:true},
-  rent:{l:'임대료',t:MONEY,sec:'fixed',edit:true},
-  electric:{l:'전기요금',t:MONEY,sec:'fixed',edit:true},
-  mgmt:{l:'상가관리비',t:MONEY,sec:'fixed',edit:true},
-  tax:{l:'세금',t:MONEY,sec:'fixed',edit:true},
-  fixed:{l:'고정지출합계',t:MONEY,sec:'fixed',hl:true},
-  supplies:{l:'소모품비',t:MONEY,sec:'profit',edit:true},
-  profit:{l:'순이익',t:MONEY,sec:'profit',hl:true,strong:true},
-  pension:{l:'노란우산',t:MONEY,sec:'profit',edit:true,note:'40만원'},
-  dreambox:{l:'더드림박스',t:MONEY,sec:'profit',edit:true,note:'50만원'},
-  savings:{l:'저축',t:MONEY,sec:'profit'},
-  final:{l:'최종이익',t:MONEY,sec:'profit',hl:true,strong:true},
-  vcSales:{l:'매출',t:MONEY,sec:'veg',edit:true},
-  vcBuy:{l:'매입',t:MONEY,sec:'veg',edit:true},
-  vcMargin:{l:'매출총이익',t:MONEY,sec:'veg',hl:true,strong:true},
-  vc78:{l:'78%',t:MONEY,sec:'veg',note:'매출총이익×0.78'}
-};
-var SECTIONS=[
-  {k:'sales',l:'매출'},
-  {k:'income',l:'수입'},
-  {k:'fixed',l:'고정지출'},
-  {k:'profit',l:'이익과 저축'},
-  {k:'veg',l:'야채청과'}
+/* ══════════════════════════════════════════════
+   연도 정의
+   - 2025: 5~12월 (2025-04 개점월은 표 제외, 메모로만 표시)
+   - 2026: 1~12월
+   ══════════════════════════════════════════════ */
+function IT_(k,l,o){ o=o||{}; o.k=k; o.l=l; return o; }
+
+var I26=[
+  IT_('rev','매출액',{t:MONEY,sec:'sales',edit:1,lead:1}),
+  IT_('rebate','본부장려금',{t:MONEY,sec:'sales',edit:1}),
+  IT_('waste','상품폐기손실',{t:MONEY,sec:'sales',edit:1}),
+  IT_('gm','매출이익률',{t:PCT,sec:'sales',edit:1}),
+  IT_('op','영업이익률',{t:PCT,sec:'sales',f:function(y,m){var r=gv(y,'rev',m)||0;return r? (gv(y,'pay',m)||0)/r*100 : null;},xl:'IF(R{rev}C=0,"",R{pay}C/R{rev}C)'}),
+  IT_('pay','정산금',{t:MONEY,sec:'income',edit:1,hl:1}),
+  IT_('other','기타수입',{t:MONEY,sec:'income',edit:1}),
+  IT_('income','수입',{t:MONEY,sec:'income',strong:1,f:function(y,m){return (gv(y,'pay',m)||0)+(gv(y,'other',m)||0);},xl:'R{pay}C+R{other}C'}),
+  IT_('payroll','급여',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('insurance','사회보험',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('withholding','원천세',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('laborFee','노무기장료',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('rent','임대료',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('electric','전기요금',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('mgmt','상가관리비',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('tax','세금',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('fixed','고정지출합계',{t:MONEY,sec:'fixed',hl:1,f:function(y,m){var s=0,a=['payroll','insurance','withholding','laborFee','rent','electric','mgmt','tax'];for(var i=0;i<a.length;i++)s+=(gv(y,a[i],m)||0);return s;},xl:'SUM(R{payroll}C:R{tax}C)'}),
+  IT_('supplies','소모품비',{t:MONEY,sec:'profit',edit:1}),
+  IT_('profit','순이익',{t:MONEY,sec:'profit',hl:1,strong:1,f:function(y,m){return (gv(y,'income',m)||0)-(gv(y,'fixed',m)||0)-(gv(y,'supplies',m)||0);},xl:'R{income}C-R{fixed}C-R{supplies}C'}),
+  IT_('pension','노란우산',{t:MONEY,sec:'profit',edit:1,note:'40만원'}),
+  IT_('dreambox','더드림박스',{t:MONEY,sec:'profit',edit:1,note:'50만원'}),
+  IT_('savings','저축',{t:MONEY,sec:'profit',f:function(y,m){return (gv(y,'pension',m)||0)+(gv(y,'dreambox',m)||0);},xl:'R{pension}C+R{dreambox}C'}),
+  IT_('final','최종이익',{t:MONEY,sec:'profit',hl:1,strong:1,f:function(y,m){return (gv(y,'profit',m)||0)-(gv(y,'savings',m)||0);},xl:'R{profit}C-R{savings}C'}),
+  IT_('vcSales','매출',{t:MONEY,sec:'veg',edit:1}),
+  IT_('vcBuy','매입',{t:MONEY,sec:'veg',edit:1}),
+  IT_('vcMargin','매출총이익',{t:MONEY,sec:'veg',hl:1,strong:1,f:function(y,m){return (gv(y,'vcSales',m)||0)-(gv(y,'vcBuy',m)||0);},xl:'R{vcSales}C-R{vcBuy}C'}),
+  IT_('vc78','78%',{t:MONEY,sec:'veg',note:'매출총이익×0.78',f:function(y,m){return Math.round((gv(y,'vcMargin',m)||0)*0.78);},sumF:function(y){return Math.round(sm(y,'vcMargin')*0.78);},xl:'ROUND(R{vcMargin}C*0.78,0)'})
 ];
-var ORDER={
-  sales:['rev','rebate','waste','gm','op'],
-  income:['pay','other','income'],
-  fixed:['payroll','insurance','withholding','laborFee','rent','electric','mgmt','tax','fixed'],
-  profit:['supplies','profit','pension','dreambox','savings','final'],
-  veg:['vcSales','vcBuy','vcMargin','vc78']
-};
-var FIXED=['payroll','insurance','withholding','laborFee','rent','electric','mgmt','tax'];
 
-var DEFAULTS={
-  rev:[100393775,93764037,103593166,96575445,109789902,110612192,111072221,112630122,107815724,111970351,108865657,0],
-  rebate:[2886604,2933091,3457514,3934621,3407907,3647029,3589106,3604487,3408436,3572964,3456992,0],
-  waste:[767370,791289,2297962,710753,899143,855527,813574,732329,1850692,482931,815466,0],
-  gm:[32.21,32.36,31.91,32.63,32.35,32.18,33.42,32.33,32.91,33.81,32.44,null],
-  pay:[29716986,22107303,22960801,23931624,25836109,25864707,32814798,26663939,25085222,27871368,25525815,0],
-  other:[0,0,0,0,0,0,679640,0,0,0,0,0],
-  payroll:[9109169,7886630,8774900,8400730,8894620,8399746,8706780,8679610,8125700,8570710,8473150,0],
-  insurance:[1792680,2241120,2160120,2707980,2694480,2164100,2191240,2185660,2134510,2175930,2200000,0],
-  withholding:[0,0,0,0,0,0,0,0,0,0,0,0],
-  laborFee:[55000,55000,55000,55000,55000,24750,24750,24750,24750,24750,24750,24750],
-  rent:[4850000,4850000,4850000,4850000,4850000,4850000,4950000,4950000,4950000,4950000,4950000,4950000],
-  electric:[1006960,995270,812100,833430,819340,1071170,1256820,1372480,1051070,814790,873030,0],
-  mgmt:[225700,245730,252190,222890,217410,217500,249270,223570,222140,221100,225000,0],
-  tax:[59420,0,0,-877920,1461300,710980,62500,0,0,0,0,0],
-  supplies:[39190,40020,0,50100,24830,53710,0,0,30590,303080,0,3710],
-  pension:[0,0,0,0,0,0,0,400000,400000,400000,400000,400000],
-  dreambox:[0,0,0,0,0,0,500000,500000,500000,500000,500000,500000],
-  vcSales:[6424980,7439670,7703250,4690250,3990090,5825120,5056950,5242400,5135370,3904760,0,0],
-  vcBuy:[4565330,5939850,5977020,3588480,2849630,8039600,4061540,4327960,4381580,2877560,0,0]
+var I25=[
+  IT_('rev','매출액',{t:MONEY,sec:'sales',edit:1,lead:1}),
+  IT_('rebate','본부장려금',{t:MONEY,sec:'sales',edit:1}),
+  IT_('waste','상품폐기손실',{t:MONEY,sec:'sales',edit:1}),
+  IT_('gm','매출이익률',{t:PCT,sec:'sales',edit:1}),
+  IT_('op','영업이익률',{t:PCT,sec:'sales',f:function(y,m){var r=gv(y,'rev',m)||0;return r? (gv(y,'pay',m)||0)/r*100 : null;},xl:'IF(R{rev}C=0,"",R{pay}C/R{rev}C)'}),
+  IT_('pay','정산금',{t:MONEY,sec:'income',edit:1,hl:1}),
+  IT_('other','기타수입',{t:MONEY,sec:'income',edit:1}),
+  IT_('payroll','급여',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('insurance','사회보험',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('withholding','원천세',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('laborFee','노무기장료',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('rent','임대료',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('electric','전기요금',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('mgmt','상가관리비',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('unionFee','cu가맹점주연합회비',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('tax','세금',{t:MONEY,sec:'fixed',edit:1}),
+  IT_('fixed','고정지출합계',{t:MONEY,sec:'fixed',hl:1,f:function(y,m){var s=0,a=['payroll','insurance','withholding','laborFee','rent','electric','mgmt','unionFee','tax'];for(var i=0;i<a.length;i++)s+=(gv(y,a[i],m)||0);return s;},xl:'SUM(R{payroll}C:R{tax}C)'}),
+  IT_('profit','이익',{t:MONEY,sec:'profit',hl:1,f:function(y,m){return (gv(y,'pay',m)||0)+(gv(y,'other',m)||0)-(gv(y,'fixed',m)||0);},xl:'R{pay}C+R{other}C-R{fixed}C'}),
+  IT_('supplies','소모품비',{t:MONEY,sec:'profit',edit:1}),
+  IT_('etc','기타',{t:MONEY,sec:'profit',edit:1}),
+  IT_('cost','비용합계',{t:MONEY,sec:'profit',f:function(y,m){return (gv(y,'supplies',m)||0)+(gv(y,'etc',m)||0);},xl:'R{supplies}C+R{etc}C'}),
+  IT_('net','순이익',{t:MONEY,sec:'profit',hl:1,strong:1,f:function(y,m){return (gv(y,'profit',m)||0)-(gv(y,'cost',m)||0);},xl:'R{profit}C-R{cost}C'}),
+  IT_('vcSales','매출',{t:MONEY,sec:'veg',edit:1}),
+  IT_('vcBuy','매입',{t:MONEY,sec:'veg',edit:1}),
+  IT_('vcMargin','차액',{t:MONEY,sec:'veg',hl:1,strong:1,f:function(y,m){return (gv(y,'vcSales',m)||0)-(gv(y,'vcBuy',m)||0);},xl:'R{vcSales}C-R{vcBuy}C'}),
+  IT_('vc78','78%',{t:MONEY,sec:'veg',note:'차액×0.78',f:function(y,m){return Math.round((gv(y,'vcMargin',m)||0)*0.78);},sumF:function(y){return Math.round(sm(y,'vcMargin')*0.78);},xl:'ROUND(R{vcMargin}C*0.78,0)'})
+];
+
+var SECN={sales:'매출',income:'수입',fixed:'고정지출',profit:'이익과 저축',veg:'야채청과'};
+
+function mkYear(id,label,cols,items,defaults,prov,sumKeys,note,profitSecName){
+  var map={}; items.forEach(function(it){ map[it.k]=it; });
+  var secs=[], seen={};
+  items.forEach(function(it){ if(!seen[it.sec]){ seen[it.sec]=1; secs.push(it.sec); } });
+  var names={sales:SECN.sales,income:SECN.income,fixed:SECN.fixed,profit:profitSecName||SECN.profit,veg:SECN.veg};
+  return {id:id,label:label,cols:cols,items:items,map:map,
+          secs:secs.map(function(s){return {k:s,l:names[s]||s};}),
+          defaults:defaults,prov:prov||[],sumKeys:sumKeys,note:note||''};
+}
+
+var YEARS={
+  '2025': mkYear('2025','2025년',[5,6,7,8,9,10,11,12],I25,{
+    rev:[94097410,91430750,104909637,107699443,100326566,106741980,98595275,103921692],
+    rebate:[2651255,3317061,3196101,3320827,3311864,3239368,3264571,3177851],
+    waste:[1132203,1292873,833703,760171,1514153,865527,1113623,1012665],
+    gm:[30.92,31.99,31.89,32.51,33.18,31.75,33.07,31.04],
+    pay:[20150373,21968168,23813802,25549559,25446801,24781422,23718619,22410736],
+    other:[0,0,1619150,800000,0,800000,400000,0],
+    payroll:[7708950,8230950,8281050,8136900,8376690,8710190,8046913,8426935],
+    insurance:[1317560,2027410,1431010,1592940,1602170,1699550,1727000,1726500],
+    withholding:[63010,63170,61870,0,0,0,0,0],
+    laborFee:[0,55000,55000,55000,55000,55000,55000,55000],
+    rent:[4850000,4850000,4850000,4850000,4850000,4850000,4850000,4850000],
+    electric:[573450,1007750,1215330,1283870,1046470,781630,859800,964690],
+    mgmt:[218300,217920,219910,202590,202300,227440,232410,219910],
+    unionFee:[5000,5000,0,0,0,0,0,0],
+    tax:[0,0,0,0,0,0,0,465450],
+    supplies:[0,190000,234090,22340,294930,114660,39510,0],
+    etc:[0,1250000,0,0,0,208000,0,0],
+    vcSales:[0,0,5203336,5371079,4201236,5621891,5631474,7719110],
+    vcBuy:[0,0,3925810,4380040,3916150,4079600,3806880,6637330]
+  },[],{rev:'rev',pay:'pay',fixed:'fixed',profit:'net',final:null},
+  '오픈 2025-04(개점월)는 표에서 제외했습니다. 참고: 4월 매출 3,680,519원 · 본부장려금 70,120,820원(개점 일시지원 7,000만원 포함) · 정산금 70,034,718원 → 개점 지원을 뺀 실질 영업이익은 34,718원입니다.',
+  '이익과 비용'),
+
+  '2026': mkYear('2026','2026년',[1,2,3,4,5,6,7,8,9,10,11,12],I26,{
+    rev:[100393775,93764037,103593166,96575445,109789902,110612192,111072221,112630122,107815724,111970351,108865657,0],
+    rebate:[2886604,2933091,3457514,3934621,3407907,3647029,3589106,3604487,3408436,3572964,3456992,0],
+    waste:[767370,791289,2297962,710753,899143,855527,813574,732329,1850692,482931,815466,0],
+    gm:[32.21,32.36,31.91,32.63,32.35,32.18,33.42,32.33,32.91,33.81,32.44,null],
+    pay:[29716986,22107303,22960801,23931624,25836109,25864707,32814798,26663939,25085222,27871368,25525815,0],
+    other:[0,0,0,0,0,0,679640,0,0,0,0,0],
+    payroll:[9109169,7886630,8774900,8400730,8894620,8399746,8706780,8679610,8125700,8570710,8473150,0],
+    insurance:[1792680,2241120,2160120,2707980,2694480,2164100,2191240,2185660,2134510,2175930,2200000,0],
+    withholding:[0,0,0,0,0,0,0,0,0,0,0,0],
+    laborFee:[55000,55000,55000,55000,55000,24750,24750,24750,24750,24750,24750,24750],
+    rent:[4850000,4850000,4850000,4850000,4850000,4850000,4950000,4950000,4950000,4950000,4950000,4950000],
+    electric:[1006960,995270,812100,833430,819340,1071170,1256820,1372480,1051070,814790,873030,0],
+    mgmt:[225700,245730,252190,222890,217410,217500,249270,223570,222140,221100,225000,0],
+    tax:[59420,0,0,-877920,1461300,710980,62500,0,0,0,0,0],
+    supplies:[39190,40020,0,50100,24830,53710,0,0,30590,303080,0,3710],
+    pension:[0,0,0,0,0,0,0,400000,400000,400000,400000,400000],
+    dreambox:[0,0,0,0,0,0,500000,500000,500000,500000,500000,500000],
+    vcSales:[6424980,7439670,7703250,4690250,3990090,5825120,5056950,5242400,5135370,3904760,4660870,0],
+    vcBuy:[4565330,5939850,5977020,3588480,2849630,8039600,4061540,4327960,4381580,2877560,3331510,0]
+  },[['insurance',11],['mgmt',11]],{rev:'rev',pay:'pay',fixed:'fixed',profit:'profit',final:'final'},
+  '12월은 정산 마감 전이라 매출·정산금이 아직 없습니다(2027-01 마감 뒤 채워집니다).')
 };
-/* 원본에서 노란색(예상)으로 표시된 칸: [항목, 1부터 센 달] */
-var PROV_BASE=[['insurance',11],['mgmt',11]];
 
 var V={}, OK={}, TEMP={};
-var state={month:10};
+var state={year:'2026', month:10};
 var els={};
-var nf=new Intl.NumberFormat('ko-KR');
+var Y=YEARS[state.year];
+
+function keyOf(yid){ return yid==='2025'? K25 : K26; }
+function provFor(yid,k,mn){ var p=YEARS[yid].prov; for(var i=0;i<p.length;i++){ if(p[i][0]===k && p[i][1]===mn) return true; } return false; }
+function isProv(k,m1){
+  var y=Y, mn=y.cols[m1-1];
+  if(mn===undefined) return false;
+  if(!provFor(y.id,k,mn)) return false;
+  var okk=OK[k];
+  return !(okk && okk[m1-1]);
+}
 
 /* ── 저장 / 불러오기 ── */
 function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lss(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function lsdel(){ try{
-  var out=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k && k.indexOf(KEY+'.')===0) out.push(k); }
+  var out=[];
+  for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k && (k.indexOf(K26+'.')===0 || k.indexOf(K25+'.')===0)) out.push(k); }
   out.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){} }
 
-function load(){
-  V={}; OK={}; TEMP={};
-  Object.keys(ITEMS).forEach(function(k){
-    if(!ITEMS[k].edit) return;
+function loadYear(yid){
+  var y=YEARS[yid], base=keyOf(yid), n=y.cols.length;
+  var Vy={}, OKy={};
+  y.items.forEach(function(it){
+    if(!it.edit) return;
     var arr=[], oks=[];
-    for(var m=0;m<MONTHS;m++){
-      var s=ls(KEY+'.v.'+k+'.'+(m+1));
-      var d=(DEFAULTS[k]&&DEFAULTS[k][m]!==undefined)?DEFAULTS[k][m]:0;
+    for(var m=0;m<n;m++){
+      var s=ls(base+'.v.'+it.k+'.'+y.cols[m]);
+      var d=(y.defaults[it.k]&&y.defaults[it.k][m]!==undefined)? y.defaults[it.k][m] : (it.t===PCT?null:0);
       var v=d;
-      if(s!==null && s!==''){ var n=Number(s); if(isFinite(n)) v = (ITEMS[k].t===PCT && s==='')? null : n; }
-      if(ITEMS[k].t===PCT && v!==null && v!=='' && !isFinite(v)) v=null;
+      if(s!==null && s!==''){ if(it.t===PCT){ var f=parseFloat(s); v=isFinite(f)? f : null; } else { var nn=Number(s); if(isFinite(nn)) v=nn; } }
       arr.push(v);
-      oks.push(ls(KEY+'.ok.'+k+'.'+(m+1))==='1');
+      oks.push(ls(base+'.ok.'+it.k+'.'+y.cols[m])==='1');
     }
-    V[k]=arr; OK[k]=oks;
+    Vy[it.k]=arr; OKy[it.k]=oks;
   });
+  y.V=Vy; y.OK=OKy;
+}
+function load(){
+  TEMP={};
+  loadYear('2025'); loadYear('2026');
+  V=Y.V; OK=Y.OK;
+}
+function setYear(yid){
+  if(!YEARS[yid]) return;
+  state.year=yid; Y=YEARS[yid]; V=Y.V; OK=Y.OK;
+  if(state.month>Y.cols.length) state.month=Y.cols.length;
+  TEMP={};
 }
 function cleanTemps(){ TEMP={}; }
 
 /* ── 값 계산 ── */
-function raw(k,m){
-  if(m==='sum') return sumRaw(k);
-  var t=TEMP[k+':'+m];
+function rawY(y,k,m){
+  var t=TEMP[y.id+':'+k+':'+m];
   if(t!==undefined) return t;
-  var a=V[k];
+  var a=(y.V&&y.V[k])? y.V[k] : V[k];
   return a? a[m] : 0;
 }
-function sumRaw(k){
-  var it=ITEMS[k];
+function rawVal(k,m){ return rawY(Y,k,m); }
+function gv(y,k,m){
+  var it=y.map[k];
+  if(!it) return 0;
+  if(!it.f) return rawY(y,k,m);
+  var t=TEMP[y.id+':'+k+':'+m];
+  if(t!==undefined) return t;
+  return it.f(y,m);
+}
+function sm(y,k){
+  var it=y.map[k];
+  if(!it) return 0;
+  if(it.sumF) return it.sumF(y);
   if(it.t===PCT){
     var s=0,n=0;
-    for(var i=0;i<MONTHS;i++){ var v=mval(k,i); if(v!==null&&v!==undefined&&isFinite(v)){ s+=v; n++; } }
+    for(var i=0;i<y.cols.length;i++){ var v=gv(y,k,i); if(v!==null&&v!==undefined&&isFinite(v)){ s+=v; n++; } }
     return n? s/n : null;
   }
-  var t=0; for(var j=0;j<MONTHS;j++) t+=(raw(k,j)||0);
+  var t=0; for(var j=0;j<y.cols.length;j++) t+=(gv(y,k,j)||0);
   return t;
 }
-function mval(k,m){
-  if(m==='sum') return sumVal(k);
-  switch(k){
-    case 'op':
-      var r=raw('rev',m)||0;
-      return r ? (raw('pay',m)||0)/r*100 : null;
-    case 'income': return (raw('pay',m)||0)+(raw('other',m)||0);
-    case 'fixed': return FIXED.reduce(function(a,x){ return a+(raw(x,m)||0); },0);
-    case 'profit': return mval('income',m)-mval('fixed',m)-(raw('supplies',m)||0);
-    case 'savings': return (raw('pension',m)||0)+(raw('dreambox',m)||0);
-    case 'final': return mval('profit',m)-mval('savings',m);
-    case 'vcMargin': return (raw('vcSales',m)||0)-(raw('vcBuy',m)||0);
-    case 'vc78': return Math.round(mval('vcMargin',m)*0.78);
-    default: return raw(k,m);
-  }
-}
-function sumVal(k){
-  switch(k){
-    case 'op': case 'gm': return sumRaw(k);
-    case 'income': return sumRaw('pay')+sumRaw('other');
-    case 'fixed': return FIXED.reduce(function(a,x){ return a+sumRaw(x); },0);
-    case 'profit': return sumVal('income')-sumVal('fixed')-sumRaw('supplies');
-    case 'savings': return sumRaw('pension')+sumRaw('dreambox');
-    case 'final': return sumVal('profit')-sumVal('savings');
-    case 'vcMargin': return sumRaw('vcSales')-sumRaw('vcBuy');
-    case 'vc78': return Math.round(sumVal('vcMargin')*0.78);
-    default: return sumRaw(k);
-  }
-}
+function mval(k,m){ return (m==='sum')? sm(Y,k) : gv(Y,k,m); }
+
 function fmt(k,m){
-  var it=ITEMS[k], v=mval(k,m);
-  if(it.t===PCT){
-    if(v===null||v===undefined||!isFinite(v)) return '–';
-    return v.toFixed(2)+'%';
-  }
+  var it=Y.map[k], v=mval(k,m);
+  if(!it) return '–';
+  if(it.t===PCT){ if(v===null||v===undefined||!isFinite(v)) return '–'; return v.toFixed(2)+'%'; }
   var n=Math.round(v||0);
   if(n===0 && m!=='sum') return '–';
   return n<0 ? '−'+nf.format(-n) : nf.format(n);
 }
-function isProvBase(k,m1){ for(var i=0;i<PROV_BASE.length;i++){ if(PROV_BASE[i][0]===k && PROV_BASE[i][1]===m1) return true; } return false; }
-function isProv(k,m1){ return isProvBase(k,m1) && !(OK[k] && OK[k][m1-1]); }
-
-/* ── 그리기 ── */
 function cellClasses(k,m){
-  var it=ITEMS[k], v=mval(k,m), c=[];
+  var it=Y.map[k], v=mval(k,m), c=[];
+  if(!it) return '';
   if(it.t===MONEY && v<0) c.push('neg');
   if(it.t===MONEY && Math.round(v||0)===0 && m!=='sum') c.push('zero');
   if(!it.edit) c.push('calc');
   return c.join(' ');
 }
 
+/* ── 그리기 ── */
 function rowHTML(k,mKey){
-  var it=ITEMS[k];
-  var m=(mKey==='sum')?'sum':Number(mKey);
+  var it=Y.map[k];
   var prov=(mKey!=='sum') && isProv(k,Number(mKey)+1);
   var edit=it.edit && mKey!=='sum';
   var rc='row';
@@ -892,7 +958,7 @@ function rowHTML(k,mKey){
   if(it.lead) rc+=' lead';
   if(!it.edit) rc+=' calc';
   var lbl='<span class="lbl">'+it.l+(it.note?'<small>'+it.note+'</small>':'')+(prov?'<span class="tag">예상</span>':'')+'</span>';
-  var cls=cellClasses(k,m), txt=fmt(k,m), val;
+  var cls=cellClasses(k,mKey), txt=fmt(k,mKey), val;
   if(prov){
     val='<span class="prov"><button type="button" class="amt num '+cls+'" data-k="'+k+'" data-m="'+mKey+'">'+txt+'</button>'+
         '<button type="button" class="okbtn" data-ok="'+k+':'+mKey+'">확정</button></span>';
@@ -904,57 +970,75 @@ function rowHTML(k,mKey){
   return '<div class="'+rc+'">'+lbl+val+'</div>';
 }
 
+function renderYearTabs(){
+  var h='';
+  ['2025','2026'].forEach(function(yid){
+    var y=YEARS[yid];
+    h+='<button type="button" class="ychip" role="tab" data-year="'+yid+'" aria-current="'+(state.year===yid)+'">'+
+       y.label+' <small>'+y.cols[0]+'~'+y.cols[y.cols.length-1]+'월</small></button>';
+  });
+  els.years.innerHTML=h;
+  document.body.setAttribute('data-year',state.year);
+}
+function renderChips(){
+  var y=Y, h='';
+  for(var i=0;i<y.cols.length;i++){
+    h+='<button type="button" class="chip" role="tab" data-month="'+i+'" aria-current="'+(state.month===i)+'">'+y.cols[i]+'월</button>';
+  }
+  h+='<button type="button" class="chip sum" role="tab" data-month="'+y.cols.length+'" aria-current="'+(state.month===y.cols.length)+'">합계</button>';
+  els.chips.innerHTML=h;
+}
+
 function renderCard(){
-  var sel=state.month, mKey=(sel===MONTHS)?'sum':String(sel);
+  var y=Y, n=y.cols.length, sel=state.month, mKey=(sel>=n)?'sum':String(sel);
+  var firstMonth=y.cols[0], lastMonth=y.cols[n-1];
   var h='';
   h+='<div class="mhead">';
   h+='<button type="button" class="nav" data-nav="-1"'+(sel===0?' disabled':'')+' aria-label="이전 달">‹</button>';
-  h+='<h2>'+(sel===MONTHS?'합계':(sel+1)+'월')+'</h2>';
-  h+='<button type="button" class="nav" data-nav="1"'+(sel===MONTHS?' disabled':'')+' aria-label="다음 달">›</button>';
-  h+='<span class="note">'+(sel===MONTHS?'1~12월 합산<br>비율은 1~11월 평균':'2026년 · 원 단위')+'</span>';
+  h+='<h2>'+(sel>=n?'합계':(y.cols[sel]+'월'))+'</h2>';
+  h+='<button type="button" class="nav" data-nav="1"'+(sel>=n?' disabled':'')+' aria-label="다음 달">›</button>';
+  h+='<span class="note">'+(sel>=n? (firstMonth+'~'+lastMonth+'월 합산<br>비율은 월 평균') : (y.id+'년 · 원 단위'))+'</span>';
   h+='</div>';
-  h+='<p class="hint">'+(sel===MONTHS?'모든 달의 값을 더해 자동으로 계산합니다.':'값을 누르면 바로 고칠 수 있어요.')+'</p>';
-  SECTIONS.forEach(function(sec){
+  h+='<p class="hint">'+(sel>=n?'모든 달의 값을 더해 자동으로 계산합니다.':'값을 누르면 바로 고칠 수 있어요.')+'</p>';
+  y.secs.forEach(function(sec){
     h+='<section class="sec"><h3 class="sec-h">'+sec.l+'</h3>';
-    ORDER[sec.k].forEach(function(k){ h+=rowHTML(k,mKey); });
+    y.items.forEach(function(it){ if(it.sec===sec.k) h+=rowHTML(it.k,mKey); });
     h+='</section>';
   });
   els.mcard.innerHTML=h;
 }
 
-function renderChips(){
-  var h='';
-  for(var i=0;i<=MONTHS;i++){
-    h+='<button type="button" class="chip'+(i===MONTHS?' sum':'')+'" role="tab" data-month="'+i+'" aria-current="'+(state.month===i)+'">'+(i===MONTHS?'합계':(i+1)+'월')+'</button>';
-  }
-  els.chips.innerHTML=h;
-}
-
 function renderTable(){
-  var h='', i;
+  var y=Y, n=y.cols.length, h='', i, j;
   h+='<th class="lbl">항목</th>';
-  for(i=1;i<=MONTHS;i++) h+='<th>'+i+'월</th>';
+  for(i=0;i<n;i++) h+='<th>'+y.cols[i]+'월</th>';
   h+='<th class="tot">합계</th>';
   els.thead.innerHTML=h;
 
+  var tl='<col style="width:122px">';
+  for(i=0;i<n;i++) tl+='<col>';
+  tl+='<col style="width:104px">';
+  var tc=document.getElementById('tcols');
+  if(tc) tc.innerHTML=tl;
+
   var body='';
-  SECTIONS.forEach(function(sec){
-    body+='<tr class="grp"><td colspan="14">'+sec.l+'</td></tr>';
-    ORDER[sec.k].forEach(function(k){
-      var it=ITEMS[k];
+  y.secs.forEach(function(sec){
+    body+='<tr class="grp"><td colspan="'+(n+2)+'">'+sec.l+'</td></tr>';
+    y.items.forEach(function(it){
+      if(it.sec!==sec.k) return;
       var rc=it.hl?' class="hl"':'';
       body+='<tr'+rc+'>';
       body+='<td class="lbl">'+it.l+(it.note?'<i>'+it.note+'</i>':'')+'</td>';
-      for(var m=0;m<MONTHS;m++){
-        var prov=isProv(k,m+1);
+      for(var m=0;m<n;m++){
+        var prov=isProv(it.k,m+1);
         var cls=[];
         if(prov) cls.push('pcell');
         else if(it.edit) cls.push('edit');
-        var cc=cellClasses(k,m);
+        var cc=cellClasses(it.k,m);
         if(cc) cls.push(cc);
-        body+='<td data-k="'+k+'" data-m="'+m+'"'+(cls.length?' class="'+cls.join(' ')+'"':'')+'><span class="num '+(it.edit?'':'calc')+'">'+fmt(k,m)+'</span></td>';
+        body+='<td data-k="'+it.k+'" data-m="'+m+'"'+(cls.length?' class="'+cls.join(' ')+'"':'')+'><span class="num '+(it.edit?'':'calc')+'">'+fmt(it.k,m)+'</span></td>';
       }
-      body+='<td class="tot num">'+fmt(k,'sum')+'</td>';
+      body+='<td class="tot num">'+fmt(it.k,'sum')+'</td>';
       body+='</tr>';
     });
   });
@@ -963,16 +1047,18 @@ function renderTable(){
 }
 
 function renderProvbar(){
-  var list=[];
-  PROV_BASE.forEach(function(p){
-    if(isProv(p[0],p[1])) list.push({k:p[0],m:p[1]});
+  var y=Y, list=[];
+  y.prov.forEach(function(p){
+    var idx=y.cols.indexOf(p[1]);
+    if(idx<0) return;
+    if(isProv(p[0],idx+1)) list.push({k:p[0],m:idx});
   });
   if(!list.length){ els.provbar.hidden=true; els.provbar.innerHTML=''; return; }
   els.provbar.hidden=false;
   var h='<span><span class="tag">예상</span> 미확정 값</span>';
   list.forEach(function(x){
-    h+='<span class="item"><b>'+x.m+'월 '+ITEMS[x.k].l+'</b><span class="num">'+fmt(x.k,x.m-1)+'</span>'+
-       '<button type="button" class="okbtn" data-ok="'+x.k+':'+(x.m-1)+'">확정</button></span>';
+    h+='<span class="item"><b>'+y.cols[x.m]+'월 '+y.map[x.k].l+'</b><span class="num">'+fmt(x.k,x.m)+'</span>'+
+       '<button type="button" class="okbtn" data-ok="'+x.k+':'+x.m+'">확정</button></span>';
   });
   els.provbar.innerHTML=h;
 }
@@ -984,48 +1070,53 @@ function paint(){
     if(el.closest('.editor')) continue;
     var k=el.dataset.k, mKey=el.dataset.m;
     var m=(mKey==='sum')?'sum':Number(mKey);
-    var it=ITEMS[k], v=mval(k,m);
+    var it=Y.map[k];
+    if(!it) continue;
+    var v=mval(k,m);
     var target=(el.tagName==='TD')? el.querySelector('span') : el;
     if(!target) continue;
     target.textContent=fmt(k,mKey);
     el.classList.toggle('neg', it.t===MONEY && v<0);
     el.classList.toggle('zero', it.t===MONEY && Math.round(v||0)===0 && m!=='sum');
   }
-  var s={rev:mval('rev','sum'),pay:mval('pay','sum'),fixed:mval('fixed','sum'),
-         profit:mval('profit','sum'),final:mval('final','sum')};
+  var sk=Y.sumKeys;
+  var finBlk=document.querySelector('.final');
+  if(finBlk) finBlk.style.display=sk.final? '' : 'none';
+  var s={rev:mval(sk.rev,'sum'),pay:mval(sk.pay,'sum'),fixed:mval(sk.fixed,'sum'),profit:mval(sk.profit,'sum')};
+  if(sk.final) s.final=mval(sk.final,'sum');
   Object.keys(s).forEach(function(k){
     var el=document.querySelector('[data-s="'+k+'"]');
-    if(el){
-      var n=Math.round(s[k]||0);
-      el.textContent=(n<0?'−'+nf.format(-n):nf.format(n));
-      el.classList.toggle('neg', n<0);
-    }
+    if(el){ var n=Math.round(s[k]||0); el.textContent=(n<0?'−'+nf.format(-n):nf.format(n)); el.classList.toggle('neg',n<0); }
   });
   var gm=document.querySelector('[data-s="gm"]'), op=document.querySelector('[data-s="op"]');
   if(gm) gm.textContent=fmt('gm','sum');
   if(op) op.textContent=fmt('op','sum');
+  var sy=document.querySelector('[data-s="sub"]');
+  if(sy) sy.textContent=Y.id+'년 · '+(state.month>=Y.cols.length?'합계':'단위 원');
   renderChart();
 }
 
 function renderChart(){
-  var max=0;
-  for(var i=0;i<MONTHS;i++) max=Math.max(max, mval('rev',i)||0);
+  var y=Y, n=y.cols.length, max=0, i;
+  for(i=0;i<n;i++) max=Math.max(max,mval('rev',i)||0);
   var bh='', bl='';
-  for(var j=0;j<MONTHS;j++){
-    var v=mval('rev',j)||0;
-    var pct=max? Math.max(2, Math.round(v/max*100)) : 2;
-    bh+='<button type="button" class="bar" data-goto="'+j+'" aria-current="'+(state.month===j&&state.month!==MONTHS)+'" title="'+(j+1)+'월 '+fmt('rev',j)+'"><i style="height:'+pct+'%"></i></button>';
-    bl+='<span data-cur="'+(state.month===j&&state.month!==MONTHS?1:0)+'">'+(j+1)+'</span>';
+  for(i=0;i<n;i++){
+    var v=mval('rev',i)||0;
+    var pct=max? Math.max(2,Math.round(v/max*100)) : 2;
+    bh+='<button type="button" class="bar" data-goto="'+i+'" aria-current="'+(state.month===i)+'" title="'+y.cols[i]+'월 '+fmt('rev',i)+'"><i style="height:'+pct+'%"></i></button>';
+    bl+='<span data-cur="'+(state.month===i?1:0)+'">'+y.cols[i]+'</span>';
   }
   els.bars.innerHTML=bh;
+  els.bars.style.gridTemplateColumns='repeat('+n+',1fr)';
   els.blabels.innerHTML=bl;
+  els.blabels.style.gridTemplateColumns='repeat('+n+',1fr)';
 }
 
 /* ── 수정 ── */
 function startEdit(source){
   var k=source.dataset.k, mKey=source.dataset.m;
   if(!k || mKey==='sum') return;
-  var it=ITEMS[k];
+  var it=Y.map[k];
   if(!it || !it.edit) return;
   if(source.closest('.editor')) return;
   var node=(source.tagName==='TD')? source.querySelector('span') : source;
@@ -1059,11 +1150,10 @@ function startEdit(source){
   function finish(save){
     if(done) return; done=true;
     if(save) commit(input.value,it,k,m,st.neg);
-    delete TEMP[k+':'+m];
+    delete TEMP[state.year+':'+k+':'+m];
     if(source.closest('.matrix')){ paint(); renderTable(); }
     else { renderCard(); paint(); }
   }
-
   function reformat(){
     if(it.t===PCT){
       var s=input.value.replace(/[^0-9.]/g,'');
@@ -1072,25 +1162,22 @@ function startEdit(source){
       if(s.length>6) s=s.slice(0,6);
       input.value=s;
       var f=parseFloat(s);
-      TEMP[k+':'+m]=isFinite(f)? f : null;
+      TEMP[state.year+':'+k+':'+m]=isFinite(f)? f : null;
     } else {
       var d=input.value.replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'').slice(0,15);
       input.value=(st.neg?'-':'')+(d? nf.format(parseInt(d,10)) : '');
-      TEMP[k+':'+m]=(d? parseInt(d,10):0)*(st.neg?-1:1);
+      TEMP[state.year+':'+k+':'+m]=(d? parseInt(d,10):0)*(st.neg?-1:1);
     }
     paint();
   }
-
   input.addEventListener('input',reformat);
   input.addEventListener('keydown',function(e){
     if(e.key==='Enter'){ e.preventDefault(); finish(true); }
     else if(e.key==='Escape'){ e.preventDefault(); finish(false); }
     else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-      /* 표 보기: 같은 열의 위/아래 칸으로 이동 */
       var td=source.closest('.matrix')? source.closest('td') : null;
       if(td){
-        e.preventDefault();
-        finish(true);
+        e.preventDefault(); finish(true);
         var dir=(e.key==='ArrowDown')?1:-1;
         var row=td.parentNode;
         var idx=Array.prototype.indexOf.call(row.children,td);
@@ -1107,12 +1194,11 @@ function startEdit(source){
       st.neg=!st.neg;
       var d=input.value.replace(/[^0-9]/g,'');
       input.value=(st.neg?'-':'')+(d? nf.format(parseInt(d,10)) : '');
-      TEMP[k+':'+m]=(d? parseInt(d,10):0)*(st.neg?-1:1);
+      TEMP[state.year+':'+k+':'+m]=(d? parseInt(d,10):0)*(st.neg?-1:1);
       paint();
       input.focus();
     });
   }
-
   input.focus();
   var len=input.value.length;
   try{ input.setSelectionRange(0,len); }catch(e){}
@@ -1129,8 +1215,8 @@ function commit(str,it,k,m,neg){
     v=(d? parseInt(d,10):0)*(neg?-1:1);
   }
   V[k][m]=v;
-  lss(KEY+'.v.'+k+'.'+(m+1), v===null? '' : String(v));
-  if(isProvBase(k,m+1)){ OK[k][m]=true; lss(KEY+'.ok.'+k+'.'+(m+1),'1'); }
+  lss(keyOf(state.year)+'.v.'+k+'.'+Y.cols[m], v===null? '' : String(v));
+  if(provFor(state.year,k,Y.cols[m])){ OK[k][m]=true; lss(keyOf(state.year)+'.ok.'+k+'.'+Y.cols[m],'1'); }
 }
 
 function confirmProv(tag){
@@ -1138,7 +1224,7 @@ function confirmProv(tag){
   var m=(mKey==='sum')?null:Number(mKey);
   if(m===null) return;
   OK[k][m]=true;
-  lss(KEY+'.ok.'+k+'.'+(m+1),'1');
+  lss(keyOf(state.year)+'.ok.'+k+'.'+Y.cols[m],'1');
   renderTable(); renderCard(); paint();
   toast('확정했어요');
 }
@@ -1149,13 +1235,13 @@ function centerChip(){
   var active=c.querySelector('[aria-current="true"]');
   if(!active) return;
   var cr=c.getBoundingClientRect(), ar=active.getBoundingClientRect();
-  c.scrollLeft += (ar.left - cr.left) - (c.clientWidth - ar.width)/2;
+  c.scrollLeft += (ar.left-cr.left)-(c.clientWidth-ar.width)/2;
 }
 function setMonth(i,scroll){
-  if(i<0) i=0; if(i>MONTHS) i=MONTHS;
+  var n=Y.cols.length;
+  if(i<0) i=0; if(i>n) i=n;
   state.month=i;
-  var chips=els.chips.querySelectorAll('.chip');
-  for(var n=0;n<chips.length;n++) chips[n].setAttribute('aria-current', String(Number(chips[n].dataset.month)===i));
+  renderChips();
   renderCard();
   renderChart();
   centerChip();
@@ -1167,10 +1253,10 @@ function setMonth(i,scroll){
 function setView(v){
   var next=(v==='table')?'table':'card';
   document.body.dataset.view=next;
-  try{ sessionStorage.setItem(KEY+'.view',next); }catch(e){}
-  if(next==='table'){ renderTable(); }
-  else { renderCard(); }
+  try{ sessionStorage.setItem(K26+'.view',next); }catch(e){}
+  if(next==='table'){ renderTable(); } else { renderCard(); }
   paint();
+  renderYearTabs();
 }
 function updateWide(){
   if(window.innerWidth>=780) document.documentElement.setAttribute('data-wide','');
@@ -1201,30 +1287,17 @@ var XLS_STYLES='<Styles>'+
  xstyle('sNum',{align:'Right',fmt:XLS_NF})+
  xstyle('sNumB',{align:'Right',bold:1,fill:'#FCF2D3',fmt:XLS_NF})+
  xstyle('sNumProv',{align:'Right',bold:1,fill:'#FFE873',fmt:XLS_NF})+
- xstyle('sPct',{align:'Right',fmt:'0.00%'})+
- xstyle('sPctB',{align:'Right',bold:1,fill:'#FCF2D3',fmt:'0.00%'})+
+ xstyle('sPct',{align:'Right',fmt:'0.00%"%"'})+
+ xstyle('sPctB',{align:'Right',bold:1,fill:'#FCF2D3',fmt:'0.00%"%"'})+
  xstyle('sTot',{align:'Right',bold:1,fill:'#F6EFDA',fmt:XLS_NF})+
- xstyle('sTotPct',{align:'Right',bold:1,fill:'#F6EFDA',fmt:'0.00%'})+
+ xstyle('sTotPct',{align:'Right',bold:1,fill:'#F6EFDA',fmt:'0.00%"%"'})+
  '</Styles>';
-
-var XF={
-  op:function(r){ return 'IF(R'+r.rev+'C=0,&quot;&quot;,R'+r.pay+'C/R'+r.rev+'C)'; },
-  income:function(r){ return 'R'+r.pay+'C+R'+r.other+'C'; },
-  fixed:function(r){ return 'SUM(R'+r.payroll+'C:R'+r.tax+'C)'; },
-  profit:function(r){ return 'R'+r.income+'C-R'+r.fixed+'C-R'+r.supplies+'C'; },
-  savings:function(r){ return 'R'+r.pension+'C+R'+r.dreambox+'C'; },
-  final:function(r){ return 'R'+r.profit+'C-R'+r.savings+'C'; },
-  vcMargin:function(r){ return 'R'+r.vcSales+'C-R'+r.vcBuy+'C'; },
-  vc78:function(r){ return 'ROUND(R'+r.vcMargin+'C*0.78,0)'; }
-};
 
 function escX(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-
-function xCell(k,m,ref,hl){
-  var it=ITEMS[k];
-  var prov=(m!=='sum') && isProv(k,m);
+function xCell(y,it,m,ref,hl){
+  var prov=(m!=='sum') && provFor(y.id,it.k,y.cols[m-1]) && !(y.OK[it.k]&&y.OK[it.k][m-1]);
   var style;
   if(it.t===PCT){ style=(m==='sum')?'sTotPct':(hl?'sPctB':'sPct'); }
   else { style=(m==='sum')?'sTot':(hl?'sNumB':'sNum'); }
@@ -1233,14 +1306,14 @@ function xCell(k,m,ref,hl){
   var formula=null;
   if(m==='sum'){
     formula=(it.t===PCT)
-      ? 'IF(COUNT(RC[-12]:RC[-1])=0,&quot;&quot;,AVERAGE(RC[-12]:RC[-1]))'
-      : (XF[k] ? XF[k](ref) : 'SUM(RC[-12]:RC[-1])');
-  } else if(XF[k]){
-    formula=XF[k](ref);
+      ? 'IF(COUNT(RC[-'+(y.cols.length)+']:RC[-1])=0,"",AVERAGE(RC[-'+y.cols.length+']:RC[-1]))'
+      : (it.k==='vc78' ? 'ROUND(R'+ref['vcMargin']+'C*0.78,0)' : 'SUM(RC[-'+y.cols.length+']:RC[-1])');
+  } else if(it.xl){
+    formula=it.xl.replace(/\{(\w+)\}/g,function(_,kk){ return 'R'+(ref[kk]||'?'); });
   }
   if(formula) return '<Cell ss:StyleID="'+style+'" ss:Formula="='+formula+'"/>';
 
-  var v=mval(k, (m==='sum')?'sum':(m-1));
+  var v=(m==='sum')? sm(y,it.k) : gv(y,it.k,m-1);
   if(v===null||v===undefined||!isFinite(v)) return '<Cell ss:StyleID="'+style+'"/>';
   if(it.t===PCT) return '<Cell ss:StyleID="'+style+'"><Data ss:Type="Number">'+(v/100).toFixed(6)+'</Data></Cell>';
   var n=Math.round(v);
@@ -1248,41 +1321,55 @@ function xCell(k,m,ref,hl){
   return '<Cell ss:StyleID="'+style+'"><Data ss:Type="Number">'+n+'</Data></Cell>';
 }
 
-function xlsXML(){
+function xlsSheet(y){
   var seq=[], ref={}, row=5;
-  SECTIONS.forEach(function(sec){
+  y.secs.forEach(function(sec){
     seq.push({t:'g',l:sec.l,row:row++});
-    ORDER[sec.k].forEach(function(k){ ref[k]=row; seq.push({t:'i',k:k,row:row++}); });
+    y.items.forEach(function(it){
+      if(it.sec!==sec.k) return;
+      ref[it.k]=row; seq.push({t:'i',k:it.k,row:row++});
+    });
   });
+  var n=y.cols.length;
+  var X=[];
+  X.push('<Worksheet ss:Name="'+y.id+' 손익표"><Table ss:DefaultRowHeight="16">');
+  X.push('<Column ss:Width="154"/>');
+  for(var c=0;c<n;c++) X.push('<Column ss:Width="88"/>');
+  X.push('<Column ss:Width="106"/>');
+  X.push('<Row ss:Height="26"><Cell ss:StyleID="sTitle" ss:MergeAcross="'+(n+1)+'"><Data ss:Type="String">CU 뉴수원역자이남문점 · '+y.id+'년 손익표</Data></Cell></Row>');
+  X.push('<Row><Cell ss:StyleID="sSub" ss:MergeAcross="'+(n+1)+'"><Data ss:Type="String">단위: 원 · '+y.cols[0]+'~'+y.cols[n-1]+'월 · 노란 칸은 예상값 · 합계와 비율은 수식</Data></Cell></Row>');
+  X.push('<Row/>');
+  var h='<Row ss:Height="20"><Cell ss:StyleID="sHead"><Data ss:Type="String">항목</Data></Cell>';
+  for(var m=0;m<n;m++) h+='<Cell ss:StyleID="sHead"><Data ss:Type="String">'+y.cols[m]+'월</Data></Cell>';
+  h+='<Cell ss:StyleID="sHead"><Data ss:Type="String">합계</Data></Cell></Row>';
+  X.push(h);
+  seq.forEach(function(x){
+    if(x.t==='g'){
+      X.push('<Row ss:Height="17"><Cell ss:StyleID="sGrp" ss:MergeAcross="'+(n+1)+'"><Data ss:Type="String">'+escX(x.l)+'</Data></Cell></Row>');
+      return;
+    }
+    var it=y.map[x.k], hl=!!it.hl;
+    var lbl=it.l+(it.note?' ('+it.note+')':'');
+    var cells='<Cell ss:StyleID="'+(hl?'sLblB':'sLbl')+'"><Data ss:Type="String">'+escX(lbl)+'</Data></Cell>';
+    for(var mm=1;mm<=n;mm++) cells+=xCell(y,it,mm,ref,hl);
+    cells+=xCell(y,it,'sum',ref,hl);
+    X.push('<Row ss:Height="18">'+cells+'</Row>');
+  });
+  X.push('</Table>');
+  X.push('<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>4</SplitHorizontal><TopRowBottomPane>4</TopRowBottomPane><SplitVertical>1</SplitVertical><LeftColumnRightPane>1</LeftColumnRightPane><ActivePane>0</ActivePane><Panes><Pane><Number>3</Number></Pane><Pane><Number>1</Number></Pane><Pane><Number>2</Number></Pane><Pane><Number>0</Number></Pane></Panes></WorksheetOptions>');
+  X.push('</Worksheet>');
+  return X.join('');
+}
+
+function xlsXML(){
   var X=[];
   X.push('<?xml version="1.0" encoding="UTF-8"?>');
   X.push('<?mso-application progid="Excel.Sheet"?>');
   X.push('<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel">');
   X.push(XLS_STYLES);
-  X.push('<Worksheet ss:Name="2026 손익표"><Table ss:DefaultRowHeight="16">');
-  X.push('<Column ss:Width="154"/><Column ss:Width="88" ss:Span="11"/><Column ss:Width="106"/>');
-  X.push('<Row ss:Height="26"><Cell ss:StyleID="sTitle" ss:MergeAcross="13"><Data ss:Type="String">CU 뉴수원역자이남문점 · 2026년 손익표</Data></Cell></Row>');
-  X.push('<Row><Cell ss:StyleID="sSub" ss:MergeAcross="13"><Data ss:Type="String">단위: 원 · 1~12월 (12월은 진행 중) · 노란 칸은 예상값 · 합계와 비율은 수식</Data></Cell></Row>');
-  X.push('<Row/>');
-  var h='<Row ss:Height="20"><Cell ss:StyleID="sHead"><Data ss:Type="String">항목</Data></Cell>';
-  for(var m=1;m<=MONTHS;m++) h+='<Cell ss:StyleID="sHead"><Data ss:Type="String">'+m+'월</Data></Cell>';
-  h+='<Cell ss:StyleID="sHead"><Data ss:Type="String">합계</Data></Cell></Row>';
-  X.push(h);
-  seq.forEach(function(x){
-    if(x.t==='g'){
-      X.push('<Row ss:Height="17"><Cell ss:StyleID="sGrp" ss:MergeAcross="13"><Data ss:Type="String">'+escX(x.l)+'</Data></Cell></Row>');
-      return;
-    }
-    var it=ITEMS[x.k], hl=!!it.hl;
-    var lbl=it.l+(it.note?' ('+it.note+')':'');
-    var cells='<Cell ss:StyleID="'+(hl?'sLblB':'sLbl')+'"><Data ss:Type="String">'+escX(lbl)+'</Data></Cell>';
-    for(var mm=1;mm<=MONTHS;mm++) cells+=xCell(x.k,mm,ref,hl);
-    cells+=xCell(x.k,'sum',ref,hl);
-    X.push('<Row ss:Height="18">'+cells+'</Row>');
-  });
-  X.push('</Table>');
-  X.push('<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>4</SplitHorizontal><TopRowBottomPane>4</TopRowBottomPane><SplitVertical>1</SplitVertical><LeftColumnRightPane>1</LeftColumnRightPane><ActivePane>0</ActivePane><Panes><Pane><Number>3</Number></Pane><Pane><Number>1</Number></Pane><Pane><Number>2</Number></Pane><Pane><Number>0</Number></Pane></Panes></WorksheetOptions>');
-  X.push('</Worksheet></Workbook>');
+  X.push(xlsSheet(YEARS['2025']));
+  X.push(xlsSheet(YEARS['2026']));
+  X.push('</Workbook>');
   return X.join('');
 }
 
@@ -1290,7 +1377,7 @@ function downloadExcel(){
   var blob=new Blob(['\ufeff'+xlsXML()],{type:'application/vnd.ms-excel'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
-  a.href=url; a.download='CU_2026_손익표.xls';
+  a.href=url; a.download='CU_2025-2026_손익표.xls';
   document.body.appendChild(a); a.click();
   setTimeout(function(){ a.remove(); URL.revokeObjectURL(url); },1200);
   toast('엑셀 파일을 준비했어요');
@@ -1298,26 +1385,28 @@ function downloadExcel(){
 
 /* ── CSV ── */
 function csvText(){
-  var rows=[['항목'].concat(Array.from({length:MONTHS},function(_,i){ return (i+1)+'월'; })).concat(['합계'])];
-  SECTIONS.forEach(function(sec){
-    ORDER[sec.k].forEach(function(k){
-      var it=ITEMS[k];
-      var name=(sec.k==='veg'?'야채청과 ':'')+it.l+(it.note?' '+it.note:'');
-      var line=[name];
-      for(var m=0;m<MONTHS;m++){
-        var v=mval(k,m);
-        line.push(v===null||v===undefined? '' : (it.t===PCT? v.toFixed(2).replace(/\.00$/,'') : String(Math.round(v))));
-      }
-      var t=mval(k,'sum');
-      line.push(t===null||t===undefined? '' : (it.t===PCT? t.toFixed(2) : String(Math.round(t))));
-      rows.push(line);
+  var lines=[];
+  ['2025','2026'].forEach(function(yid){
+    var y=YEARS[yid];
+    lines.push([y.label].concat(y.cols.map(function(c){ return c+'월'; })).concat(['합계']));
+    y.secs.forEach(function(sec){
+      lines.push([sec.l]);
+      y.items.forEach(function(it){
+        if(it.sec!==sec.k) return;
+        var name=it.l+(it.note?' '+it.note:'');
+        var line=[name];
+        for(var m=0;m<y.cols.length;m++){
+          var v=gv(y,it.k,m);
+          line.push(v===null||v===undefined? '' : (it.t===PCT? v.toFixed(2) : String(Math.round(v))));
+        }
+        var t=sm(y,it.k);
+        line.push(t===null||t===undefined? '' : (it.t===PCT? t.toFixed(2) : String(Math.round(t))));
+        lines.push(line);
+      });
     });
+    lines.push([]);
   });
-  var prov=PROV_BASE.filter(function(p){ return isProv(p[0],p[1]); })
-    .map(function(p){ return p[1]+'월 '+ITEMS[p[0]].l; });
-  var txt=rows.map(function(r){ return r.join(','); }).join('\r\n');
-  if(prov.length) txt+='\r\n,주의,'+prov.join('·')+'는 예상값입니다';
-  return txt;
+  return lines.map(function(r){ return r.join(','); }).join('\r\n');
 }
 function toast(msg){
   if(!els.toast) return;
@@ -1331,7 +1420,7 @@ function downloadCSV(){
   var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
-  a.href=url; a.download='CU_2026_손익표.csv';
+  a.href=url; a.download='CU_2025-2026_손익표.csv';
   document.body.appendChild(a); a.click();
   setTimeout(function(){ a.remove(); URL.revokeObjectURL(url); },1200);
   toast('CSV 파일을 준비했어요');
@@ -1352,6 +1441,8 @@ document.addEventListener('click',function(e){
   if(!t.closest) return;
   var okEl=t.closest('[data-ok]');
   if(okEl){ confirmProv(okEl.dataset.ok); return; }
+  var yEl=t.closest('[data-year]');
+  if(yEl){ setYear(yEl.dataset.year); renderYearTabs(); renderChips(); renderCard(); if(document.body.dataset.view==='table') renderTable(); paint(); return; }
   var navEl=t.closest('[data-nav]');
   if(navEl){ setMonth(state.month+Number(navEl.dataset.nav),false); return; }
   var chipEl=t.closest('[data-month]');
@@ -1370,6 +1461,7 @@ document.addEventListener('click',function(e){
 function bootApp(){
   els.mcard=document.getElementById('mcard');
   els.chips=document.getElementById('chips');
+  els.years=document.getElementById('years');
   els.bars=document.getElementById('bars');
   els.blabels=document.getElementById('blabels');
   els.thead=document.getElementById('theadRow');
@@ -1379,6 +1471,7 @@ function bootApp(){
 
   load();
   updateWide();
+  renderYearTabs();
   renderChips();
   renderCard();
   renderTable();
@@ -1386,7 +1479,7 @@ function bootApp(){
   centerChip();
 
   var saved=null;
-  try{ saved=sessionStorage.getItem(KEY+'.view'); }catch(e){}
+  try{ saved=sessionStorage.getItem(K26+'.view'); }catch(e){}
   var wide=window.innerWidth>=780;
   setView(saved || (wide?'table':'card'));
 
@@ -1404,8 +1497,8 @@ function bootApp(){
   document.getElementById('resetNo').addEventListener('click',function(){ rb.hidden=true; });
   document.getElementById('resetGo').addEventListener('click',function(){
     lsdel(); load(); rb.hidden=true;
-    renderCard(); renderTable(); paint();
-    toast('사진 원본 값으로 되돌렸어요');
+    renderYearTabs(); renderChips(); renderCard(); renderTable(); paint();
+    toast('원본 값으로 되돌렸어요');
   });
 
   wireInstall();
