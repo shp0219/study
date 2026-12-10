@@ -1273,40 +1273,38 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
      - Android Chrome에서 onend가 누락/지연될 때를 대비해 발화 길이 추정 타이머(fallback)를 둔다. */
   var TTS_OK = (typeof window !== 'undefined') && ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
   var SPEECH_GAP_MS = 380;
-  var SPEECH = { token: 0, gapTimer: null, watchTimer: null, log: [] };
+  var SPEECH = { token: 0, gapTimer: null, watchTimer: null, startTimer: null, utt: null, log: [] };
 
   function speechClearTimers() {
     if (SPEECH.gapTimer) { clearTimeout(SPEECH.gapTimer); SPEECH.gapTimer = null; }
     if (SPEECH.watchTimer) { clearTimeout(SPEECH.watchTimer); SPEECH.watchTimer = null; }
+    if (SPEECH.startTimer) { clearTimeout(SPEECH.startTimer); SPEECH.startTimer = null; }
   }
 
-    /* 진행 중인 발화 세션을 끝내고 이전 onend 콜백·타이머를 모두 무효화한다. */
+  /* 진행 중인 발화 세션을 끝내고 이전 onend 콜백·타이머를 모두 무효화한다. */
   function speechStop() {
     SPEECH.token++;
     speechClearTimers();
+    SPEECH.utt = null;
     try {
       if (TTS_OK) {
         var synth = window.speechSynthesis;
-        if (synth.speaking || synth.pending) synth.cancel();
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          return true;
+        }
       }
     } catch (e) {}
-    return SPEECH.token;
-  }
-
-  function speechVoice(synth) {
-    try {
-      var voices = synth.getVoices() || [];
-      for (var i = 0; i < voices.length; i++) {
-        if (/^ko/i.test(voices[i].lang)) return voices[i];
-      }
-    } catch (e) {}
-    return null;
+    return false;
   }
 
   function speak(text, rate, opts) {
-    if (!TTS_OK) return false;
+    if (!TTS_OK) {
+      if (opts && opts.manual) toast('이 브라우저는 읽어주기를 지원하지 않아요');
+      return false;
+    }
     var synth = window.speechSynthesis;
-    speechStop();
+    var wasBusy = speechStop();
     var token = SPEECH.token;
     var clean = String(text == null ? '' : text)
       .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
@@ -1315,7 +1313,6 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     var words = clean.split(' ');
     var r = Number(rate) || 1;
     var gap = (opts && typeof opts.gap === 'number') ? Math.max(0, opts.gap) : SPEECH_GAP_MS;
-    var voice = speechVoice(synth);
     var startedAt = Date.now();
     var spoken = [];
     SPEECH.log.push({ at: startedAt, words: words.slice(), rate: r, spoken: spoken });
@@ -1326,10 +1323,10 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       var word = words[i];
       var u;
       try { u = new SpeechSynthesisUtterance(word); } catch (e) { return; }
+      SPEECH.utt = u;
       u.lang = 'ko-KR';
       u.rate = r;
-      u.pitch = 1.03;
-      if (voice) u.voice = voice;
+      u.pitch = 1;
       var settled = false, grace = 0;
 
       function settle(fromWatch) {
@@ -1348,11 +1345,18 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         spoken.push({ word: word, at: Date.now() - startedAt });
         if (i + 1 < words.length) {
           SPEECH.gapTimer = setTimeout(function () { SPEECH.gapTimer = null; speakAt(i + 1); }, gap);
+        } else {
+          SPEECH.utt = null;
         }
       }
 
       u.onend = function () { settle(false); };
-      u.onerror = function () { settle(false); };  // cancel/중단도 여기로 오지만 토큰이 달라 무시된다
+      u.onerror = function (ev) {
+        if (token === SPEECH.token && ev && ev.error && ev.error !== 'canceled' && ev.error !== 'interrupted') {
+          if (opts && opts.manual) toast('음성 재생 오류: ' + ev.error);
+        }
+        settle(false);
+      };
       var est = 600 + Math.ceil(word.length * 150 / r);
       SPEECH.watchTimer = setTimeout(function () { settle(true); }, est);
       try {
@@ -1361,7 +1365,11 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       } catch (e) { settle(false); }
     }
 
-    speakAt(0);
+    if (wasBusy) {
+      SPEECH.startTimer = setTimeout(function () { SPEECH.startTimer = null; speakAt(0); }, 60);
+    } else {
+      speakAt(0);
+    }
     return true;
   }
   if (TTS_OK) {
@@ -2647,10 +2655,11 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     else chRenderType(body, r);
     chRunSave();
   }
-  function chSay(it) {
+  function chSay(it, manual) {
     if (!it) return;
-    if (it.category === 'confuse') speak(it.word + '. ' + it.example, DB.rate);
-    else speak(it.word, DB.rate);
+    var opts = manual ? { manual: true } : undefined;
+    if (it.category === 'confuse') speak(it.word + '. ' + it.example, DB.rate, opts);
+    else speak(it.word, DB.rate, opts);
   }
   function chRenderListen(body, r) {
     var it = r.queue[r.pos];
@@ -2676,8 +2685,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       '</div>' +
       '<div id="chFeed" aria-live="polite"></div>';
     r.locked = false;
-    $('#chListen').onclick = function () { chSay(it); };
-    $('#chListenEx').onclick = function () { speak(it.example, DB.rate); };
+    $('#chListen').onclick = function () { chSay(it, true); };
+    $('#chListenEx').onclick = function () { speak(it.example, DB.rate, { manual: true }); };
     $('#chPeek').onclick = function () {
       var box = $('#chPeekBox');
       var open = box.classList.toggle('hidden') === false;
@@ -3085,7 +3094,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     $('#btnTestStart').addEventListener('click', startTest);
     $('#btnTestListen').addEventListener('click', function () {
       var item = TEST.queue[TEST.step];
-      if (item) speak(item.text, DB.rate);
+      if (item) speak(item.text, DB.rate, { manual: true });
     });
     $('#btnTestPeek').addEventListener('click', function () {
       var panel = $('#testPeekPanel');
