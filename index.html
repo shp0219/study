@@ -3323,6 +3323,12 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         '<span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' + esc(x.hint) + '</small></span></div>';
     }).join('');
 
+    var nextHTML = '';
+    if (nextDay) {
+      nextHTML = '<button type="button" class="primary big" data-act="nextday" data-day="' + nextDay + '" style="margin-top:14px">🚀 ' + nextDay + '일차 시작하기 · ' + chDayRemain(nextDay).length + '개</button>';
+    } else if (allDone) {
+      nextHTML = '<p class="mini center" style="margin-top:12px">🎉 23일차까지 전부 끝냈어요. 정말 대단해요!</p>';
+    }
     var html = '<div class="start-card" style="margin-bottom:16px">' +
       '<div class="big-emoji">' + (wrong.length ? '🌱' : '🏆') + '</div>' +
       '<h3>' + esc(title) + '</h3>' +
@@ -3334,6 +3340,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         '<span class="ch-pill no">× ' + wrong.length + '</span>' +
         '<span class="ch-pill">졸업 ' + r.gradIds.length + '</span>' +
       '</div></div>' +
+      nextHTML +
       '<h3 class="sec-title">' + (isWeek ? '이번 주에 만난 낱말' : (r.day ? r.day + '일차에 만난 낱말' : '오늘 만난 낱말')) + '</h3>' +
       '<div class="ch-list">' + rows + '</div>';
 
@@ -3344,11 +3351,6 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       html += '<p class="mini" style="margin-top:12px">' + (isReview ? '다시 틀린 낱말은 다음 선시험과 주말 복습에서 또 만나요.' : '다시 틀린 낱말은 <b>이번 주 틀린 단어</b>에 남아 주말 복습에서 또 만나요.') + '</p>';
     } else if (!wrong.length) {
       html += '<p class="mini" style="margin-top:12px">한 번에 다 맞혔어요! 정말 멋져요 ✨</p>';
-    }
-    if (nextDay) {
-      html += '<button type="button" class="primary big" data-act="nextday" data-day="' + nextDay + '" style="margin-top:16px">🚀 ' + nextDay + '일차 시작하기 · ' + chDayRemain(nextDay).length + '개</button>';
-    } else if (allDone) {
-      html += '<p class="mini center" style="margin-top:14px">🎉 23일차까지 전부 끝냈어요. 정말 대단해요!</p>';
     }
     html += '<div class="nav-row" style="margin-top:16px">' +
       '<button type="button" class="ghost" data-act="chal">챌린지 홈</button>' +
