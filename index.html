@@ -750,6 +750,14 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       </div>
     </div>
 
+    <div class="ch-size">
+      <span>읽는 속도</span>
+      <div class="seg grow" id="chRateSeg">
+        <button type="button" data-rate="0.72">느리게</button>
+        <button type="button" data-rate="0.95">보통</button>
+      </div>
+    </div>
+
     <div class="progress-card">
       <div class="progress-top">
         <span class="star-count">🏅 졸업 <b id="chProgTotal">0 / 0</b></span>
@@ -2537,6 +2545,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     });
     $('#chCourses').innerHTML = html;
     $$('#chSizeSeg button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.size) === CH.size); });
+    $$('#chRateSeg button').forEach(function (b) { b.classList.toggle('on', Math.abs(Number(b.dataset.rate) - DB.rate) < 0.02); });
 
     var cat = CH.course, total = chCatTotal(cat), grad = chCatGrad(cat), left = total - grad;
     $('#chProgTotal').textContent = grad + ' / ' + total;
@@ -3163,6 +3172,14 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       renderChalHome();
     });
     $('#chStart').addEventListener('click', chStartDaily);
+    $('#chRateSeg').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-rate]') : null;
+      if (!b) return;
+      speechStop();
+      DB.rate = Number(b.dataset.rate);
+      saveDB();
+      renderChalHome();
+    });
     $('#chWeekend').addEventListener('click', chStartWeekend);
     $('#chOpenProgress').addEventListener('click', function () { renderChalProgress(); show('s-chal-progress'); });
     $('#chProgBack').addEventListener('click', function () { renderChalHome(); show('s-chal'); });
