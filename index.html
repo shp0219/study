@@ -2781,7 +2781,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
   function chNbPlayToggle() {
     var r = CH_RUN;
     if (!r || !chNbStage(r)) return;
-    if (NB.on) { chNbStopSeq(); chNbStatus('멈췄어요. 이어 듣기를 누르면 처음부터 다시 읽어요.'); return; }
+    if (NB.on) { chNbStopSeq(); chNbStatus('멈췄어요. 다시 들으려면 위 버튼을 눌러 주세요.'); return; }
     chNbPlayFrom(0);
   }
   function chNbPlayFrom(start) {
@@ -3616,6 +3616,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     chBodyEl.addEventListener('keydown', function (e) {
       var el = e.target;
       if (!el || !el.classList || !el.classList.contains('nb-input')) return;
+      if (e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중 Enter는 넘기지 않음 */
       if (e.key !== 'Enter') return;
       e.preventDefault();
       var i = Number(el.dataset.i);
