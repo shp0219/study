@@ -407,6 +407,45 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 .ch-prog{margin-top:12px}
 .ch-prog .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:900;color:#5d5179}
 .ch-prog .top span:last-child{color:#a9557f}
+
+/* ---------- 📖 공책형 시험 (선시험 · 재시험 · 주말 복습) ---------- */
+.nb-head{font-size:.8rem;font-weight:800;color:#8d86a3;line-height:1.5;margin:0 2px 10px}
+.nb-playall{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:54px;border-radius:17px;background:linear-gradient(135deg,#efe7ff,#ffe9f4);border:1.5px solid #e6d8f7;font-size:.97rem;font-weight:900;color:#6a4f95;box-shadow:0 8px 18px rgba(160,120,210,.14);letter-spacing:-.01em}
+.nb-playall.on{background:linear-gradient(135deg,#ffd9e6,#ffc0d6);border-color:#ffb3cf;color:#a32a5c}
+.nb-playall:active{transform:scale(.995)}
+.nb-status{min-height:1.2em;margin:8px 2px 0;text-align:center;font-size:.76rem;font-weight:800;color:#a9557f;line-height:1.45}
+.nb-paper{position:relative;margin-top:10px;background:#fff;border:1.5px solid #f0e6fa;border-radius:20px;padding:2px 12px 6px;box-shadow:0 10px 24px rgba(170,140,200,.12)}
+.nb-paper::before{content:'';position:absolute;left:47px;top:14px;bottom:14px;width:1.5px;border-radius:2px;background:#ffe6f1;pointer-events:none}
+.nb-row{position:relative;display:grid;grid-template-columns:30px 1fr 44px;column-gap:9px;align-items:start;padding:12px 0 13px;border-bottom:1.5px dashed #efe5f8}
+.nb-row:last-child{border-bottom:0}
+.nb-no{grid-column:1;grid-row:1/span 4;align-self:center;width:30px;height:30px;border-radius:50%;background:#f4eeff;color:#8064b3;font-weight:900;font-size:.9rem;display:grid;place-items:center;letter-spacing:-.02em}
+.nb-row.filled .nb-no{background:#e4f9ee;color:#1c8c62}
+.nb-row.reading .nb-no{background:#ffd166;color:#7c4d00;box-shadow:0 0 0 4px #fff5d9}
+.nb-col{display:contents}
+.nb-hint{grid-column:2/span 2;grid-row:1;font-size:.78rem;font-weight:800;color:#8d86a3;line-height:1.45;margin:0 0 6px 2px;letter-spacing:-.01em}
+.nb-input,.nb-input:focus{grid-column:2;grid-row:2;width:100%;height:52px;border-radius:14px;border:2px solid #eadcf6;background:#fdfbff;padding:0 12px;font-family:inherit;font-size:1.05rem;font-weight:800;color:#3f3659;outline:none;letter-spacing:-.01em}
+.nb-input::placeholder{font-weight:700;color:#c9bfd8;font-size:.9rem}
+.nb-input:focus{border-color:#cba9ee;background:#fff;box-shadow:0 0 0 4px #f5ecff}
+.nb-input.bad{border-color:#ffaec6;animation:shake .3s}
+.nb-tools{grid-column:2/span 2;grid-row:3;display:flex;gap:6px;margin-top:6px}
+.nb-mini{min-height:32px;padding:0 11px;border-radius:999px;background:#f7f2fd;color:#8a7aa8;font-size:.69rem;font-weight:900;line-height:1;letter-spacing:-.01em}
+.nb-mini:active{background:#efe6fb}
+.nb-peek{grid-column:2/span 2;grid-row:4;margin-top:8px;background:#fff8e8;border:1px solid #ffe7b8;border-radius:13px;padding:8px 11px;color:#5a4a34}
+.nb-peek b{font-size:.95rem;font-weight:900}
+.nb-peek small{display:block;font-size:.74rem;font-weight:700;color:#8a7a52;margin-top:3px;line-height:1.45}
+.nb-say{grid-column:3;grid-row:2;width:44px;height:44px;border-radius:14px;background:#f7f2fd;font-size:1.12rem;display:grid;place-items:center;margin-top:4px}
+.nb-say:active{background:#efe6fb}
+.nb-say.reading{background:#ffe9b8}
+.nb-confirm{margin-top:14px;background:#fff8e8;border:1.5px solid #ffe0b0;border-radius:16px;padding:12px 13px;font-size:.82rem;font-weight:800;color:#8a5c00;line-height:1.55}
+.nb-confirm b{color:#7a4c00}
+.nb-confirm .nb-confirm-btns{display:flex;gap:8px;margin-top:10px}
+.nb-confirm button{flex:1;min-height:46px;border-radius:13px;font-size:.84rem;font-weight:900}
+.nb-confirm .yes{background:#ffcf5e;color:#6b3f00;box-shadow:0 6px 14px rgba(220,160,40,.24)}
+.nb-confirm .no{background:#fff;border:1.5px solid #f0e2c8;color:#8a7a52}
+.nb-grade{width:100%;min-height:62px;margin-top:14px;border-radius:19px;background:linear-gradient(135deg,#ff9dc0,#f2619a);color:#fff;font-size:1.1rem;font-weight:900;letter-spacing:-.01em;box-shadow:0 12px 22px rgba(242,97,154,.32)}
+.nb-grade:active{transform:scale(.99)}
+.nb-ansbox{margin-top:0;background:#fdfbff;border:1.5px dashed #eadff5;border-radius:15px;padding:10px 12px}
+.nb-ansbox .mini{margin:0 0 6px}
 </style>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </head>
@@ -2499,6 +2538,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
   function chNewRun(mode, stage2, queue) {
     return { mode: mode, stage: stage2, queue: queue, plan: queue.map(function (x) { return x.id; }),
              pos: 0, wrong: [], stillWrong: [], typed: 0, results: {}, gradIds: [],
+             drafts: {}, nbOk: false,
              locked: false, timer: null, practiced: false };
   }
   function chRunSave() {
@@ -2508,7 +2548,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         v: 1, ts: Date.now(), week: chWeekStart(), mode: CH_RUN.mode, stage: CH_RUN.stage,
         ids: CH_RUN.queue.map(function (x) { return x.id; }), plan: CH_RUN.plan.slice(),
         pos: CH_RUN.pos, wrong: CH_RUN.wrong.slice(), stillWrong: CH_RUN.stillWrong.slice(),
-        typed: CH_RUN.typed, results: CH_RUN.results, gradIds: CH_RUN.gradIds.slice()
+        typed: CH_RUN.typed, results: CH_RUN.results, gradIds: CH_RUN.gradIds.slice(),
+        drafts: CH_RUN.drafts || {}
       }));
     } catch (e) { /* 무시 */ }
   }
@@ -2526,6 +2567,12 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (stages.indexOf(d.stage) < 0) return null;
     var queue = d.ids.map(function (id) { return CH_BY[id]; }).filter(Boolean);
     if (!queue.length) return null;
+    var drafts = {};
+    if (d.drafts && typeof d.drafts === 'object') {
+      queue.forEach(function (it) {
+        if (typeof d.drafts[it.id] === 'string') drafts[it.id] = String(d.drafts[it.id]).slice(0, 40);
+      });
+    }
     return {
       mode: d.mode, stage: d.stage, queue: queue,
       plan: (Array.isArray(d.plan) ? d.plan : []).filter(function (id) { return !!CH_BY[id]; }),
@@ -2535,6 +2582,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       typed: Math.max(0, Math.min(Number(d.typed) || 0, 2)),
       results: (d.results && typeof d.results === 'object') ? d.results : {},
       gradIds: (Array.isArray(d.gradIds) ? d.gradIds : []).filter(function (id) { return !!CH_BY[id]; }),
+      drafts: drafts, nbOk: false,
       locked: false, timer: null, practiced: false, ts: Number(d.ts) || 0
     };
   }
@@ -2591,10 +2639,14 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (!r) { slot.innerHTML = ''; return; }
     var label = r.mode === 'weekend' ? '주말 복습' : '매일 챌린지';
     var stageLabel = chStageName(r.stage);
+    var sub;
+    if (r.stage === 'summary') sub = '채점 결과를 보고 있었어요';
+    else if (chNbStage(r)) sub = chFilledCount(r) + ' / ' + r.queue.length + '개를 썼어요';
+    else sub = (r.pos + 1) + ' / ' + r.queue.length + '번째 낱말에서 멈췄어요';
     slot.innerHTML = '<div class="resume-card">' +
       '<div class="resume-top"><span class="resume-badge">' + esc(label) + '</span></div>' +
       '<b class="resume-title">' + esc(stageLabel) + '</b>' +
-      '<small class="resume-sub">' + (r.stage === 'summary' ? '채점 결과를 보고 있었어요' : ((r.pos + 1) + ' / ' + r.queue.length + '번째 낱말에서 멈췄어요')) + '</small>' +
+      '<small class="resume-sub">' + esc(sub) + '</small>' +
       '<div class="resume-actions"><button type="button" class="resume-go" data-chresume="go">▶ 이어서 하기</button>' +
       '<button type="button" class="resume-reset" data-chresume="reset">처음부터</button></div></div>';
   }
@@ -2646,12 +2698,18 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (!r) { renderChalHome(); show('s-chal'); return; }
     $('#chStageLabel').textContent = chStageName(r.stage);
     var n = r.queue.length, pos = Math.min(r.pos, n - 1);
-    $('#chBar').style.width = (n ? ((pos + 1) / n * 100) : 0).toFixed(1) + '%';
-    $('#chCount').textContent = (pos + 1) + '/' + n;
+    if (chNbStage(r)) {
+      var filled = chFilledCount(r);
+      $('#chBar').style.width = (n ? (filled / n * 100) : 0).toFixed(1) + '%';
+      $('#chCount').textContent = filled + '/' + n;
+    } else {
+      $('#chBar').style.width = (n ? ((pos + 1) / n * 100) : 0).toFixed(1) + '%';
+      $('#chCount').textContent = (pos + 1) + '/' + n;
+    }
     show('s-chal-play');
     var body = $('#chBody');
     if (r.stage === 'summary') chRenderSummary(body, r);
-    else if (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test') chRenderListen(body, r);
+    else if (chNbStage(r)) chRenderNotebook(body, r);
     else chRenderType(body, r);
     chRunSave();
   }
@@ -2661,42 +2719,262 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (it.category === 'confuse') speak(it.word + '. ' + it.example, DB.rate, opts);
     else speak(it.word, DB.rate, opts);
   }
-  function chRenderListen(body, r) {
-    var it = r.queue[r.pos];
-    if (!it) { chFinishStage(); return; }
-    var cat = CH_CATS[it.category] || { label: '' };
-    var isWeek = r.stage === 'week-test';
-    body.innerHTML =
-      '<div class="ch-hintcard">' +
-        '<span class="lbl">' + (isWeek ? '이번 주에 틀렸던 낱말이에요 · 뜻을 보고 들어 보세요' : '이 낱말의 뜻') + '</span>' +
-        '<b class="txt">' + esc(it.hint) + '</b>' +
-        '<span class="cat">' + esc(cat.label) + '</span>' +
-      '</div>' +
-      '<button type="button" class="listen-big" id="chListen">🔊 다시 듣기</button>' +
-      '<div class="tool-row">' +
-        '<button type="button" class="tool-btn" id="chListenEx">🎧 예문 듣기</button>' +
-        '<button type="button" class="tool-btn" id="chPeek">👩 엄마가 읽어주기</button>' +
-      '</div>' +
-      '<div class="peek-panel hidden" id="chPeekBox"></div>' +
-      '<div class="answer-card">' +
-        '<label class="answer-label" for="chInput">듣고 여기에 써 보세요</label>' +
-        '<input class="answer" id="chInput" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="여기에 써 보세요" aria-label="맞춤법 답">' +
-        '<button type="button" class="check-btn" id="chSubmitBtn">확인 ✔</button>' +
-      '</div>' +
-      '<div id="chFeed" aria-live="polite"></div>';
+  /* ---------- 공책형 시험: 1단계 선시험 · 3단계 재시험 · 주말 복습 ----------
+     한 문제씩 넘기지 않고, 1번부터 N번까지 아래로 쭉 적은 뒤 한 번에 채점한다.
+     쓰던 답은 CH_RUN.drafts[id] 에 실시간 저장해 ‘이어서 하기’로 복원한다. */
+  function chNbStage(r) {
+    return !!r && (r.stage === 'pre' || r.stage === 'retest' || r.stage === 'week-test');
+  }
+  function chFilledCount(r) {
+    if (!r || !r.queue) return 0;
+    var n = 0;
+    for (var i = 0; i < r.queue.length; i++) {
+      if (chNorm((r.drafts && r.drafts[r.queue[i].id]) || '')) n++;
+    }
+    return n;
+  }
+  function chNbBlankCount(r) {
+    if (!r || !r.queue) return 0;
+    var n = 0;
+    for (var i = 0; i < r.queue.length; i++) {
+      if (!chNorm((r.drafts && r.drafts[r.queue[i].id]) || '')) n++;
+    }
+    return n;
+  }
+
+  /* 1번부터 차례로 듣기 (멈춤 가능) */
+  var NB = { seq: 0, timer: null, on: false, idx: -1 };
+  function chNbPlayPaint() {
+    var btn = $('#nbPlayAll');
+    if (btn) {
+      btn.classList.toggle('on', NB.on);
+      btn.textContent = NB.on ? '⏹ 멈춤' : '🔊 1번부터 차례로 듣기';
+    }
+    $$('#chBody .nb-row').forEach(function (row) {
+      var on = NB.on && Number(row.dataset.row) === NB.idx;
+      row.classList.toggle('reading', on);
+      var say = $('.nb-say', row);
+      if (say) say.classList.toggle('reading', on);
+    });
+  }
+  function chNbStatus(msg) {
+    var el = $('#nbStatus');
+    if (el) el.textContent = msg || '';
+  }
+  function chNbStopSeq(keepStatus) {
+    NB.seq++;
+    NB.on = false;
+    NB.idx = -1;
+    if (NB.timer) { clearTimeout(NB.timer); NB.timer = null; }
+    speechStop();
+    chNbPlayPaint();
+    if (!keepStatus) chNbStatus('');
+  }
+  function chNbOnScreen() {
+    var s = $('#s-chal-play');
+    return !!(s && s.classList.contains('active'));
+  }
+  function chNbScrollTo(i) {
+    var row = $('#chBody .nb-row[data-row="' + i + '"]');
+    if (!row || !row.scrollIntoView) return;
+    try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  }
+  function chNbPlayToggle() {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r)) return;
+    if (NB.on) { chNbStopSeq(); chNbStatus('멈췄어요. 이어 듣기를 누르면 처음부터 다시 읽어요.'); return; }
+    chNbPlayFrom(0);
+  }
+  function chNbPlayFrom(start) {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r) || !r.queue.length) return;
+    if (!TTS_OK) { toast('이 브라우저는 읽어주기를 지원하지 않아요'); return; }
+    NB.seq++;
+    var token = NB.seq;
+    NB.on = true;
+    NB.idx = start;
+    chNbPlayPaint();
+    chNbStatus('1번부터 차례로 읽어 줄게요. 잘 듣고 써 보세요 ✏️');
+    var ticks = 0, idle = 0;
+    function waitIdle() {
+      if (token !== NB.seq) return;
+      if (document.hidden || !chNbOnScreen()) { chNbStopSeq(); return; }
+      ticks++;
+      var busy = false;
+      try { busy = !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (e) { busy = false; }
+      if (busy || SPEECH.utt) { idle = 0; if (ticks > 160) { step(NB.idx + 1); return; } NB.timer = setTimeout(waitIdle, 150); return; }
+      idle++;
+      if (idle < 2) { NB.timer = setTimeout(waitIdle, 150); return; }
+      NB.timer = setTimeout(function () { step(NB.idx + 1); }, 700);
+    }
+    function step(k) {
+      if (token !== NB.seq) return;
+      if (document.hidden || !chNbOnScreen()) { chNbStopSeq(); return; }
+      if (k >= r.queue.length) {
+        NB.on = false; NB.idx = -1;
+        chNbPlayPaint();
+        chNbStatus('다 들었어요! 이제 1번부터 써 보세요 ✏️');
+        NB.timer = setTimeout(function () { if (token === NB.seq) chNbStatus(''); }, 2600);
+        return;
+      }
+      NB.idx = k;
+      chNbPlayPaint();
+      chNbScrollTo(k);
+      chNbStatus('▶ ' + (k + 1) + '/' + r.queue.length + '번 읽는 중 · 멈추려면 멈춤을 누르세요');
+      chSay(r.queue[k], k === 0);
+      ticks = 0; idle = 0;
+      NB.timer = setTimeout(waitIdle, 400);
+    }
+    NB.timer = setTimeout(function () { step(start); }, 80);
+  }
+  function chNbSayOne(i) {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r)) return;
+    var it = r.queue[i];
+    if (!it) return;
+    chNbStopSeq(true);
+    chNbStatus('');
+    chSay(it, true);
+    var row = $('#chBody .nb-row[data-row="' + i + '"]');
+    if (row) {
+      var say = $('.nb-say', row);
+      if (say) say.classList.add('reading');
+      setTimeout(function () { if (say) say.classList.remove('reading'); }, 1500);
+    }
+  }
+  function chNbExample(i) {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r)) return;
+    var it = r.queue[i];
+    if (!it) return;
+    chNbStopSeq(true);
+    speak(it.example, DB.rate, { manual: true });
+    chNbStatus('예문을 읽어 줘요');
+    setTimeout(function () { if (!NB.on) chNbStatus(''); }, 1800);
+  }
+  function chNbPeek(i, btn) {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r)) return;
+    var it = r.queue[i];
+    if (!it) return;
+    var box = $('#chBody .nb-peek[data-peek="' + i + '"]');
+    if (!box) return;
+    var opened = !box.classList.contains('hidden');
+    if (opened) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      if (btn) btn.textContent = '👩 엄마가 읽어주기';
+    } else {
+      box.innerHTML = '<b>' + esc(it.word) + '</b><small>' + esc(it.example) + '</small>';
+      box.classList.remove('hidden');
+      if (btn) btn.textContent = '👩 그만 보기';
+    }
+  }
+  function chNbRefresh(r) {
+    if (!r) return;
+    var n = r.queue.length, filled = chFilledCount(r);
+    var bar = $('#chBar'), cnt = $('#chCount');
+    if (bar) bar.style.width = (n ? (filled / n * 100) : 0).toFixed(1) + '%';
+    if (cnt) cnt.textContent = filled + '/' + n;
+    $$('#chBody .nb-row').forEach(function (row) {
+      var it = r.queue[Number(row.dataset.row)];
+      row.classList.toggle('filled', !!(it && chNorm((r.drafts && r.drafts[it.id]) || '')));
+    });
+  }
+
+  function chRenderNotebook(body, r) {
+    var q = r.queue;
+    if (!q.length) { chFinishStage(); return; }
+    chNbStopSeq(true);
     r.locked = false;
-    $('#chListen').onclick = function () { chSay(it, true); };
-    $('#chListenEx').onclick = function () { speak(it.example, DB.rate, { manual: true }); };
-    $('#chPeek').onclick = function () {
-      var box = $('#chPeekBox');
-      var open = box.classList.toggle('hidden') === false;
-      box.innerHTML = '<b>' + esc(it.word) + '</b><br><span class="mini">' + esc(it.example) + '</span>';
-      this.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
-    $('#chSubmitBtn').onclick = chSubmit;
-    $('#chInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chSubmit(); } });
-    setTimeout(function () { if (CH_RUN === r && $('#chInput')) focusInput($('#chInput')); }, 60);
-    chSay(it);
+    r.nbOk = false;
+    var isWeek = r.stage === 'week-test', isRetest = r.stage === 'retest';
+    var head = isWeek ? '이번 주에 틀렸던 낱말이에요. 뜻을 보고 듣고 써 보세요.'
+      : isRetest ? '틀린 낱말이에요. 다시 듣고 써 보고, 다 쓰면 한 번에 채점해요.'
+      : '듣고 1번부터 차례로 써 보세요. 다 쓴 뒤 아래 채점하기를 눌러요.';
+    var rows = q.map(function (it, i) {
+      var val = (r.drafts && r.drafts[it.id]) || '';
+      var last = i + 1 >= q.length;
+      return '<div class="nb-row' + (chNorm(val) ? ' filled' : '') + '" data-row="' + i + '">' +
+        '<span class="nb-no">' + (i + 1) + '</span>' +
+        '<div class="nb-col">' +
+          '<div class="nb-hint">' + esc(it.hint) + '</div>' +
+          '<input class="nb-input" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' +
+            ' data-i="' + i + '" enterkeyhint="' + (last ? 'done' : 'next') + '"' +
+            ' placeholder="' + (i + 1) + '번 답 쓰기" aria-label="' + (i + 1) + '번 맞춤법 답" value="' + esc(val) + '">' +
+          '<div class="nb-tools">' +
+            '<button type="button" class="nb-mini" data-nbex="' + i + '">🎧 예문</button>' +
+            '<button type="button" class="nb-mini" data-nbpeek="' + i + '">👩 엄마가 읽어주기</button>' +
+          '</div>' +
+          '<div class="nb-peek hidden" data-peek="' + i + '"></div>' +
+        '</div>' +
+        '<button type="button" class="nb-say" data-nbsay="' + i + '" aria-label="' + (i + 1) + '번 듣기">🔊</button>' +
+      '</div>';
+    }).join('');
+    body.innerHTML =
+      '<p class="nb-head">' + esc(head) + '</p>' +
+      '<button type="button" class="nb-playall" id="nbPlayAll">🔊 1번부터 차례로 듣기</button>' +
+      '<div class="nb-status" id="nbStatus" aria-live="polite"></div>' +
+      '<div class="nb-paper">' + rows + '</div>' +
+      '<div class="nb-confirm hidden" id="nbConfirm" aria-live="polite"></div>' +
+      '<button type="button" class="nb-grade" id="nbGrade">채점하기 ✔</button>' +
+      '<p class="mini center" style="margin-top:10px">' + (q.length > 1 ? q.length + '개를 다 쓴 뒤' : '다 쓴 뒤') + ' <b>채점하기</b>를 누르면 한 번에 채점해요.</p>';
+    chNbRefresh(r);
+    chNbPlayPaint();
+  }
+
+  /* 한 번에 채점 */
+  function chNbGrade() {
+    var r = CH_RUN;
+    if (!r || !chNbStage(r) || r.locked) return;
+    var blanks = chNbBlankCount(r);
+    if (blanks && !r.nbOk) {
+      r.nbOk = true;
+      var box = $('#nbConfirm');
+      if (box) {
+        box.innerHTML = '<b>빈칸이 ' + blanks + '개 있어요.</b><br>이대로 채점하면 빈칸은 틀린 것으로 해요. 채점할까요?' +
+          '<div class="nb-confirm-btns">' +
+            '<button type="button" class="no" id="nbConfirmNo">조금 더 쓸게요</button>' +
+            '<button type="button" class="yes" id="nbConfirmYes">이대로 채점 ✔</button>' +
+          '</div>';
+        box.classList.remove('hidden');
+        try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+      return;
+    }
+    chNbStopSeq(true);
+    var confirmBox = $('#nbConfirm');
+    if (confirmBox) confirmBox.classList.add('hidden');
+    r.locked = true;
+    r.nbOk = false;
+    var right = 0, gradN = 0;
+    r.gradIds = [];
+    r.queue.forEach(function (it) {
+      var val = (r.drafts && r.drafts[it.id]) || '';
+      var ok = !!chNorm(val) && chSame(val, it.word);
+      if (ok) right++;
+      if (r.stage === 'pre' || r.stage === 'week-test') r.results[it.id] = ok;
+      if (ok && (r.stage === 'pre' || r.stage === 'week-test')) {
+        chGraduate(it.id, r.stage === 'week-test' ? 'weekend' : 'pre');
+        if (r.gradIds.indexOf(it.id) < 0) r.gradIds.push(it.id);
+        gradN++;
+      }
+      if (!ok) {
+        if (r.stage === 'pre') {
+          if (r.wrong.indexOf(it.id) < 0) r.wrong.push(it.id);
+          chMarkWeekly(it.id);
+        } else if (r.stage === 'week-test') {
+          chMarkWeekly(it.id);
+          if (r.stillWrong.indexOf(it.id) < 0) r.stillWrong.push(it.id);
+        } else if (r.stage === 'retest') {
+          if (r.stillWrong.indexOf(it.id) < 0) r.stillWrong.push(it.id);
+        }
+      }
+    });
+    ding(right > 0);
+    if (gradN) confetti(14);
+    chRunSave();
+    chFinishStage();
   }
   function chRenderSummary(body, r) {
     var plan = (r.plan || []).map(function (id) { return CH_BY[id]; }).filter(Boolean);
@@ -2704,8 +2982,11 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     var wrong = plan.filter(function (x) { return r.results[x.id] === false; });
     var rows = plan.map(function (x) {
       var ok = r.results[x.id] === true;
-      return '<div class="ch-row"><span class="ch-mark ' + (ok ? 'ok' : 'no') + '">' + (ok ? '○' : '×') + '</span>' +
+      var mine = (r.drafts && r.drafts[x.id]) || '';
+      var one = '<div class="ch-row"><span class="ch-mark ' + (ok ? 'ok' : 'no') + '">' + (ok ? '○' : '×') + '</span>' +
         '<span class="ch-row-txt"><b>' + esc(x.word) + '</b><small>' + esc(x.hint) + '</small></span></div>';
+      if (ok) return one;
+      return one + '<div class="nb-ansbox">' + compareHTML(x.word, mine) + '</div>';
     }).join('');
     body.innerHTML =
       '<div class="start-card" style="margin-bottom:14px">' +
@@ -2860,12 +3141,15 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       if (!wrongItems2.length) { chShowDone(); return; }
       r.stage = 'type';
       r.queue = wrongItems2;
+      r.drafts = {};
       r.pos = 0; r.typed = 0; r.wrong = [];
       chShowStage();
       return;
     }
     if (r.stage === 'type') {
       r.stage = 'retest';
+      r.queue = (r.queue || []).slice();
+      r.drafts = {};
       r.pos = 0; r.typed = 0; r.stillWrong = [];
       chShowStage();
       return;
@@ -2875,6 +3159,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
         var sw = r.stillWrong.map(function (id) { return CH_BY[id]; }).filter(Boolean);
         r.stage = 'week-type';
         r.queue = sw;
+        r.drafts = {};
         r.pos = 0; r.typed = 0;
         r.practiced = true;   /* 주말 복습은 시험→3번 쓰기까지가 한 코스예요 */
         chShowStage();
@@ -3261,6 +3546,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     });
     $('#chPlayBack').addEventListener('click', function () {
       if (CH_RUN) chRunSave();
+      chNbStopSeq();
       renderChalHome();
       show('s-chal');
       toast('이어서 하기로 다시 시작할 수 있어요');
@@ -3274,6 +3560,72 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       if (act === 'chal') { renderChalHome(); show('s-chal'); return; }
       renderHome();
       show('s-home');
+    });
+
+    /* 공책형 시험: 화면을 다시 그려도 살아 있도록 #chBody 에 위임 */
+    var chBodyEl = $('#chBody');
+    chBodyEl.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var b;
+      b = t.closest('[data-nbsay]');
+      if (b) { chNbSayOne(Number(b.dataset.nbsay)); return; }
+      b = t.closest('[data-nbex]');
+      if (b) { chNbExample(Number(b.dataset.nbex)); return; }
+      b = t.closest('[data-nbpeek]');
+      if (b) { chNbPeek(Number(b.dataset.nbpeek), b); return; }
+      if (t.closest('#nbPlayAll')) { chNbPlayToggle(); return; }
+      if (t.closest('#nbGrade')) { chNbGrade(); return; }
+      if (t.closest('#nbConfirmYes')) { chNbGrade(); return; }
+      if (t.closest('#nbConfirmNo')) {
+        var r0 = CH_RUN;
+        if (r0) r0.nbOk = false;
+        var cb = $('#nbConfirm');
+        if (cb) cb.classList.add('hidden');
+        var target = $('#chBody .nb-input');
+        if (r0) {
+          $$('#chBody .nb-row').forEach(function (row) {
+            var it = r0.queue[Number(row.dataset.row)];
+            if (!it || chNorm((r0.drafts && r0.drafts[it.id]) || '')) return;
+            var inp0 = row.querySelector('.nb-input');
+            if (inp0 && target === $('#chBody .nb-input')) target = inp0;
+          });
+        }
+        focusInput(target);
+        return;
+      }
+      b = t.closest('.nb-row');
+      if (b) {
+        var inp = b.querySelector('.nb-input');
+        if (inp && document.activeElement !== inp) focusInput(inp);
+      }
+    });
+    chBodyEl.addEventListener('input', function (e) {
+      var el = e.target;
+      if (!el || !el.classList || !el.classList.contains('nb-input')) return;
+      var r = CH_RUN;
+      if (!r || !chNbStage(r)) return;
+      var it = r.queue[Number(el.dataset.i)];
+      if (!it) return;
+      r.drafts[it.id] = el.value;
+      chRunSave();
+      chNbRefresh(r);
+      if (r.nbOk && !chNbBlankCount(r)) {
+        r.nbOk = false;
+        var cb2 = $('#nbConfirm');
+        if (cb2) cb2.classList.add('hidden');
+      }
+    });
+    chBodyEl.addEventListener('keydown', function (e) {
+      var el = e.target;
+      if (!el || !el.classList || !el.classList.contains('nb-input')) return;
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var i = Number(el.dataset.i);
+      var next = chBodyEl.querySelector('.nb-input[data-i="' + (i + 1) + '"]');
+      if (next) { focusInput(next); return; }
+      var g = $('#nbGrade');
+      if (g) g.focus();
     });
 
     /* test hooks for automated checks */
@@ -3342,7 +3694,27 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       todayKey: chTodayStr,
       dailyQueue: function () { return chDailyQueue().map(function (x) { return x.id; }); },
       stageName: chStageName,
-      norm: chNorm
+      norm: chNorm,
+      nbStage: function () { return chNbStage(CH_RUN); },
+      filled: function () { return chFilledCount(CH_RUN); },
+      blanks: function () { return chNbBlankCount(CH_RUN); },
+      drafts: function () { return CH_RUN ? JSON.parse(JSON.stringify(CH_RUN.drafts || {})) : {}; },
+      typeAt: function (i, v) {
+        var r = CH_RUN;
+        if (!r) return false;
+        var it = r.queue[i];
+        if (!it) return false;
+        var el = $('#chBody .nb-input[data-i="' + i + '"]');
+        if (el) el.value = v;
+        r.drafts[it.id] = v;
+        chRunSave();
+        chNbRefresh(r);
+        return true;
+      },
+      grade: chNbGrade,
+      playAll: chNbPlayFrom,
+      stopSeq: chNbStopSeq,
+      seq: function () { return { on: NB.on, idx: NB.idx, token: NB.seq }; }
     };
   }
 
