@@ -173,7 +173,8 @@ textarea#note{display:block;width:100%;min-height:74px;resize:vertical;padding:1
   border:1.5px solid #e6e0f2;background:#fbfaff;color:#413c58;font:inherit;font-size:.87rem;line-height:1.55;outline:none}
 textarea#note:focus{border-color:#b9a4f5;background:#fff}
 textarea#note:disabled{background:#f7f5fb;color:#b3acbf}
-.mood{display:flex;gap:7px;margin-top:10px}
+.mood-lab{margin:12px 2px 0;font-size:.7rem;font-weight:900;color:#8b83a3;letter-spacing:-.1px}
+.mood{display:flex;gap:7px;margin-top:6px}
 .mood button{flex:1 1 0;min-height:58px;border-radius:15px;background:#faf8ff;box-shadow:inset 0 0 0 1.5px #e9e3f5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .mood .f{font-size:1.5rem;line-height:1;filter:grayscale(.55);transition:transform .15s ease,filter .15s ease}
@@ -933,6 +934,7 @@ function renderToday() {
 
   h += '<section class="eval"><div class="eval-h"><b>하루 평가</b><span>' + (isFuture ? '그날 적을 수 있어요' : '엄마도 한 줄 남겨 주세요') + '</span></div>';
   h += '<textarea id="note" maxlength="300" ' + (isFuture ? 'disabled ' : '') + 'placeholder="' + (isFuture ? '그날이 되면 적을 수 있어요.' : '오늘 공부 어땠어? 잘한 점, 아쉬운 점을 적어 보세요.') + '">' + esc(rec ? (rec.note || '') : '') + '</textarea>';
+  h += '<div class="mood-lab">' + (isToday ? '오늘' : '이 날') + ' 공부 만족도</div>';
   h += '<div class="mood' + (isFuture ? ' locked' : '') + '" id="mood">';
   h += moodBtn('happy', '😊', '좋아요', rec && rec.mood === 'happy');
   h += moodBtn('soso', '😐', '보통이에요', rec && rec.mood === 'soso');
