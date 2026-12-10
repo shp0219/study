@@ -421,7 +421,6 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 .nb-no{grid-column:1;grid-row:1/span 4;align-self:center;width:30px;height:30px;border-radius:50%;background:#f4eeff;color:#8064b3;font-weight:900;font-size:.9rem;display:grid;place-items:center;letter-spacing:-.02em}
 .nb-row.filled .nb-no{background:#e4f9ee;color:#1c8c62}
 .nb-row.reading .nb-no{background:#ffd166;color:#7c4d00;box-shadow:0 0 0 4px #fff5d9}
-.nb-col{display:contents}
 .nb-hint{grid-column:2/span 2;grid-row:1;font-size:.78rem;font-weight:800;color:#8d86a3;line-height:1.45;margin:0 0 6px 2px;letter-spacing:-.01em}
 .nb-input,.nb-input:focus{grid-column:2;grid-row:2;width:100%;height:52px;border-radius:14px;border:2px solid #eadcf6;background:#fdfbff;padding:0 12px;font-family:inherit;font-size:1.05rem;font-weight:800;color:#3f3659;outline:none;letter-spacing:-.01em}
 .nb-input::placeholder{font-weight:700;color:#c9bfd8;font-size:.9rem}
@@ -2897,17 +2896,15 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       var last = i + 1 >= q.length;
       return '<div class="nb-row' + (chNorm(val) ? ' filled' : '') + '" data-row="' + i + '">' +
         '<span class="nb-no">' + (i + 1) + '</span>' +
-        '<div class="nb-col">' +
-          '<div class="nb-hint">' + esc(it.hint) + '</div>' +
-          '<input class="nb-input" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' +
-            ' data-i="' + i + '" enterkeyhint="' + (last ? 'done' : 'next') + '"' +
-            ' placeholder="' + (i + 1) + '번 답 쓰기" aria-label="' + (i + 1) + '번 맞춤법 답" value="' + esc(val) + '">' +
-          '<div class="nb-tools">' +
-            '<button type="button" class="nb-mini" data-nbex="' + i + '">🎧 예문</button>' +
-            '<button type="button" class="nb-mini" data-nbpeek="' + i + '">👩 엄마가 읽어주기</button>' +
-          '</div>' +
-          '<div class="nb-peek hidden" data-peek="' + i + '"></div>' +
+        '<div class="nb-hint">' + esc(it.hint) + '</div>' +
+        '<input class="nb-input" type="text" inputmode="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' +
+          ' data-i="' + i + '" enterkeyhint="' + (last ? 'done' : 'next') + '"' +
+          ' placeholder="' + (i + 1) + '번 답 쓰기" aria-label="' + (i + 1) + '번 맞춤법 답" value="' + esc(val) + '">' +
+        '<div class="nb-tools">' +
+          '<button type="button" class="nb-mini" data-nbex="' + i + '">🎧 예문</button>' +
+          '<button type="button" class="nb-mini" data-nbpeek="' + i + '">👩 엄마가 읽어주기</button>' +
         '</div>' +
+        '<div class="nb-peek hidden" data-peek="' + i + '"></div>' +
         '<button type="button" class="nb-say" data-nbsay="' + i + '" aria-label="' + (i + 1) + '번 듣기">🔊</button>' +
       '</div>';
     }).join('');
