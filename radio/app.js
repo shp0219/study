@@ -360,6 +360,41 @@
     return out;
   }
   function catDefs(cat) { return DEFS.filter(function (d) { return d.cat === cat; }); }
+  /* ───────────── 첫 화면: 시리즈 아이콘 카드 ───────────── */
+  function seriesCardHtml(def) {
+    var n = (ITEMS[def.key] || []).length;
+    var cnt = n ? (n + '편') : (!BD && def.blocks ? '…' : '0편');
+    return '<button type="button" class="scard" data-sr="' + def.key + '" aria-label="' + esc(def.ko + ' ' + cnt) + '">' +
+      '<span class="sc-ico" style="background:' + esc(def.color) + '">' + esc(def.sym) + '</span>' +
+      '<span class="sc-ko">' + esc(def.ko) + '</span>' +
+      '<span class="sc-n">' + cnt + '</span>' +
+    '</button>';
+  }
+  function renderBoard() {
+    var box = $('seriesBoard'); if (!box) return;
+    var defs = S.cat === 'all' ? DEFS : catDefs(S.cat);
+    var html = '';
+    for (var i = 0; i < defs.length; i++) html += seriesCardHtml(defs[i]);
+    if (S.cat === 'all') {
+      html += '<button type="button" class="scard word" data-words="1" aria-label="사이트워드 ' + (SW.length || 100) + '개">' +
+        '<span class="sc-ico">💬</span><span class="sc-ko">사이트워드</span>' +
+        '<span class="sc-n">' + (SW.length || 100) + '개</span></button>';
+    }
+    box.innerHTML = html;
+    setText('allvCount', (CATALOG.length || 0) + '편');
+  }
+  /* 첫 화면(시리즈 카드) ↔ 시리즈 안(영상 목록) 을 바꿔 보여 줍니다. */
+  function updateHomeView() {
+    var detail = !!(S.sr || S.allV);
+    show('homeTop', !detail);
+    show('boardWrap', !detail);
+    show('listWrap', detail);
+    show('seriesPlay', detail);
+    var se = S.sr ? SERIE[S.sr] : null;
+    setText('seriesBarCount', se ? (se.count + '편') : (S.allV ? (CATALOG.length + '편') : ''));
+    show('listh', !se);
+  }
+
   function itemByVid(v) {
     for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].v === v) return CATALOG[i];
     return null;
@@ -390,6 +425,8 @@
     for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) {} }
     bumpGem();
     renderChips();
+    renderBoard();
+    updateHomeView();
     if (S.screen === 'home' || S.screen === 'player') renderList();
   }
 
@@ -398,6 +435,7 @@
     screen: 'home',
     cat: 'all',
     sr: '',
+    allV: false,              /* 첫 화면의 '전체 영상 보기' 목록인지 */
     limit: 48,
     course: null,
     variant: 0,
@@ -419,16 +457,18 @@
   };
 
   function setCat(key) {
-    S.cat = key; S.sr = '';
-    /* 시리즈가 하나뿐인 종류(블루이·알파블록스·페파 피그)는 그 시리즈를 바로 고른 것으로 봅니다. */
-    var ds = catDefs(key);
-    if (ds.length === 1) S.sr = ds[0].key;
+    /* 종류 칩은 첫 화면의 시리즈 카드를 걸러 보여 줍니다(영상 목록으로 바로 넘어가지 않음). */
+    S.cat = key; S.sr = ''; S.allV = false;
     S.limit = 48;
-    renderChips(); renderList();
+    renderChips(); renderBoard(); renderList(); updateHomeView();
   }
   function setSeries(key) {
-    S.sr = key || ''; S.limit = 48;
-    renderChips(); renderList();
+    S.sr = key || ''; S.allV = false; S.limit = 60;
+    renderChips(); renderList(); updateHomeView(); scrollTop();
+  }
+  function allVideosView(on) {
+    S.allV = !!on; S.sr = ''; S.limit = 48;
+    renderChips(); renderList(); updateHomeView(); scrollTop();
   }
 
   /* ───────────── 목록 ───────────── */
@@ -492,12 +532,12 @@
   function listNoteHtml(count) {
     if (S.sr) return '';
     if (S.cat === 'all') {
-      return '<div class="solo">✨ 모두 ' + count + '편을 한곳에 모았어요. 위에서 <b>블록스·블루이</b>처럼 하나만 골라도 돼요.</div>';
+      return '<div class="solo">✨ 모두 ' + count + '편을 한곳에 모았어요. 위로 올라가 <b>시리즈 아이콘</b>에서 하나만 골라도 돼요.</div>';
     }
     var c = CATS.filter(function (x) { return x.key === S.cat; })[0];
     var n = catDefs(S.cat).length;
     return '<div class="solo">' + (c ? c.sym : '') + ' ' + (c ? c.label : '') + ' 시리즈 ' + n + '개 · ' +
-      count + '편을 모았어요. 아래 시리즈 칩으로 하나만 골라도 돼요.</div>';
+      count + '편을 모았어요. 위의 <b>시리즈 아이콘</b>을 눌러 하나만 골라도 돼요.</div>';
   }
 
   function filterNeedsBlocks() {
@@ -577,7 +617,7 @@
     }
     for (var a = 0; a < ids.length; a++) { var el = $(ids[a]); if (el) el.innerHTML = html; }
 
-    /* 시리즈 칩 — 고른 종류 안의 시리즈 (전체일 때는 모든 시리즈) */
+    /* 시리즈 칩 — 첫 화면은 시리즈 아이콘 카드라서 칩 줄은 쓰지 않습니다(없으면 그냥 넘어감). */
     var sbox = $('seriesChips');
     if (!sbox) return;
     var defs = S.cat === 'all' ? DEFS : catDefs(S.cat);
@@ -674,7 +714,7 @@
     show('screenWords', name === 'words');
     show('screenWord', name === 'word');
     if (name !== 'player') exitFs();
-    if (name === 'home') { stopClock(); setCurtain(false); hideFinish(); }
+    if (name === 'home') { stopClock(); setCurtain(false); hideFinish(); updateHomeView(); }
     if (prev !== name) {
       if (name === 'home' || name === 'player') { renderChips(); renderList(); }
       scrollTop();
@@ -1299,6 +1339,10 @@
       if (it && it.qk) openQuiz(it.qk, it.gk, 'player', it.t);
     });
     on('btnMore', function () { S.limit += 48; renderList(); });
+    on('btnBackBoard', function () { S.sr = ''; S.allV = false; S.limit = 48; renderChips(); renderList(); updateHomeView(); scrollTop(); });
+    on('btnAllVideos', function () { allVideosView(true); });
+    on('btnSeriesSeq', function () { startList('seq'); });
+    on('btnSeriesRnd', function () { startList('random'); });
     on('btnMorePlayer', function () { S.limit += 48; renderList(); });
     on('gemTop', function () {
       if (SW.length) openWords(); else toast('학습활동을 풀면 💎 보석을 모아요');
@@ -1331,6 +1375,17 @@
         if (sc) {
           if (ev.preventDefault) ev.preventDefault();
           setSeries(sc.getAttribute('data-sr') || '');
+          return;
+        }
+        var scd = t.closest('.scard[data-sr]');
+        if (scd) {
+          if (ev.preventDefault) ev.preventDefault();
+          setSeries(scd.getAttribute('data-sr') || '');
+          return;
+        }
+        if (t.closest('.scard[data-words]')) {
+          if (ev.preventDefault) ev.preventDefault();
+          openWords();
           return;
         }
         var qb = t.closest('[data-quiz]');
@@ -1397,7 +1452,9 @@
     S.course = buildCourse(todayStr(), S.variant);
     renderChips();
     renderHome();
+    renderBoard();
     renderList();
+    updateHomeView();
     fsBtnLabel();
     setScreen('home');
     toggleCoursePreview(false);
@@ -1410,7 +1467,7 @@
   }
 
   var App = {
-    version: '11.0.0',
+    version: '12.0.0',
     data: RADIO,
     series: SERIE,
     defs: DEFS,
@@ -1433,6 +1490,9 @@
     goHome: goHome,
     setCat: setCat,
     setSeries: setSeries,
+    allVideosView: allVideosView,
+    renderBoard: renderBoard,
+    updateHomeView: updateHomeView,
     openQuiz: openQuiz,
     openWords: openWords,
     openWord: openWord,

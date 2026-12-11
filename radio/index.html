@@ -133,6 +133,28 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .vcard .gem{position:absolute;right:5px;top:5px;font-size:.78rem;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 @keyframes badgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
+/* ══════════ 시리즈 아이콘 카드 (첫 화면) ══════════ */
+.sboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:2px 0 0;padding:0 0 2px}
+.scard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 6px 9px;border-radius:19px;
+  background:#fff;box-shadow:0 6px 14px rgba(120,110,160,.14);border:2px solid transparent;
+  transition:transform .12s ease,box-shadow .16s ease}
+.scard:active{transform:scale(.955)}
+.scard .sc-ico{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;font-size:1.78rem;line-height:1;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.09),0 5px 11px rgba(120,110,160,.2)}
+.scard .sc-ko{font-size:.77rem;font-weight:900;color:#3f3560;letter-spacing:-.4px;text-align:center;line-height:1.15;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.3em}
+.scard .sc-n{font-size:.66rem;font-weight:900;color:#8a83a6;background:#f4f0ff;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.sboard .scard.word .sc-ico{background:linear-gradient(135deg,#7cc6ff,#5b8def)}
+.allv{display:block;width:100%;margin:12px 0 2px;padding:13px;border-radius:16px;font-size:.84rem;font-weight:900;
+  color:#5b4f86;background:#fff;box-shadow:inset 0 0 0 2px #ece6fb}
+.allv:active{transform:scale(.99)}
+.seriesbar{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.backbtn{display:inline-flex;align-items:center;gap:4px;padding:10px 14px;border-radius:14px;font-size:.86rem;font-weight:900;
+  color:#4b3f86;background:#fff;box-shadow:inset 0 0 0 2px #e6dffa,0 4px 10px rgba(120,110,160,.12)}
+.backbtn:active{transform:scale(.97)}
+.sbcount{margin-left:auto;font-size:.76rem;font-weight:900;color:#a49db8}
+.seriesPlay{margin-top:6px}
+
 /* 시리즈 머리글 (블루이·넘버블록스 설명 카드) */
 .shead{grid-column:1/-1;margin:4px 0 0;padding:13px 14px 12px;border-radius:18px;
   background:linear-gradient(135deg,#ffffff,#f8f3ff);box-shadow:inset 0 0 0 1.5px #ece4ff,0 5px 14px rgba(120,110,160,.1)}
@@ -373,11 +395,13 @@ body.curtain-on{overflow:hidden}
 @media (min-width:520px){
   .wrap{padding-left:18px;padding-right:18px}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .sboard{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
   .vcard .vt{font-size:.84rem}
   .hd h1{font-size:1.3rem}
 }
 @media (min-width:700px){
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+  .sboard{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   body{font-size:18px}
 }
 </style>
@@ -395,33 +419,48 @@ body.curtain-on{overflow:hidden}
 
   <!-- ══════════ 첫 화면 ══════════ -->
   <section id="screenHome">
-    <button id="btnStart" class="start">🎧 영어 라디오 30분 시작</button>
-    <div class="play2">
-      <button id="btnShuffle" class="p2 rnd" type="button">🔀 랜덤 연속 재생</button>
-      <button id="btnSeq" class="p2 seq" type="button">▶ 순서대로 재생</button>
-    </div>
-    <p class="hint2" id="playNote">전체 영상에서 랜덤으로 이어서 재생해요</p>
+    <div id="homeTop">
+      <button id="btnStart" class="start">🎧 영어 라디오 30분 시작</button>
+      <div class="play2">
+        <button id="btnShuffle" class="p2 rnd" type="button">🔀 랜덤 연속 재생</button>
+        <button id="btnSeq" class="p2 seq" type="button">▶ 순서대로 재생</button>
+      </div>
+      <p class="hint2" id="playNote">전체 영상에서 랜덤으로 이어서 재생해요</p>
 
-    <div class="card">
-      <div class="today-top"><b id="todayLabel">오늘의 코스</b><span id="variantNote"></span></div>
-      <p class="total" id="courseTotal"></p>
-      <button id="btnCourseToggle" class="more-toggle" aria-expanded="false" aria-controls="coursePreview">코스 순서 보기 ▾</button>
-      <div id="coursePreview" class="course-preview hidden"></div>
+      <div class="card">
+        <div class="today-top"><b id="todayLabel">오늘의 코스</b><span id="variantNote"></span></div>
+        <p class="total" id="courseTotal"></p>
+        <button id="btnCourseToggle" class="more-toggle" aria-expanded="false" aria-controls="coursePreview">코스 순서 보기 ▾</button>
+        <div id="coursePreview" class="course-preview hidden"></div>
+      </div>
     </div>
 
-    <section class="picker" aria-labelledby="pickTitle">
+    <!-- ══ 첫 화면: 시리즈 아이콘 카드 (전체 영상 목록 대신) ══ -->
+    <section id="boardWrap" class="picker" aria-labelledby="pickTitle">
       <div class="pick-h">
-        <h2 id="pickTitle">🎬 시리즈 골라 보기</h2>
-        <p>누르면 그 영상만 모아요</p>
+        <h2 id="pickTitle">🌈 시리즈 골라 보기</h2>
+        <p>아이콘을 누르면 그 영상만</p>
       </div>
       <div id="catChips" class="chips" aria-label="영상 종류"></div>
-      <div id="seriesChips" class="srow" aria-label="시리즈 고르기"></div>
+      <div id="seriesBoard" class="sboard" aria-label="시리즈 목록"></div>
+      <button id="btnAllVideos" class="allv" type="button">전체 영상 보기 · <span id="allvCount"></span></button>
     </section>
 
-    <div class="listh"><b id="listTitle">전체</b><span id="listCount"></span></div>
-    <div id="gridHome" class="grid"></div>
-    <button id="btnMore" class="more hidden" type="button">더 보기</button>
-    <p class="hint">홈 화면에 추가하면 앱처럼 열려요 · 듣는 동안 화면이 꺼지지 않아요</p>
+    <!-- ══ 시리즈 안: 영상 목록 ══ -->
+    <div id="listWrap" class="hidden">
+      <div class="seriesbar">
+        <button id="btnBackBoard" class="backbtn" type="button">← 전체 시리즈</button>
+        <span id="seriesBarCount" class="sbcount"></span>
+      </div>
+      <div id="seriesPlay" class="play2 seriesPlay hidden">
+        <button id="btnSeriesSeq" class="p2 seq" type="button">▶ 순서대로 재생</button>
+        <button id="btnSeriesRnd" class="p2 rnd" type="button">🔀 랜덤 연속 재생</button>
+      </div>
+      <div class="listh" id="listh"><b id="listTitle"></b><span id="listCount"></span></div>
+      <div id="gridHome" class="grid"></div>
+      <button id="btnMore" class="more hidden" type="button">더 보기</button>
+      <p class="hint">홈 화면에 추가하면 앱처럼 열려요 · 듣는 동안 화면이 꺼지지 않아요</p>
+    </div>
   </section>
 
   <!-- ══════════ 재생 화면 ══════════ -->
@@ -515,8 +554,8 @@ body.curtain-on{overflow:hidden}
 
 <script src="../best20.js?v=4"></script>
 <script src="channels-data.js?v=1"></script>
-<script src="data.js?v=7"></script>
-<script src="app.js?v=11"></script>
+<script src="data.js?v=8"></script>
+<script src="app.js?v=12"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () {
