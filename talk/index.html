@@ -514,8 +514,21 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none}
     return h;
   }
 
-  function nextAfter(l, d) {
-    for (var i = 0; i < ALL.length; i++) {
+  /* 상대 기기(엄마 폰↔가윤이 폰) 변경을 받았을 때: 지금 보는 화면을 끊지 않고 표시만 갱신 */
+  function paintSession() {
+    var L = getLesson(CS.l), D = getDay(CS.l, CS.d);
+    if (!L || !D) return;
+    var s = S.days[keyOf(CS.l, CS.d)] || {};
+    var marks = document.querySelectorAll('.tab .tk');
+    if (marks[0]) marks[0].textContent = s.pre ? '✓' : '';
+    if (marks[2]) marks[2].textContent = s.rev ? '✓' : '';
+    var bar = document.querySelector('.bar');
+    if (bar) bar.outerHTML = barHTML(L, D, s);
+    var dot = document.getElementById('syncDot');
+    if (dot) dot.className = 'dot' + (syncState === 'on' ? ' on' : '');
+  }
+
+  function nextAfter(l, d) {    for (var i = 0; i < ALL.length; i++) {
       if (ALL[i].l === l && ALL[i].d === d) {
         var n = ALL[i + 1];
         return n || null;
@@ -804,8 +817,8 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none}
     function renderAgain() {
       if (!document.getElementById('app')) return;
       if (document.querySelector('.shd')) {
-        /* 회차 화면: 진행 표시만 다시 그립니다(음원 재생 유지) */
-        renderSession();
+        /* 회차 화면: 영상·음원 재생을 끊지 않게 탭 체크와 아래 막대만 다시 그립니다 */
+        paintSession();
       } else {
         renderHome();
       }
