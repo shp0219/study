@@ -102,6 +102,10 @@ b.center{display:block}
 .parent-tip[open] summary::after{content:'▴'}
 .parent-tip p{font-size:.8rem;line-height:1.6;color:#8a82a0;margin:0 0 12px}
 .footnote{text-align:center;font-size:.76rem;color:#b3a9c2;margin:18px 0 0}
+/* 엄마 폰 · 가윤이 폰 실시간 연동 상태 */
+.sync-tag{margin:16px 0 0;text-align:center;font-size:.68rem;font-weight:800;color:#b3acbf;letter-spacing:-.1px;line-height:1.5}
+.sync-tag.on{color:#7ea892}
+.sync-tag.off{color:#c09a9a}
 
 /* ---------- level ---------- */
 .bar-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -462,7 +466,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 .nb-ansbox{margin-top:0;background:#fdfbff;border:1.5px dashed #eadff5;border-radius:15px;padding:10px 12px}
 .nb-ansbox .mini{margin:0 0 6px}
 </style>
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=5').catch(function(){});});}</script>
 </head>
 <body>
 <div class="app">
@@ -510,6 +514,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     <div id="chHomeWeek"></div>
 
     <div id="resumeSlot" class="resume-slot"></div>
+
+    <p class="sync-tag" id="syncTag"></p>
 
     <details class="parent-tip">
       <summary>부모님께 💡</summary>
@@ -793,6 +799,8 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
 
     <div id="chResumeSlot" class="resume-slot"></div>
 
+    <p class="sync-tag" id="syncTagChal"></p>
+
     <div class="progress-card">
       <div class="progress-top">
         <span class="star-count">🎯 <b id="chProgTotal">0 / 23</b> 일차</span>
@@ -936,7 +944,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     return base;
   }
   var DB = loadDB();
-  function saveDB() { try { store.set(DB_KEY, JSON.stringify(DB)); } catch (e) { /* never crash */ } }
+  function saveDB() { try { store.set(DB_KEY, JSON.stringify(DB)); } catch (e) { /* never crash */ } syncDbSoon(); }
 
   /* ============================================================
      이어서 하기 (resume) — 하던 곳부터 다시
@@ -1501,6 +1509,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     speechStop();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === id); });
     try { window.scrollTo(0, 0); } catch (e) {}
+    if (SYNC_PENDING_UI) setTimeout(function () { if (SYNC_PENDING_UI) syncRefreshUI(); }, 80);
   }
 
   /* ---------- home ---------- */
@@ -2546,7 +2555,319 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     return base;
   }
   var CH = chLoadState();
-  function chSave() { try { store.set(CH_KEY, JSON.stringify(CH)); } catch (e) { /* 저장 실패해도 계속 */ } }
+  function chSave() { try { store.set(CH_KEY, JSON.stringify(CH)); } catch (e) { /* 저장 실패해도 계속 */ } syncDbSoon(); }
+
+  /* ============================================================
+     엄마 폰 · 가윤이 폰 실시간 연동 (Firestore)
+     today_study/dictation_gayoon 한 문서를 두 기기가 함께 보고 함께 씁니다.
+     · 올리는 것 : 받아쓰기 기록(DB — 별·만난 문제·틀린 문제·평소 틀린 맞춤법)과
+                   매일 맞춤법 챌린지 진행 상황(CH)
+     · 올리지 않는 것 : 지금 풀고 있는 문제(이어하기) — 기기마다 따로 둡니다
+     · 상대 폰이 바꾸면 onSnapshot 으로 바로 받아 화면을 다시 그리고,
+       지금 시험·놀이 중인 화면에서는 글자를 건드리지 않습니다.
+     ============================================================ */
+  var SYNC = null;
+  var syncState = 'idle';
+  var SYNC_FLAG_KEY = 'gayun.dictation.sync.v1';   /* 이 기기가 한 번이라도 연동했는지 */
+  var SYNC_PENDING_UI = false;
+
+  function syncDbSoon() { if (SYNC) SYNC.soon(); }
+
+  function syncPaint() {
+    var tags = $$('.sync-tag');
+    if (!tags.length) return;
+    var cls = 'sync-tag', txt = '⚪️ 연동 준비 중…';
+    if (syncState === 'on') { cls = 'sync-tag on'; txt = '🟢 엄마 폰 · 가윤이 폰 실시간 연동 중'; }
+    else if (syncState === 'denied') { cls = 'sync-tag off'; txt = '🔴 연동 권한이 없어 이 기기에만 저장해요'; }
+    else if (syncState === 'off') { cls = 'sync-tag off'; txt = '⚫️ 오프라인 · 이 기기에만 저장해요'; }
+    tags.forEach(function (el) { if (!el) return; el.className = cls; el.textContent = txt; });
+  }
+  function syncSetState(s) { syncState = s; syncPaint(); }
+
+  function syncScreenId() {
+    var cur = document.querySelector('.screen.active');
+    return cur ? cur.id : '';
+  }
+  /* 상대 폰의 기록을 바로 보여 줄 수 있는 화면인지 (시험·놀이 화면은 건드리지 않음) */
+  function syncScreenLive() {
+    var id = syncScreenId();
+    return id === 's-home' || id === 's-year' || id === 's-review' ||
+           id === 's-spell' || id === 's-chal' || id === 's-chal-progress';
+  }
+  function syncRefreshUI() {
+    var ae = document.activeElement;
+    var typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && String(ae.value || '').length);
+    if (!syncScreenLive() || typing) { SYNC_PENDING_UI = true; return; }
+    SYNC_PENDING_UI = false;
+    var id = syncScreenId();
+    try {
+      if (id === 's-review') { renderReview(); renderHome(); }
+      else if (id === 's-spell') { renderSpellHome(); renderHome(); }
+      else if (id === 's-chal') { renderChalHome(); renderHome(); }
+      else if (id === 's-chal-progress') { renderChalProgress(); }
+      else { renderHome(); }
+    } catch (e) { /* 화면을 다시 그리다 실패해도 놀이는 계속 */ }
+  }
+  /* 입력 중이라 미뤄 둔 화면 갱신은 입력이 끝난 뒤에 */
+  document.addEventListener('focusout', function () {
+    if (!SYNC_PENDING_UI) return;
+    setTimeout(function () { if (SYNC_PENDING_UI) syncRefreshUI(); }, 150);
+  }, true);
+
+  function createSync() {
+    var db = null, ref = null;
+    var DEV = '';
+    try { DEV = store.get('ynh.deviceId') || ''; } catch (e) {}
+    var applying = false, started = false, lastLocalAt = 0;
+    /* 이 기기가 이미 연동한 적이 있으면 클라우드 기록을 그대로 따른다.
+       처음 연동하는 기기는 이 기기에만 있던 기록을 클라우드와 합쳐서 살립니다. */
+    var known = false;
+    try { known = !!store.get(SYNC_FLAG_KEY); } catch (e) {}
+    var pushTimer = null;
+
+    function ready() { return !!(db && ref && DEV); }
+    function markKnown() { known = true; try { store.set(SYNC_FLAG_KEY, '1'); } catch (e) {} }
+    function fail(e) {
+      var code = String((e && (e.code || e.message)) || '');
+      syncSetState(code.indexOf('permission-denied') >= 0 ? 'denied' : 'off');
+    }
+
+    /* ── 올리기 : 바뀐 기록을 0.5초 모아 한 번에 ── */
+    function soon() {
+      lastLocalAt = Date.now();
+      if (applying) return;
+      if (pushTimer) return;
+      pushTimer = setTimeout(function () { pushTimer = null; pushNow(); }, 500);
+    }
+    function pushNow() {
+      if (!ready()) return;
+      var patch = {
+        db: JSON.parse(JSON.stringify(DB)),
+        ch: JSON.parse(JSON.stringify(CH)),
+        updatedBy: DEV,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      ref.set(patch).then(function () {
+        if (syncState !== 'on') syncSetState('on');
+      }).catch(fail);
+    }
+
+    /* ── 비교 도우미 ── */
+    function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+    function wrongNorm(list) {
+      var out = [];
+      (Array.isArray(list) ? list : []).forEach(function (w) {
+        if (!w || typeof w.text !== 'string') return;
+        var level = Math.floor(Number(w.level)), idx = Math.floor(Number(w.idx));
+        if (!(level >= 1 && level <= LEVELS.length) || !(idx >= 0 && idx < 10)) return;
+        out.push({ grade: (w.grade === 'g2' ? 'g2' : 'g1'), level: level, idx: idx, text: w.text });
+      });
+      out.sort(function (a, b) { return a.grade === b.grade ? (a.level - b.level || a.idx - b.idx) : (a.grade < b.grade ? -1 : 1); });
+      return out;
+    }
+    function spellNorm(list) {
+      return (Array.isArray(list) ? list : []).map(spItem).filter(function (x) { return !!x.text; });
+    }
+
+    /* ── 받아쓰기 기록 합치기 ── */
+    function mergeDB(rd, merging) {
+      var changed = false;
+      if (rd.order === 'random' || rd.order === 'seq') {
+        if (DB.order !== rd.order) { DB.order = rd.order; changed = true; }
+      }
+      if (typeof rd.rate === 'number' && rd.rate > 0.4 && rd.rate < 1.3 && Math.abs(rd.rate - DB.rate) > 0.004) {
+        DB.rate = rd.rate; changed = true;
+      }
+      /* 1~15급 최고 점수 — 더 좋은 점수를 남긴다 */
+      if (rd.best && typeof rd.best === 'object') {
+        Object.keys(rd.best).forEach(function (k) {
+          var v = Number(rd.best[k]);
+          if (!isFinite(v) || v < 0 || v > 10) return;
+          var cur = Number(DB.best[k]); if (!isFinite(cur)) cur = 0;
+          if (v > cur) { DB.best[k] = v; changed = true; }
+        });
+      }
+      /* 만난 문제 — 둘을 합친다 */
+      if (rd.learned && typeof rd.learned === 'object') {
+        Object.keys(rd.learned).forEach(function (k) {
+          var rem = Array.isArray(rd.learned[k])
+            ? rd.learned[k].filter(function (n) { return typeof n === 'number' && n >= 0 && n < 10; }) : [];
+          var loc = Array.isArray(DB.learned[k]) ? DB.learned[k].slice() : [];
+          var add = 0;
+          rem.forEach(function (n) { if (loc.indexOf(n) < 0) { loc.push(n); add++; } });
+          if (add) {
+            loc.sort(function (a, b) { return a - b; });
+            DB.learned[k] = loc; changed = true;
+          }
+        });
+      }
+      /* 틀린 문제 다시 놀기 — 상대 폰에서 지운 것은 지운 대로 맞춘다 */
+      if (Array.isArray(rd.wrong)) {
+        var remW = wrongNorm(rd.wrong), locW = wrongNorm(DB.wrong);
+        if (merging) {
+          var mW = remW.slice();
+          locW.forEach(function (w) {
+            if (!mW.some(function (x) { return x.grade === w.grade && x.level === w.level && x.idx === w.idx; })) mW.push(w);
+          });
+          mW.sort(function (a, b) { return a.grade === b.grade ? (a.level - b.level || a.idx - b.idx) : (a.grade < b.grade ? -1 : 1); });
+          if (!sameJSON(mW, locW)) { DB.wrong = mW; changed = true; }
+        } else if (!sameJSON(remW, locW)) {
+          DB.wrong = remW; changed = true;
+        }
+      }
+      /* 평소 틀린 맞춤법 — 지운 단어·완료 표시까지 그대로 맞춘다 */
+      if (Array.isArray(rd.spell)) {
+        var remS = spellNorm(rd.spell), locS = spellNorm(DB.spell);
+        if (merging) {
+          var mS = remS.slice();
+          locS.forEach(function (x) {
+            if (!mS.some(function (y) { return (y.id && y.id === x.id) || (y.text === x.text && y.date === x.date); })) mS.push(x);
+          });
+          if (!sameJSON(mS, locS)) { DB.spell = mS; changed = true; }
+        } else if (!sameJSON(remS, locS)) {
+          DB.spell = remS; changed = true;
+        }
+      }
+      return changed;
+    }
+
+    /* ── 매일 맞춤법 챌린지 진행 합치기 ── */
+    function mergeCH(rc) {
+      var changed = false;
+      if (rc.graduated && typeof rc.graduated === 'object') {
+        Object.keys(rc.graduated).forEach(function (id) {
+          if (!CH_BY[id]) return;
+          var g = rc.graduated[id] || {};
+          var at = Number(g.at) || 0, by = (g.by === 'weekend') ? 'weekend' : 'pre';
+          var cur = CH.graduated[id];
+          if (!cur) { CH.graduated[id] = { at: at, by: by }; changed = true; }
+          else if (at > (Number(cur.at) || 0)) { cur.at = at; cur.by = by; changed = true; }
+        });
+      }
+      if (rc.lastSeen && typeof rc.lastSeen === 'object') {
+        Object.keys(rc.lastSeen).forEach(function (id) {
+          if (!CH_BY[id]) return;
+          var t = Number(rc.lastSeen[id]) || 0;
+          if (t > (Number(CH.lastSeen[id]) || 0)) { CH.lastSeen[id] = t; changed = true; }
+        });
+      }
+      if (Array.isArray(rc.completedDays)) {
+        var added = false;
+        rc.completedDays.forEach(function (n) {
+          n = Math.floor(Number(n));
+          if (n >= 1 && n <= CH_DAY_COUNT && CH.completedDays.indexOf(n) < 0) {
+            CH.completedDays.push(n); added = true; changed = true;
+          }
+        });
+        if (added) CH.completedDays.sort(function (a, b) { return a - b; });
+      }
+      var curDay = Math.floor(Number(rc.currentDay));
+      if (curDay >= 1 && curDay <= CH_DAY_COUNT + 1 && curDay > CH.currentDay) { CH.currentDay = curDay; changed = true; }
+      if (rc.weekly && typeof rc.weekly === 'object') {
+        var wk = typeof rc.weekly.week === 'string' ? rc.weekly.week : '';
+        var myWk = chWeekStart();
+        if (wk === myWk && rc.weekly.ids && typeof rc.weekly.ids === 'object') {
+          if (!CH.weekly || CH.weekly.week !== myWk) { CH.weekly = { week: myWk, ids: {} }; changed = true; }
+          Object.keys(rc.weekly.ids).forEach(function (id) {
+            if (!CH_BY[id] || CH.graduated[id]) return;
+            var w = rc.weekly.ids[id] || {};
+            var cur = CH.weekly.ids[id];
+            var n = Math.floor(Number(w.n)) || 1, at = Number(w.at) || 0;
+            if (!cur || at > (Number(cur.at) || 0)) { CH.weekly.ids[id] = { n: n, at: at }; changed = true; }
+          });
+        }
+      }
+      if (rc.stats && typeof rc.stats === 'object') {
+        ['days', 'tries', 'correct'].forEach(function (k) {
+          var v = Math.floor(Number(rc.stats[k])) || 0;
+          if (v > (Number(CH.stats[k]) || 0)) { CH.stats[k] = v; changed = true; }
+        });
+      }
+      return changed;
+    }
+
+    /* ── 상대 폰 변경 받기 ── */
+    function applyRemote(data) {
+      if (!data || applying) return;
+      applying = true;
+      var changed = false, merging = !known;
+      try {
+        if (data.db && typeof data.db === 'object') changed = mergeDB(data.db, merging) || changed;
+        if (data.ch && typeof data.ch === 'object') changed = mergeCH(data.ch) || changed;
+        if (merging) markKnown();
+        if (changed) { saveDB(); chSave(); }
+      } finally { applying = false; }
+      if (changed) {
+        syncRefreshUI();
+        if (merging) pushNow();   /* 이 기기에만 있던 기록도 클라우드로 올려 합칩니다 */
+      }
+    }
+
+    /* 클라우드에 문서가 아직 없으면 이 기기의 기록으로 시작합니다 */
+    function bootstrap() {
+      markKnown();
+      pushNow();
+    }
+
+    function onSnap(snap) {
+      if (syncState === 'connecting' || syncState === 'idle') syncSetState('on');
+      if (!snap.exists) { bootstrap(); return; }
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;   /* 내가 방금 쓴 값 */
+      if (Date.now() - lastLocalAt < 1500) return;                   /* 아직 안 올라간 내 변경이 먼저 */
+      applyRemote(snap.data());
+    }
+
+    /* ── Firebase 불러오기 ── */
+    function loadScript(src) {
+      return new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = src; s.async = false;
+        s.onload = function () { res(); };
+        s.onerror = function () { rej(new Error('script ' + src)); };
+        document.head.appendChild(s);
+      });
+    }
+    function waitFirebase(ms) {
+      return new Promise(function (res) {
+        var t0 = Date.now();
+        var iv = setInterval(function () {
+          if (window.firebase && firebase.firestore && window.YNH_FIREBASE_CONFIG) { clearInterval(iv); res(true); }
+          else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
+        }, 200);
+      });
+    }
+    function loadFirebase() {
+      return waitFirebase(6000).then(function (ok) {
+        if (ok) return;
+        return loadScript('fb-config.js?v=3')
+          .then(function () { return loadScript('sdk/firebase-app-compat.js'); })
+          .then(function () { return loadScript('sdk/firebase-firestore-compat.js'); });
+      });
+    }
+
+    function start() {
+      if (started) return;
+      started = true;
+      if (!DEV) { syncSetState('denied'); return; }
+      syncSetState('connecting');
+      loadFirebase().then(function () {
+        if (!firebase.firestore) throw new Error('no firestore');
+        if (!firebase.apps.length) firebase.initializeApp(window.YNH_FIREBASE_CONFIG);
+        db = firebase.firestore();
+        ref = db.collection('today_study').doc('dictation_gayoon');
+        ref.onSnapshot(onSnap, fail);
+      }).catch(fail);
+    }
+
+    return {
+      start: start,
+      soon: soon,
+      push: pushNow,
+      state: function () { return syncState; },
+      deviceId: function () { return DEV; }
+    };
+  }
+  SYNC = createSync();
 
   /* 이어서 할 일차: 끝난 일차·낱말을 다 졸업한 일차는 완료로 넘긴다 */
   function chCompleteDay(day) {
@@ -3846,6 +4167,16 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       stopSeq: chNbStopSeq,
       seq: function () { return { on: NB.on, idx: NB.idx, token: NB.seq }; }
     };
+
+    /* 동기화 점검용 */
+    window.__SYNC__ = {
+      state: function () { return syncState; },
+      deviceId: function () { return SYNC ? SYNC.deviceId() : ''; },
+      push: function () { if (SYNC) SYNC.push(); },
+      start: function () { if (SYNC) SYNC.start(); }
+    };
+
+    if (SYNC) SYNC.start();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
