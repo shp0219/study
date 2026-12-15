@@ -1,0 +1,20 @@
+{
+  "name": "유니 화상영어 놀이터",
+  "short_name": "화상영어",
+  "description": "ESPE Beginner Book 1 — 예습 영상·수업 교재·복습 음원을 Lesson 1~12 순서대로",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/talk/",
+  "start_url": "/talk/",
+  "scope": "/talk/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffaf7",
+  "theme_color": "#fff2f6",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
