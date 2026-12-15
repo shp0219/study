@@ -493,7 +493,8 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none}
         h += '<button class="btn" type="button" data-act="complete" data-s="1">✓ 예습 완료</button>';
       }
     } else if (CS.step === 2) {
-      h += '<div class="barL"><b>교재를 다 봤어요</b><span>' + (D.audio.length ? '이제 음원으로 복습해요' : '이제 다시 읽어 봐요') + '</span></div>';
+      h += '<div class="barL"><b>교재를 다 봤어요</b><span>' + (D.audio.length ? '이제 음원으로 복습해요' : '이제 다시 읽어 봐요') +
+        (s.pre ? ' · <button class="undo" type="button" data-act="undo" data-s="1">예습 취소</button>' : '') + '</span></div>';
       h += '<button class="btn" type="button" data-act="step" data-s="3">3단계 복습 →</button>';
     } else {
       h += '<div class="barL"><b>' + (s.rev ? '복습 완료 ✓' : '오늘 복습 어땠어요?') + '</b><span>' +
