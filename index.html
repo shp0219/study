@@ -2509,6 +2509,7 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
   function chLoadState() {
     var base = { v: 2, graduated: {}, lastSeen: {},
                  completedDays: [], currentDay: 1,
+                 unGrad: {},
                  weekly: { week: chWeekStart(), ids: {} },
                  stats: { days: 0, tries: 0, correct: 0 } };
     var raw = null, d = null;
@@ -2525,6 +2526,11 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
       if (d.lastSeen && typeof d.lastSeen === 'object') {
         Object.keys(d.lastSeen).forEach(function (id) {
           if (CH_BY[id] && Number(d.lastSeen[id]) > 0) base.lastSeen[id] = Number(d.lastSeen[id]);
+        });
+      }
+      if (d.unGrad && typeof d.unGrad === 'object') {
+        Object.keys(d.unGrad).forEach(function (id) {
+          if (CH_BY[id] && Number(d.unGrad[id]) > 0) base.unGrad[id] = Number(d.unGrad[id]);
         });
       }
       if (d.weekly && typeof d.weekly === 'object' && d.weekly.ids && typeof d.weekly.ids === 'object') {
@@ -2739,9 +2745,26 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
           if (!CH_BY[id]) return;
           var g = rc.graduated[id] || {};
           var at = Number(g.at) || 0, by = (g.by === 'weekend') ? 'weekend' : 'pre';
+          if (!CH.unGrad) CH.unGrad = {};
+          if (at && at <= (Number(CH.unGrad[id]) || 0)) return;   /* 이 기기에서 졸업을 취소한 쪽이 더 최신 */
           var cur = CH.graduated[id];
           if (!cur) { CH.graduated[id] = { at: at, by: by }; changed = true; }
           else if (at > (Number(cur.at) || 0)) { cur.at = at; cur.by = by; changed = true; }
+          if (CH.unGrad[id]) { delete CH.unGrad[id]; changed = true; }
+        });
+      }
+      if (rc.unGrad && typeof rc.unGrad === 'object') {
+        Object.keys(rc.unGrad).forEach(function (id) {
+          if (!CH_BY[id]) return;
+          var t = Number(rc.unGrad[id]) || 0;
+          if (!(t > 0)) return;
+          if (!CH.unGrad) CH.unGrad = {};
+          if (t > (Number(CH.unGrad[id]) || 0)) { CH.unGrad[id] = t; changed = true; }
+          var g = CH.graduated[id];
+          if (g && t >= (Number(g.at) || 0)) {
+            delete CH.graduated[id]; changed = true;
+            if (CH.weekly && CH.weekly.ids) delete CH.weekly.ids[id];
+          }
         });
       }
       if (rc.lastSeen && typeof rc.lastSeen === 'object') {
@@ -2919,11 +2942,14 @@ input.answer.bad{border-color:#ffaec6;animation:shake .3s}
     if (!CH_BY[id]) return;
     CH.graduated[id] = { at: Date.now(), by: by === 'weekend' ? 'weekend' : 'pre' };
     delete CH.weekly.ids[id];
+    if (CH.unGrad) delete CH.unGrad[id];
     chSave();
   }
   function chUngraduate(id) {
     if (!CH_BY[id]) return;
     delete CH.graduated[id];
+    if (!CH.unGrad) CH.unGrad = {};
+    CH.unGrad[id] = Date.now();   /* 다른 폰에서 되살아나지 않게 취소 시각을 남긴다 */
     CH.lastSeen[id] = 1;
     chSave();
   }
