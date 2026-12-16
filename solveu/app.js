@@ -296,9 +296,11 @@
 
     b.units.forEach(function (u) {
       var p = (PROG[b.code] || {})[u.n] || {};
+      var rng = unitPageRange(u);
       html += '<div class="unit" data-unit="' + u.n + '" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
         '<div class="n">' + u.n + '</div>' +
-        '<div class="t">' + esc(u.title) + '</div>' +
+        '<div class="t"><span class="tt">' + esc(u.title) + '</span>' +
+        (rng ? '<span class="tr">' + esc(rng) + '</span>' : '') + '</div>' +
         (p.done ? '<span class="st">✓</span>' : '<span class="st todo">›</span>') +
         '</div>';
     });
@@ -407,6 +409,78 @@
     root.innerHTML = html;
   }
 
+  /* ───────── 책 쪽 고르기 (쪽 칩 · 쪽 목록) ───────── */
+  function pageNoText(page, i) { return (page && page.p) ? 'p.' + page.p : (i + 1) + '쪽'; }
+  function pageName(page, i) { return (page && (page.labelKo || page.label)) || ('쪽 ' + (i + 1)); }
+  function pageChipInner(page, i) {
+    if (page && page.p) return '<i>p.</i>' + page.p;
+    return (i + 1) + '<i class="suf">쪽</i>';
+  }
+  /* 이 쪽번호(p)가 실제 종이책 쪽인지 — 음원 파일 이름이 p24.mp3처럼 그 쪽번호를 담고 있으면 실제 책 쪽.
+     단어·문장을 한 쪽씩 묶어 만든 단원(스타터·그래머, 알파벳·문장 단원)은 파일 이름이 g0.mp3·u01_w.mp3라
+     p값이 책 쪽이 아니므로 숫자를 보여 주지 않는다. */
+  function pageNoIsBookPage(pg) {
+    var a = (pg && pg.audio) || '';
+    var m = /\/p(\d+)\.(mp3|m4a|ogg)$/i.exec(a);
+    return !!(m && +m[1] === pg.p);
+  }
+  /* 단원의 책 쪽 범위 — 실제 쪽번호가 있으면 'p.24~33 · 10쪽', 없으면 '이북 10쪽' */
+  function unitPageRange(u) {
+    var pages = u.pages || [];
+    if (pages.length < 2) return '';
+    var ps = pages.filter(function (p) {
+      return typeof p.p === 'number' && p.p > 0 && pageNoIsBookPage(p);
+    }).map(function (p) { return p.p; });
+    if (ps.length === pages.length) {
+      var min = Math.min.apply(null, ps), max = Math.max.apply(null, ps);
+      return 'p.' + min + (max !== min ? '~' + max : '') + ' · ' + pages.length + '쪽';
+    }
+    return '이북 ' + pages.length + '쪽';
+  }
+  /* 활성 칩이 가운데로 오게 가로 스크롤 (페이지 세로 스크롤은 건드리지 않음) */
+  function centerChip(pick) {
+    if (!pick) return;
+    var on = $('.chip.on', pick);
+    if (!on) return;
+    var d = on.getBoundingClientRect().left - pick.getBoundingClientRect().left;
+    pick.scrollLeft = Math.max(0, pick.scrollLeft + d - (pick.clientWidth - on.offsetWidth) / 2);
+  }
+  /* 아래에서 올라오는 쪽 목록 시트 */
+  var sheetEl = null;
+  function closePageSheet() {
+    if (sheetEl) { sheetEl.parentNode && sheetEl.parentNode.removeChild(sheetEl); sheetEl = null; }
+  }
+  function openPageSheet(u, onPick) {
+    closePageSheet();
+    var rows = (u.pages || []).map(function (pg, i) {
+      return '<button class="row' + (i === ebState.page ? ' on' : '') + '" data-i="' + i + '"' +
+        (i === ebState.page ? ' aria-current="true"' : '') + '>' +
+        '<span class="no">' + (i + 1) + '쪽</span>' +
+        '<span class="lb">' + esc(pageNoText(pg, i) + ' · ' + pageName(pg, i)) + '</span>' +
+        '</button>';
+    }).join('');
+    var el = document.createElement('div');
+    el.className = 'pgsheet';
+    el.innerHTML = '<div class="sh">' +
+      '<div class="shh"><b>📖 책 쪽 고르기</b><button class="x" aria-label="닫기">✕</button></div>' +
+      '<div class="list">' + rows + '</div></div>';
+    document.body.appendChild(el);
+    sheetEl = el;
+
+    var list = $('.list', el);
+    el.addEventListener('click', function (e) { if (e.target === el) closePageSheet(); });
+    $('.x', el).addEventListener('click', closePageSheet);
+    $$('.row', el).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = +btn.dataset.i;
+        closePageSheet();
+        if (i !== ebState.page) onPick(i);
+      });
+    });
+    var act = $('.row.on', el);
+    if (act && list) list.scrollTop = Math.max(0, act.offsetTop - list.clientHeight / 2 + act.offsetHeight / 2);
+  }
+
   /* ───────── 이북 ───────── */
   var ebState = { key: null, page: 0, showMean: false, auto: false, follow: false, chain: false };
   var playing = null;   // {kind:'page'|'word'|'sent', i}
@@ -442,16 +516,30 @@
       '<button class="btn sm' + (ebState.auto ? ' pri' : '') + '" id="ebAuto">자동 넘김</button>' +
       '</div>';
 
+    // 쪽 고르기 칩 — 한 번에 원하는 책 쪽으로 이동
+    if (total > 1) {
+      html += '<div class="pgpick' + (total <= 4 ? ' few' : '') + '" id="ebPick" role="group" aria-label="책 쪽 바로 고르기">' +
+        u.pages.map(function (pg, i) {
+          return '<button class="chip' + (i === ebState.page ? ' on' : '') + '" data-i="' + i + '"' +
+            (i === ebState.page ? ' aria-current="true"' : '') +
+            ' aria-label="' + esc((i + 1) + '쪽 · ' + pageNoText(pg, i) + ' ' + pageName(pg, i)) + '">' +
+            pageChipInner(pg, i) + '</button>';
+        }).join('') + '</div>';
+    }
+
     html += '<div class="page pop" id="ebPage" style="margin-top:11px">' + pageInner(u, page, ebState) + '</div>';
 
     html += '<div class="pbar">' +
       '<button class="pv" id="ebPrev"' + (ebState.page === 0 ? ' disabled' : '') + '>‹</button>' +
-      '<div class="cnt"><b>' + (ebState.page + 1) + '</b> / ' + total + ' 쪽</div>' +
+      (total > 1
+        ? '<button class="pick" id="ebPickBtn" aria-label="책 쪽 목록에서 고르기"><span><b>' + (ebState.page + 1) + '</b> / ' + total + ' 쪽</span><span class="caret">▾</span></button>'
+        : '<div class="cnt"><b>' + (ebState.page + 1) + '</b> / ' + total + ' 쪽</div>') +
       '<button class="pv" id="ebNext"' + (ebState.page === total - 1 ? ' disabled' : '') + '>›</button>' +
       '</div>';
 
     root.innerHTML = html;
     bindEbook(root, b, u, page);
+    if (total > 1) centerChip($('#ebPick'));
     if (ebState.chain) {
       ebState.chain = false;
       setTimeout(function () { playPage(); }, 260);
@@ -540,6 +628,21 @@
     $('#ebNext').addEventListener('click', function () {
       if (ebState.page < u.pages.length - 1) { ebState.auto = false; ebState.page++; savePage(false); }
     });
+
+    // 쪽 칩 · 쪽 목록으로 바로 이동 (자동 넘김·재생 중인 소리는 정리하고 진행률 저장)
+    function jumpTo(i) {
+      ebState.page = i;
+      ebState.auto = false;
+      savePage(false);
+    }
+    $$('#ebPick .chip').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var i = +el.dataset.i;
+        if (i !== ebState.page) jumpTo(i);
+      });
+    });
+    var pickBtn = $('#ebPickBtn');
+    if (pickBtn) pickBtn.addEventListener('click', function () { openPageSheet(u, jumpTo); });
 
     function savePage(chain) {
       stopAudio();
@@ -1295,5 +1398,6 @@
 
   /* 시작 */
   window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', closePageSheet);
   route();
 })();
