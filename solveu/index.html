@@ -307,5 +307,13 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
 
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script>
+/* 서비스 워커 등록 (오프라인에서도 앱이 열리도록) */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
