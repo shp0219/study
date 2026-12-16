@@ -741,9 +741,9 @@
     }
     var c = deck[cardState.i];
 
-    var html = '<div class="fcwrap"><div class="fc' + (cardState.flip ? ' flip' : '') + '" id="fc" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
+    var html = '<div class="fcwrap"><div class="fc k-' + c.kind + (cardState.flip ? ' flip' : '') + '" id="fc" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
       '<div class="face front">' +
-      '<span class="hint">' + esc(c.hint) + '</span>' +
+      '<span class="hint">' + (c.kind === 'sound' ? '이 글자, 어떻게 읽을까?' : esc(c.hint)) + '</span>' +
       '<span class="word">' + esc(c.front) + '</span>' +
       '<span class="tip">카드를 누르면 뒤집혀요</span>' +
       '</div>' +
