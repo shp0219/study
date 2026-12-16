@@ -860,6 +860,20 @@
   function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
   function shuffle(r, arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+  function sentenceAudioMap(u) {
+    var map = {};
+    (u.pages || []).forEach(function (p) {
+      if (!p.audio || !p.sents || !p.sents.length || !p.st || !p.st.length) return;
+      p.sents.forEach(function (s, i) {
+        var k = String(s.e).toLowerCase();
+        if (map[k]) return;
+        if (p.st[i] == null) return;
+        map[k] = { src: p.audio, start: p.st[i], stop: (p.se && p.se[i] != null ? p.se[i] + 0.12 : p.st[i] + 3) };
+      });
+    });
+    return map;
+  }
+
   function buildQuiz(b, u) {
     var r = rng(hash(b.code + ':' + u.n));
     var map = wordAudioMap(u);
@@ -919,8 +933,8 @@
         letters: shuffle(r, w.w.split('')) });
     });
 
-    // 6) 문장 뜻 고르기 / 문장 듣기
-    if (u.sents && u.sents.length >= 2) {
+    // 6) 문장 뜻 고르기 / 문장 듣기 (읽기 단원은 한글이 발음 안내라 뜻 문제는 건너뜀)
+    if (u.sents && u.sents.length >= 2 && u.kind !== 'reading') {
       var s = pick(r, u.sents);
       var others = shuffle(r, u.sents.filter(function (x) { return x.e !== s.e; })).slice(0, 3);
       if (others.length === 3 && s.k) {
@@ -933,6 +947,27 @@
       var sOthers = shuffle(r, u.sounds.filter(function (x) { return x.s !== snd.s; })).slice(0, 3);
       if (sOthers.length === 3) {
         items.push({ type: 'sound', q: '이 글자 덩어리의 소리는?', big: snd.s, options: shuffle(r, [snd.k].concat(sOthers.map(function (x) { return x.k; }))), answer: snd.k });
+      }
+    }
+
+    // 8) 문장만 있는 단원(읽기·파닉스 문장 단원)은 문장 문제로 더 채웁니다
+    if (items.length < 8 && u.sents && u.sents.length >= 4) {
+      var sa = sentenceAudioMap(u);
+      var pool = u.sents.filter(function (s) { return s.e; });
+      var seq = shuffle(r, pool);
+      var k = 0;
+      while (items.length < 8 && k < seq.length) {
+        var s2 = seq[k++];
+        var others2 = shuffle(r, pool.filter(function (x) { return x.e !== s2.e; })).slice(0, 3);
+        if (others2.length < 3) continue;
+        var seg = sa[String(s2.e).toLowerCase()];
+        if (!seg) continue;
+        items.push({
+          type: 'sentlisten', q: '문장을 듣고 맞는 문장을 골라요',
+          seg: seg, say: s2.e,
+          options: shuffle(r, [s2.e].concat(others2.map(function (x) { return x.e; }))),
+          answer: s2.e, hint: s2.k || ''
+        });
       }
     }
 
@@ -981,7 +1016,7 @@
 
     if (it.big) html += '<div class="qq"><span class="' + (/[a-zA-Z]/.test(it.big) ? 'en' : 'kr') + '">' + esc(it.big) + '</span></div>';
 
-    if (it.type === 'listen' || it.type === 'dict') {
+    if (it.type === 'listen' || it.type === 'dict' || it.type === 'sentlisten') {
       html += '<div style="margin-top:10px"><button class="btn pri" id="wbSay">🔊 소리 듣기</button></div>';
     }
     if (it.type === 'mean' || it.type === 'sentmean' || it.type === 'spell') {
@@ -1029,7 +1064,7 @@
     var s1 = $('#wbSay'), s2 = $('#wbSay2');
     if (s1) s1.addEventListener('click', sayIt);
     if (s2) s2.addEventListener('click', sayIt);
-    if ((it.type === 'listen' || it.type === 'dict') && !answered) setTimeout(sayIt, 320);
+    if ((it.type === 'listen' || it.type === 'dict' || it.type === 'sentlisten') && !answered) setTimeout(sayIt, 320);
 
     function answer(ok, picked, extra) {
       wbState.answered[wbState.idx] = Object.assign({ ok: ok, picked: picked }, extra || {});
