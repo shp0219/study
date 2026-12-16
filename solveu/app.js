@@ -27,6 +27,10 @@
     });
   }
 
+  /* 한글 표기가 '발음'인 교재(파닉스)와 '뜻'인 교재를 구분 — 화면 문구를 데이터에 맞춘다 */
+  function isPron(b) { return !!(b && b.mode === 'pron'); }
+  function koWord(b) { return isPron(b) ? '발음' : '뜻'; }
+
   /* ───────── 저장 ───────── */
   var K_PROG = 'sv.v1.prog', K_LAST = 'sv.v1.last', K_RATE = 'sv.v1.rate';
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -236,7 +240,7 @@
     var html = '';
     html += '<section class="hero pop">' +
       '<p class="big">가윤이의 저절로 교재 놀이터 🍎</p>' +
-      '<div class="sm">교재를 고르고 단원을 누르면 <b>이북 · 음원 · 카드 · 워크북</b>이 한 화면에 이어져요.</div>' +
+      '<div class="sm">교재를 고르고 단원을 누르면 <b>이북 · 음원 · 카드 · 워크북</b>에 <b>원본 PDF 자료</b>까지 이어져요.</div>' +
       '<div class="row">' +
       '<a class="btn pri" href="' + nextHref + '">▶ 이어서 하기</a>' +
       '<a class="btn" href="#/all/audio">🎧 전체 음원</a>' +
@@ -268,7 +272,7 @@
       '</div>';
 
     html += '<div style="height:8px"></div><div class="sm" style="text-align:center;font-size:.6rem;color:#b9b0cf;line-height:1.6;padding:8px 10px">' +
-      '음원·단어·음가는 쏠뷰(solveu.co.kr) 공개 자료를 그대로 씁니다.<br>가정 학습용으로만 사용해 주세요.</div>';
+      '음원·단어·음가와 원본 PDF는 쏠뷰(solveu.co.kr) 자료를 그대로 씁니다.<br>가정 학습용으로만 사용해 주세요.</div>';
 
     main.innerHTML = html;
   }
@@ -303,6 +307,15 @@
         '</div>';
     });
     html += '<div style="height:6px"></div>';
+
+    if (hasRes(b)) {
+      var allRes = b.res.filter(function (x) { return !x.u; });
+      var perUnit = b.res.filter(function (x) { return !!x.u; }).length;
+      html += '<div class="sec-t" style="margin-top:16px"><span class="em">📄</span>원본 PDF 자료</div>';
+      allRes.forEach(function (it) { html += resRow(b, it); });
+      if (perUnit) html += '<div class="card" style="font-size:.66rem;color:#7a7095;line-height:1.6;padding:12px 14px">' +
+        '단원별 PDF <b>' + perUnit + '개</b>는 각 단원을 열고 <b>📄 자료</b> 탭에서 볼 수 있어요.</div>';
+    }
 
     main.innerHTML = html;
     $$('.unit', main).forEach(function (el) {
@@ -344,6 +357,7 @@
     html += '<div class="tabs">' +
       tabBtn('ebook', '📖', '이북') + tabBtn('audio', '🎧', '음원') +
       tabBtn('cards', '🃏', '카드') + tabBtn('workbook', '✏️', '워크북') +
+      (hasRes(b) ? tabBtn('res', '📄', '자료') : '') +
       '</div><div id="tabBody"></div>';
 
     main.innerHTML = html;
@@ -365,12 +379,42 @@
     if (VIEW.tab === 'audio') renderAudioTab(body, b, u);
     else if (VIEW.tab === 'cards') renderCardsTab(body, b, u);
     else if (VIEW.tab === 'workbook') renderWorkbook(body, b, u);
+    else if (VIEW.tab === 'res' && hasRes(b)) renderResTab(body, b, u);
     else renderEbook(body, b, u);
   }
 
   function tabBtn(k, e, t) {
     return '<button data-tab="' + k + '" class="' + (VIEW.tab === k ? 'on' : '') + '">' +
       '<span class="e">' + e + '</span>' + t + '</button>';
+  }
+
+  /* ───────── 원본 PDF 자료 (쏠뷰 선생님 자료) ───────── */
+  function hasRes(b) { return !!(b && b.res && b.res.length); }
+
+  function resRow(b, it) {
+    var sub = 'PDF' + (it.u ? ' · Unit ' + it.u : ' · 전체');
+    return '<a class="resrow" href="' + esc(it.f) + '" target="_blank" rel="noopener" ' +
+      'style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;' +
+      'box-shadow:0 2px 8px rgba(80,60,140,.08);text-decoration:none;color:#352c52">' +
+      '<span style="font-size:1.1rem">📄</span>' +
+      '<span style="flex:1;min-width:0"><b style="display:block;font-size:.8rem;line-height:1.35">' + esc(it.t) + '</b>' +
+      '<span style="font-size:.62rem;color:#8d83ab">' + esc(sub) + '</span></span>' +
+      '<span style="color:#7b6bb5;font-weight:700;font-size:.72rem;white-space:nowrap">열기 ›</span></a>';
+  }
+
+  function renderResTab(root, b, u) {
+    var mine = b.res.filter(function (x) { return x.u === u.n; });
+    var all = b.res.filter(function (x) { return !x.u; });
+    var html = '<div class="sec-t"><span class="em">📄</span>' + esc(b.short) + ' Unit ' + u.n + ' 원본 자료</div>';
+    html += '<div class="card" style="font-size:.66rem;color:#7a7095;line-height:1.6;padding:12px 14px">' +
+      '쏠뷰 자료실의 원본 PDF예요. 누르면 새 창에서 열리고, 오른쪽 위 <b>↓</b>로 저장하거나 그대로 인쇄할 수 있어요.</div>';
+    if (!mine.length && !all.length) html += '<div class="card empty">이 단원은 준비된 자료가 없어요.</div>';
+    mine.forEach(function (it) { html += resRow(b, it); });
+    if (all.length) {
+      html += '<div class="sec-t" style="margin-top:14px"><span class="em">📁</span>교재 전체 자료</div>';
+      all.forEach(function (it) { html += resRow(b, it); });
+    }
+    root.innerHTML = html;
   }
 
   /* ───────── 이북 ───────── */
@@ -409,7 +453,7 @@
       '</div>';
 
     html += '<div class="mini three">' +
-      '<button class="btn sm" id="ebMean">' + (ebState.showMean ? '🙈 뜻 가리기' : '👀 뜻 보기') + '</button>' +
+      '<button class="btn sm" id="ebMean">' + (ebState.showMean ? '🙈 ' + koWord(b) + ' 가리기' : '👀 ' + koWord(b) + ' 보기') + '</button>' +
       '<button class="btn sm' + (ebState.follow ? ' pri' : '') + '" id="ebFollow">🔁 따라 읽기</button>' +
       '<button class="btn sm' + (ebState.auto ? ' pri' : '') + '" id="ebAuto">' + (ebState.auto ? '⏹ 자동 넘김' : '⏭ 자동 넘김') + '</button>' +
       '</div>';
@@ -522,7 +566,7 @@
 
     $('#ebMean').addEventListener('click', function () {
       ebState.showMean = !ebState.showMean;
-      $('#ebMean').textContent = ebState.showMean ? '🙈 뜻 가리기' : '👀 뜻 보기';
+      $('#ebMean').textContent = ebState.showMean ? '🙈 ' + koWord(b) + ' 가리기' : '👀 ' + koWord(b) + ' 보기';
       redraw();
     });
 
@@ -717,13 +761,14 @@
       });
     }
     var map = wordAudioMap(u);
+    var ko = koWord(b);
     u.words.slice(0, 24).forEach(function (w) {
       var a = map[w.w.toLowerCase()];
-      deck.push({ kind: 'word', front: w.w, back: w.m || '', hint: '단어', say: w.w, seg: (a && !a.whole) ? a : null });
+      deck.push({ kind: 'word', front: w.w, back: w.m || '', hint: ko, say: w.w, seg: (a && !a.whole) ? a : null });
     });
     if (!u.words.length && u.sents.length) {
       u.sents.slice(0, 12).forEach(function (s) {
-        deck.push({ kind: 'sent', front: s.e, back: s.k || '', hint: '문장', say: s.e });
+        deck.push({ kind: 'sent', front: s.e, back: s.k || '', hint: ko === '발음' ? '발음' : '문장', say: s.e });
       });
     }
     return deck;
@@ -879,8 +924,15 @@
     var map = wordAudioMap(u);
     var words = u.words.filter(function (w) { return w.w && w.m; });
     var items = [];
+    var pron = isPron(b);                       // 파닉스 = 한글이 발음
+    var ko = koWord(b);                          // '발음' / '뜻'
     var allMean = [];
-    BOOKS.forEach(function (bb) { bb.units.forEach(function (uu) { uu.words.forEach(function (w) { if (w.m) allMean.push(w.m); }); }); });
+    BOOKS.forEach(function (bb) {
+      if (isPron(bb) !== pron) return;           // 발음 교재 문제에는 발음만, 뜻 교재 문제에는 뜻만 보기로
+      bb.units.forEach(function (uu) { uu.words.forEach(function (w) { if (w.m) allMean.push(w.m); }); });
+    });
+    if (!allMean.length) u.words.forEach(function (w) { if (w.m) allMean.push(w.m); });
+    var hintLabel = pron ? '발음' : '힌트';
 
     function distractMean(correct) {
       var out = [], guard = 0;
@@ -901,40 +953,40 @@
         type: 'listen', q: '소리를 듣고 맞는 단어를 골라요',
         seg: { src: a.src, start: a.start, stop: a.stop },
         options: shuffle(r, [w.w].concat(others.map(function (x) { return x.w; }))),
-        answer: w.w, hint: w.m
+        answer: w.w, hint: w.m, hintLabel: hintLabel
       });
     });
 
-    // 2) 뜻 고르기
+    // 2) 한글 고르기 (뜻 / 발음)
     shuffle(r, words).slice(0, 2).forEach(function (w) {
       if (!w.m) return;
       var opts = shuffle(r, [w.m].concat(distractMean(w.m)));
-      items.push({ type: 'mean', q: '이 단어의 뜻은 무엇일까요?', big: w.w, options: opts, answer: w.m, say: w.w, seg: (map[w.w.toLowerCase()] && !map[w.w.toLowerCase()].whole) ? map[w.w.toLowerCase()] : null });
+      items.push({ type: 'mean', q: '이 단어의 ' + ko + '은 무엇일까요?', big: w.w, options: opts, answer: w.m, say: w.w, seg: (map[w.w.toLowerCase()] && !map[w.w.toLowerCase()].whole) ? map[w.w.toLowerCase()] : null });
     });
 
-    // 3) 뜻 보고 단어 고르기
+    // 3) 한글 보고 단어 고르기
     shuffle(r, words).slice(0, 2).forEach(function (w) {
       var others = shuffle(r, words.filter(function (x) { return x.w !== w.w; })).slice(0, 3);
       if (others.length < 3) return;
-      items.push({ type: 'word', q: '이 뜻에 맞는 단어를 골라요', big: w.m, options: shuffle(r, [w.w].concat(others.map(function (x) { return x.w; }))), answer: w.w, hint: '' });
+      items.push({ type: 'word', q: '이 ' + ko + '에 맞는 단어를 골라요', big: w.m, options: shuffle(r, [w.w].concat(others.map(function (x) { return x.w; }))), answer: w.w, hint: '' });
     });
 
     // 4) 받아쓰기(듣고 쓰기)
     var dict = withAudio.slice(0, 2);
     dict.forEach(function (w) {
       var a = map[w.w.toLowerCase()];
-      items.push({ type: 'dict', q: '듣고 그대로 써 보세요', seg: { src: a.src, start: a.start, stop: a.stop }, answer: w.w, hint: w.m, say: w.w });
+      items.push({ type: 'dict', q: '듣고 그대로 써 보세요', seg: { src: a.src, start: a.start, stop: a.stop }, answer: w.w, hint: w.m, hintLabel: hintLabel, say: w.w });
     });
 
     // 5) 철자 조립
     var spell = words.filter(function (w) { return w.w.replace(/\s/g, '').length >= 2 && w.w.length <= 12; });
     shuffle(r, spell).slice(0, 1).forEach(function (w) {
-      items.push({ type: 'spell', q: '글자를 순서대로 눌러 단어를 만들어요', answer: w.w, hint: w.m, say: w.w,
+      items.push({ type: 'spell', q: '글자를 순서대로 눌러 단어를 만들어요', answer: w.w, hint: w.m, hintLabel: hintLabel, say: w.w,
         letters: shuffle(r, w.w.split('')) });
     });
 
-    // 6) 문장 뜻 고르기 / 문장 듣기 (읽기 단원은 한글이 발음 안내라 뜻 문제는 건너뜀)
-    if (u.sents && u.sents.length >= 2 && u.kind !== 'reading') {
+    // 6) 문장 뜻 고르기 (한글이 발음인 파닉스·읽기 단원은 건너뜀)
+    if (u.sents && u.sents.length >= 2 && u.kind !== 'reading' && !pron) {
       var s = pick(r, u.sents);
       var others = shuffle(r, u.sents.filter(function (x) { return x.e !== s.e; })).slice(0, 3);
       if (others.length === 3 && s.k) {
@@ -1047,7 +1099,7 @@
     }
 
     html += '<div class="fb' + (answered ? (answered.ok ? ' ok' : ' no') : '') + '" id="wbFb">' +
-      (answered ? (answered.ok ? '정답이에요! 👍' : '아쉬워요. 정답은 ' + esc(it.answer)) + (it.hint ? '<span class="hintline">힌트: ' + esc(it.hint) + '</span>' : '') : '') +
+      (answered ? (answered.ok ? '정답이에요! 👍' : '아쉬워요. 정답은 ' + esc(it.answer)) + (it.hint ? '<span class="hintline">' + (it.hintLabel || '힌트') + ': ' + esc(it.hint) + '</span>' : '') : '') +
       '</div>';
 
     if (answered) {
