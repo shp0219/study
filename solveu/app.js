@@ -120,16 +120,22 @@
     } catch (e) { return false; }
   }
 
-  /* 단어별 음원 구간(교재 음원의 단어 타임코드 이용) */
+  /* 단어별 음원 구간(교재 음원의 단어 타임코드 이용, 글자별 음원 파일 w.a 포함) */
   function wordAudioMap(unit) {
     var map = {};
     unit.pages.forEach(function (p) {
-      if (!p.audio || !p.words || !p.words.length) return;
+      if (!p.words || !p.words.length) return;
       var wt = p.wt || [];
       p.words.forEach(function (w, i) {
         var key = w.w.toLowerCase();
         if (map[key]) return;
-        if (wt.length) {
+        if (w.a) {
+          // 글자 하나에 전용 MP3가 있는 경우(ph1 Unit 1 알파벳 음가 등)
+          map[key] = { src: w.a, start: 0, stop: null, m: w.m };
+          return;
+        }
+        if (!p.audio) return;
+        if (wt.length && wt[i] != null) {
           var s = wt[i];
           var e = (wt[i + 1] != null ? wt[i + 1] - 0.12 : (s + 2.6));
           map[key] = { src: p.audio, start: s, stop: e, m: w.m };
@@ -139,6 +145,18 @@
       });
     });
     return map;
+  }
+
+  /* 알파벳 한 글자 음가 MP3 찾기 (ph1 Unit 1의 words[].a) — 음가 카드에서도 파일로 재생 */
+  var LETTER_AUDIO = null;
+  function letterAudioMap() {
+    if (LETTER_AUDIO) return LETTER_AUDIO;
+    LETTER_AUDIO = {};
+    var u1 = BY.ph1 ? BY.ph1.units.filter(function (x) { return x.n === 1; })[0] : null;
+    if (u1) (u1.words || []).forEach(function (w) {
+      if (w.a) LETTER_AUDIO[String(w.w).toLowerCase()] = { src: w.a, start: 0, stop: null };
+    });
+    return LETTER_AUDIO;
   }
 
   function playWord(unit, w, map, rate) {
@@ -409,10 +427,11 @@
     var rate = RATE;
 
     var html = '';
+    var wordAudioCnt = (page.words || []).filter(function (w) { return !!w.a; }).length;
 
     html += '<div class="playbar">' +
       '<button class="pp" id="ebPlay">' + (playing && playing.kind === 'page' ? '❚❚' : '▶') + '</button>' +
-      '<div class="info"><b>' + (page.audio ? (pageAudioLabel(page)) : '이 쪽은 소리 없이 익혀요') + '</b>' +
+      '<div class="info"><b>' + (page.audio ? (pageAudioLabel(page)) : (wordAudioCnt ? '글자 소리 · ' + wordAudioCnt + '개' : '이 쪽은 소리 없이 익혀요')) + '</b>' +
       '<span id="ebPos">' + (u.n === 1 && b.code === 'ph1' ? '글자를 누르면 소리를 들려줘요' : '단어를 누르면 그 단어만 들려줘요') + '</span></div>' +
       '<button class="rate" id="ebRate">' + rate.toFixed(1) + '×</button>' +
       '</div>';
@@ -575,22 +594,34 @@
     function playPage() {
       if (ebState.follow && page.audio && page.wt && page.wt.length && page.words && page.words.length) return playFollow();
       if (!page.audio) {
-        // 소리 없는 쪽(알파벳 등): 글자를 하나씩 읽어 줌
+        // 한 쪽 음원이 없는 경우(알파벳 등): 글자별 MP3가 있으면 파일로, 없으면 TTS로 하나씩
         var words = (page.words || []).map(function (w) { return w.w; });
         if (!words.length && u.sounds) words = u.sounds.map(function (s) { return s.s; });
         if (!words.length) return;
+        var wmap = wordAudioMap(u);
+        var smap = letterAudioMap();
         playing = { kind: 'page' };
         setPP(true);
         (function seq(i) {
+          if (!playing || playing.kind !== 'page') return;
           if (i >= words.length) {
             playing = null; setPP(false);
+            $$('#ebPage .wd').forEach(function (x) { x.classList.remove('on'); });
             if (ebState.auto) nextPage();
             return;
           }
-          speak(String(words[i]).replace(/-/g, ' '), RATE);
+          var wd = String(words[i]).replace(/-/g, ' ');
+          var a = wmap[wd.toLowerCase()] || smap[wd.toLowerCase()];
           var el = $('#ebPos');
           if (el) el.textContent = words[i];
-          setTimeout(function () { seq(i + 1); }, 1150);
+          $$('#ebPage .wd').forEach(function (x, j) { x.classList.toggle('on', j === i); });
+          if (a && a.src) {
+            play({ src: a.src, start: a.start || 0, stopAt: a.stop, rate: RATE,
+              endCb: function () { setTimeout(function () { seq(i + 1); }, 260); } });
+          } else {
+            speak(wd, RATE);
+            setTimeout(function () { seq(i + 1); }, 1150);
+          }
         })(0);
         return;
       }
@@ -653,9 +684,16 @@
   function renderAudioTab(root, b, u) {
     var tracks = [];
     u.pages.forEach(function (p, i) {
-      if (!p.audio) return;
-      tracks.push({ i: i, t: 'p.' + (p.p || 1) + ' · ' + (p.labelKo || p.label), d: (p.words.length ? '단어 ' + p.words.length + '개' : (p.sents.length ? '문장 ' + p.sents.length + '개' : '')),
-        src: p.audio, words: p.words, sents: p.sents, wt: p.wt, st: p.st });
+      if (p.audio) {
+        tracks.push({ i: i, t: 'p.' + (p.p || 1) + ' · ' + (p.labelKo || p.label), d: (p.words.length ? '단어 ' + p.words.length + '개' : (p.sents.length ? '문장 ' + p.sents.length + '개' : '')),
+          src: p.audio, words: p.words, sents: p.sents, wt: p.wt, st: p.st });
+        return;
+      }
+      // 글자별 전용 MP3가 있는 쪽(ph1 Unit 1 알파벳 음가): 한 글자씩 트랙으로
+      (p.words || []).forEach(function (w) {
+        if (!w.a) return;
+        tracks.push({ i: i, t: w.w + ' · ' + (w.m || '글자 소리'), d: '글자 소리', src: w.a, words: [w], wt: [0] });
+      });
     });
     if (u.audio && u.audio.word && !tracks.length) tracks.push({ i: 0, t: '단어 음원', d: '', src: u.audio.word, words: u.words, wt: u.wt });
     if (u.audio && u.audio.sent) tracks.push({ i: 99, t: '문장 음원', d: '문장 ' + u.sents.length + '개', src: u.audio.sent, sents: u.sents, st: u.st });
@@ -723,18 +761,21 @@
     var deck = [];
     var uwords = (u.words || []).map(function (w) { return w.w; });
     if (u.sounds && u.sounds.length) {
+      var la = letterAudioMap();
       u.sounds.forEach(function (s) {
         var letters = String(s.s).replace(/-/g, '').toLowerCase();
         var ex = uwords.filter(function (w) { return String(w).toLowerCase().indexOf(letters) >= 0; }).slice(0, 3);
         if (ex.length < 3) {
           uwords.forEach(function (w) { if (ex.length < 3 && ex.indexOf(w) < 0) ex.push(w); });
         }
-        deck.push({ kind: 'sound', front: s.s, back: s.k, hint: '글자 소리', say: String(s.s).replace(/-/g, ' '), ex: ex });
+        deck.push({ kind: 'sound', front: s.s, back: s.k, hint: '글자 소리', say: String(s.s).replace(/-/g, ' '), ex: ex,
+          seg: la[String(s.s).toLowerCase()] || null });
       });
     }
     var map = wordAudioMap(u);
     var ko = koWord(b);
-    u.words.slice(0, 24).forEach(function (w) {
+    var wordSlice = (b.code === 'ph1' && u.n === 1) ? u.words : u.words.slice(0, 24);
+    wordSlice.forEach(function (w) {
       var a = map[w.w.toLowerCase()];
       deck.push({ kind: 'word', front: w.w, back: w.m || '', hint: ko, say: w.w, seg: (a && !a.whole) ? a : null });
     });
@@ -791,7 +832,11 @@
     function redraw() { renderCardsTab(root, b, u); }
     function say() {
       var cc = cardState.deck[cardState.i];
-      if (cc.kind === 'sound') { speak(cc.front.replace(/-/g, ' '), RATE); return; }
+      if (cc.kind === 'sound') {
+        if (cc.seg && cc.seg.src) { play({ src: cc.seg.src, start: cc.seg.start || 0, stopAt: cc.seg.stop, rate: RATE }); return; }
+        speak(cc.front.replace(/-/g, ' '), RATE);
+        return;
+      }
       if (cc.seg) play({ src: cc.seg.src, start: cc.seg.start, stopAt: cc.seg.stop, rate: RATE });
       else speak(cc.say || cc.front, RATE);
     }
@@ -1186,7 +1231,10 @@
     }).join('') + '</div>';
     html += '<div class="sec-t"><span class="em">🎧</span>' + esc(b.title) + ' · ' + b.units.length + '단원</div>';
     b.units.forEach(function (u) {
-      var n = (u.pages.filter(function (p) { return p.audio; }).length) + (u.audio && u.audio.sent && !u.pages.length ? 2 : 0);
+      var n = u.pages.reduce(function (c, p) {
+        if (p.audio) return c + 1;
+        return c + (p.words || []).filter(function (w) { return !!w.a; }).length;
+      }, 0) + (u.audio && u.audio.sent && !u.pages.length ? 2 : 0);
       html += '<div class="trk" data-u="' + u.n + '">' +
         '<div class="pl">' + u.n + '</div>' +
         '<div class="mid"><div class="t">Unit ' + u.n + ' · ' + esc(u.title) + '</div>' +

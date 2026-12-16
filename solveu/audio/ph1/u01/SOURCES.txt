@@ -1,0 +1,61 @@
+저절로 파닉스 1 · Unit 1 알파벳 음가 음원 출처
+Orenda Project · Phonics Studio (https://github.com/Orenda-Project/phonics-studio)
+public/voices/us 미국식 여성 보이스 테이크 · AUDIO-LICENSES.md에서 재사용 허용된 모델만 사용
+(Kokoro Apache-2.0, Chatterbox MIT, CosyVoice3 Apache-2.0; Human teacher/Jugnu/ElevenLabs/VC 테이크 제외)
+
+A: /æ/ · Kokoro af_heart · IPA /ææ/
+   - us/short-a/1.mp3  [Kokoro / af_heart / text='/ææ/' / close=42 / top=False]
+B: /b/ · Kokoro af_river · IPA /bə/
+   - us/stop-b/1.mp3  [Kokoro / af_river / text='/bə/' / close=41 / top=False]
+C: /k/ + 0.25s + /s/ · Kokoro af_river
+   - us/stop-ck/1.mp3  [Kokoro / af_river / text='/kə/' / close=33 / top=False]
+   - us/cons-s/2.mp3  [Kokoro / af_river / text='/ssss/' / close=43 / top=True]
+D: /d/ · Kokoro af_heart · IPA /də/
+   - us/stop-d/1.mp3  [Kokoro / af_heart / text='/də/' / close=40 / top=False]
+E: /ɛ/ · Kokoro af_river · IPA /ɛ/
+   - us/short-e/2.mp3  [Kokoro / af_river / text='/ɛ/' / close=40 / top=False]
+F: /f/ · Kokoro af_nicole · IPA /ffff/
+   - us/cons-f/2.mp3  [Kokoro / af_nicole / text='/ffff/' / close=36 / top=False]
+G: /g/ + 0.25s + /dʒ/ · Kokoro af_river + af_bella
+   - us/stop-g/1.mp3  [Kokoro / af_river / text='/ɡə/' / close=35 / top=False]
+   - us/stop-j/1.mp3  [Kokoro / af_bella / text='juh' / close=34 / top=False]
+H: /h/ · Chatterbox af_heart ref · "hhh"
+   - us/cons-h/3.mp3  [Chatterbox / af_heart ref / text='hhh' / close=36 / top=False]
+I: /ɪ/ · Kokoro af_nicole · IPA /ɪ/
+   - us/short-i/1.mp3  [Kokoro / af_nicole / text='/ɪ/' / close=37 / top=False]
+J: /dʒ/ · Kokoro af_bella · "juh"
+   - us/stop-j/1.mp3  [Kokoro / af_bella / text='juh' / close=34 / top=False]
+K: /k/ · Kokoro af_river · IPA /kə/
+   - us/stop-ck/1.mp3  [Kokoro / af_river / text='/kə/' / close=33 / top=False]
+L: /l/ · Chatterbox af_heart ref · "lll"
+   - us/cons-l/3.mp3  [Chatterbox / af_heart ref / text='lll' / close=49 / top=True]
+M: /m/ · Kokoro af_river · "mmmm"
+   - us/cons-m/1.mp3  [Kokoro / af_river / text='mmmm' / close=40 / top=False]
+N: /n/ · Kokoro af_river · IPA /nnn/
+   - us/cons-n/1.mp3  [Kokoro / af_river / text='/nnn/' / close=45 / top=True]
+O: /ɑ/ · Kokoro af_river · IPA /ɑ/
+   - us/short-o/1.mp3  [Kokoro / af_river / text='/ɑ/' / close=39 / top=False]
+P: /p/ · Kokoro af_nicole · IPA /pə/
+   - us/stop-p/2.mp3  [Kokoro / af_nicole / text='/pə/' / close=32 / top=False]
+Q: /kw/ · Chatterbox af_heart ref · "kwuh"
+   - us/extra-qu/3.mp3  [Chatterbox / af_heart ref / text='kwuh' / close=44 / top=True]
+R: /r/ · CosyVoice3 af_heart ref · "rrr"
+   - us/cons-r/12.mp3  [CosyVoice3 / af_heart ref / text='rrr' / close=42 / top=False]
+S: /s/ + 0.25s + /z/ · Kokoro af_river + Chatterbox af_heart ref
+   - us/cons-s/2.mp3  [Kokoro / af_river / text='/ssss/' / close=43 / top=True]
+   - us/cons-z/3.mp3  [Chatterbox / af_heart ref / text='zzzz' / close=44 / top=True]
+T: /t/ · Kokoro af_bella · "tuh"
+   - us/stop-t/2.mp3  [Kokoro / af_bella / text='tuh' / close=30 / top=False]
+U: /ʌ/ · Kokoro af_sarah · "uh"
+   - us/short-u/2.mp3  [Kokoro / af_sarah / text='uh' / close=30 / top=False]
+V: /v/ · Kokoro af_river · IPA /vvv/
+   - us/cons-v/1.mp3  [Kokoro / af_river / text='/vvv/' / close=42 / top=True]
+W: /w/ · Kokoro af_river · IPA /wə/
+   - us/cons-w/1.mp3  [Kokoro / af_river / text='/wə/' / close=45 / top=True]
+X: /ks/ · Kokoro af_bella · IPA /kəs/
+   - us/extra-x/2.mp3  [Kokoro / af_bella / text='/kəs/' / close=39 / top=False]
+Y: /j/ + 0.25s + /aɪ/ · CosyVoice3 af_heart ref + Kokoro af_river
+   - us/cons-y/12.mp3  [CosyVoice3 / af_heart ref / text='yuh.' / close=40 / top=True]
+   - us/long-i/2.mp3  [Kokoro / af_river / text='eye' / close=50 / top=True]
+Z: /z/ · Chatterbox af_heart ref · "zzzz"
+   - us/cons-z/3.mp3  [Chatterbox / af_heart ref / text='zzzz' / close=44 / top=True]
