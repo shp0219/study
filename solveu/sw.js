@@ -1,9 +1,9 @@
-/* 저절로 교재 놀이터 — /solveu/ 폴더 전용 서비스 워커 (v1)
+/* 저절로 교재 놀이터 — /solveu/ 폴더 전용 서비스 워커 (v2)
    · 범위는 /solveu/ 안으로만 한정합니다.
    · 화면(index.html·manifest·data.js·app.js)은 네트워크 우선 → 새로 배포한 내용이 바로 보입니다.
    · 아이콘만 캐시해 오프라인에서도 앱이 열립니다.
    · 음원(audio/**)은 62MB라 캐시하지 않고 그대로 네트워크로 보냅니다. */
-const CACHE = 'solveu-v2';
+const CACHE = 'solveu-v3';
 const CORE = [
   './',
   './index.html',

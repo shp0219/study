@@ -238,15 +238,12 @@
     }
 
     var html = '';
-    html += '<section class="hero pop">' +
-      '<p class="big">가윤이의 저절로 교재 놀이터 🍎</p>' +
-      '<div class="sm">교재를 고르고 단원을 누르면 <b>이북 · 음원 · 카드 · 워크북</b>에 <b>원본 PDF 자료</b>까지 이어져요.</div>' +
-      '<div class="row">' +
-      '<a class="btn pri" href="' + nextHref + '">▶ 이어서 하기</a>' +
-      '<a class="btn" href="#/all/audio">🎧 전체 음원</a>' +
-      '</div>' +
-      '<div class="sm" style="margin-top:9px;color:#8d83ab">이어서: <b style="color:#5b4b93">' + esc(nextTxt) + '</b> ' + esc(nextSub) + '</div>' +
-      '</section>';
+    html += '<a class="resume pop" href="' + nextHref + '">' +
+      '<span class="lbl">이어서 하기</span>' +
+      '<span class="t">' + esc(nextTxt) + '</span>' +
+      '<span class="s">' + esc(nextSub) + '</span>' +
+      '<span class="cta">▶ 계속하기</span>' +
+      '</a>';
 
     html += '<div class="sec-t"><span class="em">📗</span>교재 고르기</div>';
     BOOKS.forEach(function (b) {
@@ -255,24 +252,14 @@
         '<div class="ico">' + b.icon + '</div>' +
         '<div class="mid">' +
         '<h2>' + esc(b.title) + '</h2>' +
-        '<span class="lv">' + esc(b.level) + '</span>' +
         '<div class="bar"><i style="width:' + pc + '%"></i></div>' +
-        '<div class="pct">' + done + ' / ' + total + ' 단원 완료 · ' + pc + '%</div>' +
         '</div>' +
+        '<div class="cnt">' + done + '/' + total + '</div>' +
         '<div class="arrow">›</div>' +
         '</a>';
     });
 
-    html += '<div class="sec-t"><span class="em">✨</span>바로 가기</div>' +
-      '<div class="grid2">' +
-      '<a class="mini-b" href="#/all/audio"><span class="e">🎧</span><b>음원 모아보기</b><span>교재 전체 음원을 이어서</span></a>' +
-      '<a class="mini-b" href="#/all/cards"><span class="e">🃏</span><b>카드 모아보기</b><span>단어·문장 플래시카드</span></a>' +
-      '<a class="mini-b" href="#/record"><span class="e">⭐</span><b>내 기록</b><span>별 · 도장 모아 보기</span></a>' +
-      '<a class="mini-b" href="#/b/ph1/u/1/ebook"><span class="e">🔤</span><b>알파벳부터</b><span>파닉스 1 Unit 1</span></a>' +
-      '</div>';
-
-    html += '<div style="height:8px"></div><div class="sm" style="text-align:center;font-size:.6rem;color:#b9b0cf;line-height:1.6;padding:8px 10px">' +
-      '음원·단어·음가와 원본 PDF는 쏠뷰(solveu.co.kr) 자료를 그대로 씁니다.<br>가정 학습용으로만 사용해 주세요.</div>';
+    html += '<div class="foot">쏠뷰 교재 자료 · 가정 학습용</div>';
 
     main.innerHTML = html;
   }
@@ -284,45 +271,33 @@
     var done = bookDone(b.code), pc = pct(b.code);
 
     var html = '<section class="bhead pop" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
-      '<div class="k">' + esc(b.level) + ' · 쏠뷰 저절로 시리즈</div>' +
-      '<h2>' + esc(b.title) + '</h2>' +
-      '<p>' + done + ' / ' + b.units.length + ' 단원 완료 · ' + pc + '%</p>' +
+      '<div class="row"><span class="ic">' + b.icon + '</span><h2>' + esc(b.title) + '</h2>' +
+      '<span class="n">' + done + '/' + b.units.length + '</span></div>' +
+      '<div class="bar"><i style="width:' + pc + '%"></i></div>' +
       '</section>';
 
     b.units.forEach(function (u) {
       var p = (PROG[b.code] || {})[u.n] || {};
-      var stars = p.stars ? '★'.repeat(p.stars) : '☆'.repeat(3);
-      var chips = [];
-      if (u.words.length) chips.push('단어 ' + u.words.length);
-      if (u.sents.length) chips.push('문장 ' + u.sents.length);
-      if (u.pages.length) chips.push('p.' + (u.pages[0].p || 1) + '~');
       html += '<div class="unit" data-unit="' + u.n + '" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
         '<div class="n">' + u.n + '</div>' +
-        '<div class="mid">' +
-        '<div class="t">' + (p.done ? '✅ ' : '') + esc(u.title) + '</div>' +
-        '<div class="d">' + esc(chips.join(' · ')) + '</div>' +
-        '</div>' +
-        (p.done ? '<span class="badge">완료</span>' : '') +
-        '<div class="st">' + stars + '</div>' +
+        '<div class="t">' + esc(u.title) + '</div>' +
+        (p.done ? '<span class="st">✓</span>' : '<span class="st todo">›</span>') +
         '</div>';
     });
-    html += '<div style="height:6px"></div>';
 
     if (hasRes(b)) {
       var allRes = b.res.filter(function (x) { return !x.u; });
       var perUnit = b.res.filter(function (x) { return !!x.u; }).length;
-      html += '<div class="sec-t" style="margin-top:16px"><span class="em">📄</span>원본 PDF 자료</div>';
+      html += '<details class="resbox"><summary>📄 원본 PDF 자료 ' + b.res.length + '개</summary>' +
+        '<div class="res-intro">단원별 PDF ' + perUnit + '개는 각 단원의 <b>📄 원본 자료</b>에서 볼 수 있어요.</div>';
       allRes.forEach(function (it) { html += resRow(b, it); });
-      if (perUnit) html += '<div class="card" style="font-size:.66rem;color:#7a7095;line-height:1.6;padding:12px 14px">' +
-        '단원별 PDF <b>' + perUnit + '개</b>는 각 단원을 열고 <b>📄 자료</b> 탭에서 볼 수 있어요.</div>';
+      html += '</details>';
     }
 
     main.innerHTML = html;
     $$('.unit', main).forEach(function (el) {
       el.addEventListener('click', function () {
-        var n = +el.dataset.unit;
-        var p = (PROG[b.code] || {})[n] || {};
-        go('/b/' + b.code + '/u/' + n + '/' + (p.done ? 'ebook' : 'ebook'));
+        go('/b/' + b.code + '/u/' + el.dataset.unit + '/ebook');
       });
     });
   }
@@ -336,34 +311,35 @@
     var b = BY[VIEW.code], u = unitOf(VIEW.code, VIEW.n);
     if (!u) return go('/b/' + VIEW.code);
     lastTab = VIEW.tab || 'ebook';
-    setHead(b.icon, b.short + ' Unit ' + u.n, u.title, true);
+    setHead(b.icon, b.short, 'Unit ' + u.n, true);
     setNav('');
 
     var idx = b.units.indexOf(u);
     var prev = b.units[idx - 1], next = b.units[idx + 1];
     var p = uProg(b.code, u.n);
 
-    var html = '<section class="uhead pop" style="--c1:' + b.tint + ';--c2:' + b.tint2 + ';--ink:' + b.ink + '">' +
-      '<div class="k">' + b.icon + ' ' + esc(b.short) + ' · ' + esc(b.level) + (p.done ? ' · ✅ 완료' : '') + '</div>' +
-      '<h2>Unit ' + u.n + '. ' + esc(u.title) + '</h2>' +
-      (u.desc ? '<div class="d">' + esc(u.desc) + '</div>' : '') +
-      '<button class="donebtn' + (p.done ? ' on' : '') + '" id="uDone">' + (p.done ? '✅ 이 단원 완료' : '○ 이 단원 완료 표시') + '</button>' +
-      '<div class="nav">' +
-      '<button data-go="' + (prev ? '#/b/' + b.code + '/u/' + prev.n + '/' + lastTab : '') + '"' + (prev ? '' : ' disabled') + '>‹ 이전 단원</button>' +
-      '<button data-go="' + (next ? '#/b/' + b.code + '/u/' + next.n + '/' + lastTab : '') + '"' + (next ? '' : ' disabled') + '>다음 단원 ›</button>' +
+    var html = '<section class="uhead pop">' +
+      '<h2>' + esc(u.title) + '</h2>' +
+      '<div class="row2">' +
+      '<button class="nav" id="uPrev" aria-label="이전 단원"' + (prev ? '' : ' disabled') + '>‹</button>' +
+      '<div class="pos">' + (idx + 1) + ' / ' + b.units.length + '</div>' +
+      '<button class="nav" id="uNext" aria-label="다음 단원"' + (next ? '' : ' disabled') + '>›</button>' +
+      '<button class="donebtn' + (p.done ? ' on' : '') + '" id="uDone">' + (p.done ? '✓ 완료' : '완료') + '</button>' +
       '</div>' +
       '</section>';
 
     html += '<div class="tabs">' +
       tabBtn('ebook', '📖', '이북') + tabBtn('audio', '🎧', '음원') +
       tabBtn('cards', '🃏', '카드') + tabBtn('workbook', '✏️', '워크북') +
-      (hasRes(b) ? tabBtn('res', '📄', '자료') : '') +
-      '</div><div id="tabBody"></div>';
+      '</div>';
+    if (hasRes(b)) {
+      html += '<div class="tabs-extra"><button data-tab="res" class="' + (VIEW.tab === 'res' ? 'on' : '') + '">📄 원본 자료</button></div>';
+    }
+    html += '<div id="tabBody"></div>';
 
     main.innerHTML = html;
-    $$('.uhead [data-go]', main).forEach(function (el) {
-      el.addEventListener('click', function () { if (el.dataset.go) go(el.dataset.go); });
-    });
+    if (prev) $('#uPrev').addEventListener('click', function () { go('/b/' + b.code + '/u/' + prev.n + '/' + lastTab); });
+    if (next) $('#uNext').addEventListener('click', function () { go('/b/' + b.code + '/u/' + next.n + '/' + lastTab); });
     var db = $('#uDone');
     if (db) db.addEventListener('click', function () {
       var cur = uProg(b.code, u.n);
@@ -371,7 +347,7 @@
       else { touch(b.code, u.n, { done: true, stars: cur.stars || 1 }); spark(db); }
       renderUnit();
     });
-    $$('.tabs button', main).forEach(function (el) {
+    $$('.tabs button, .tabs-extra button', main).forEach(function (el) {
       el.addEventListener('click', function () { go('/b/' + b.code + '/u/' + u.n + '/' + el.dataset.tab); });
     });
 
@@ -393,25 +369,21 @@
 
   function resRow(b, it) {
     var sub = (/PDF/.test(it.t) ? '' : 'PDF · ') + (it.u ? 'Unit ' + it.u : '전체');
-    return '<a class="resrow" href="' + esc(it.f) + '" target="_blank" rel="noopener" ' +
-      'style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;' +
-      'box-shadow:0 2px 8px rgba(80,60,140,.08);text-decoration:none;color:#352c52">' +
-      '<span style="font-size:1.1rem">📄</span>' +
-      '<span style="flex:1;min-width:0"><b style="display:block;font-size:.8rem;line-height:1.35">' + esc(it.t) + '</b>' +
-      '<span style="font-size:.62rem;color:#8d83ab">' + esc(sub) + '</span></span>' +
-      '<span style="color:#7b6bb5;font-weight:700;font-size:.72rem;white-space:nowrap">열기 ›</span></a>';
+    return '<a class="resrow" href="' + esc(it.f) + '" target="_blank" rel="noopener">' +
+      '<span class="ri">📄</span>' +
+      '<span class="rt"><b>' + esc(it.t) + '</b><span>' + esc(sub) + '</span></span>' +
+      '<span class="ro">열기 ›</span></a>';
   }
 
   function renderResTab(root, b, u) {
     var mine = b.res.filter(function (x) { return x.u === u.n; });
     var all = b.res.filter(function (x) { return !x.u; });
-    var html = '<div class="sec-t"><span class="em">📄</span>' + esc(b.short) + ' Unit ' + u.n + ' 원본 자료</div>';
-    html += '<div class="card" style="font-size:.66rem;color:#7a7095;line-height:1.6;padding:12px 14px">' +
-      '쏠뷰 자료실의 원본 PDF예요. 누르면 새 창에서 열리고, 오른쪽 위 <b>↓</b>로 저장하거나 그대로 인쇄할 수 있어요.</div>';
+    var html = '<div class="sec-t" style="margin-top:0"><span class="em">📄</span>Unit ' + u.n + ' 원본 자료</div>';
+    html += '<div class="res-intro">쏠뷰 자료실 원본 PDF예요. 누르면 새 창에서 열리고, 오른쪽 위 ↓로 저장하거나 인쇄할 수 있어요.</div>';
     if (!mine.length && !all.length) html += '<div class="card empty">이 단원은 준비된 자료가 없어요.</div>';
     mine.forEach(function (it) { html += resRow(b, it); });
     if (all.length) {
-      html += '<div class="sec-t" style="margin-top:14px"><span class="em">📁</span>교재 전체 자료</div>';
+      html += '<div class="sec-t"><span class="em">📁</span>교재 전체 자료</div>';
       all.forEach(function (it) { html += resRow(b, it); });
     }
     root.innerHTML = html;
@@ -437,13 +409,6 @@
     var rate = RATE;
 
     var html = '';
-    html += '<div class="page pop" id="ebPage">' + pageInner(u, page, ebState) + '</div>';
-
-    html += '<div class="pbar">' +
-      '<button class="pv" id="ebPrev"' + (ebState.page === 0 ? ' disabled' : '') + '>‹</button>' +
-      '<div class="cnt"><b>' + (ebState.page + 1) + '</b> / ' + total + ' 쪽</div>' +
-      '<button class="pv" id="ebNext"' + (ebState.page === total - 1 ? ' disabled' : '') + '>›</button>' +
-      '</div>';
 
     html += '<div class="playbar">' +
       '<button class="pp" id="ebPlay">' + (playing && playing.kind === 'page' ? '❚❚' : '▶') + '</button>' +
@@ -452,10 +417,18 @@
       '<button class="rate" id="ebRate">' + rate.toFixed(1) + '×</button>' +
       '</div>';
 
-    html += '<div class="mini three">' +
-      '<button class="btn sm" id="ebMean">' + (ebState.showMean ? '🙈 ' + koWord(b) + ' 가리기' : '👀 ' + koWord(b) + ' 보기') + '</button>' +
-      '<button class="btn sm' + (ebState.follow ? ' pri' : '') + '" id="ebFollow">🔁 따라 읽기</button>' +
-      '<button class="btn sm' + (ebState.auto ? ' pri' : '') + '" id="ebAuto">' + (ebState.auto ? '⏹ 자동 넘김' : '⏭ 자동 넘김') + '</button>' +
+    html += '<div class="mini">' +
+      '<button class="btn sm" id="ebMean">' + (ebState.showMean ? koWord(b) + ' 가리기' : koWord(b) + ' 보기') + '</button>' +
+      '<button class="btn sm' + (ebState.follow ? ' pri' : '') + '" id="ebFollow">따라 읽기</button>' +
+      '<button class="btn sm' + (ebState.auto ? ' pri' : '') + '" id="ebAuto">자동 넘김</button>' +
+      '</div>';
+
+    html += '<div class="page pop" id="ebPage" style="margin-top:11px">' + pageInner(u, page, ebState) + '</div>';
+
+    html += '<div class="pbar">' +
+      '<button class="pv" id="ebPrev"' + (ebState.page === 0 ? ' disabled' : '') + '>‹</button>' +
+      '<div class="cnt"><b>' + (ebState.page + 1) + '</b> / ' + total + ' 쪽</div>' +
+      '<button class="pv" id="ebNext"' + (ebState.page === total - 1 ? ' disabled' : '') + '>›</button>' +
       '</div>';
 
     root.innerHTML = html;
@@ -472,7 +445,6 @@
 
   function pageInner(u, page, st) {
     var cap = '<div class="cap">' +
-      '<span>Unit ' + u.n + '</span>' +
       '<span class="lb">' + esc(page.labelKo || page.label || '학습') + '</span>' +
       '<span class="pg">p.' + (page.p || 1) + '</span>' +
       '</div>';
@@ -566,13 +538,13 @@
 
     $('#ebMean').addEventListener('click', function () {
       ebState.showMean = !ebState.showMean;
-      $('#ebMean').textContent = ebState.showMean ? '🙈 ' + koWord(b) + ' 가리기' : '👀 ' + koWord(b) + ' 보기';
+      $('#ebMean').textContent = ebState.showMean ? koWord(b) + ' 가리기' : koWord(b) + ' 보기';
       redraw();
     });
 
     $('#ebAuto').addEventListener('click', function () {
       ebState.auto = !ebState.auto;
-      this.textContent = ebState.auto ? '⏹ 자동 넘김' : '⏭ 자동 넘김';
+      this.textContent = '자동 넘김';
       this.classList.toggle('pri', ebState.auto);
       if (ebState.auto && !(playing && playing.kind === 'page')) playPage();
     });
@@ -688,7 +660,7 @@
     if (u.audio && u.audio.word && !tracks.length) tracks.push({ i: 0, t: '단어 음원', d: '', src: u.audio.word, words: u.words, wt: u.wt });
     if (u.audio && u.audio.sent) tracks.push({ i: 99, t: '문장 음원', d: '문장 ' + u.sents.length + '개', src: u.audio.sent, sents: u.sents, st: u.st });
 
-    var html = '<div class="sec-t"><span class="em">🎧</span>' + esc(b.short) + ' Unit ' + u.n + ' 음원</div>';
+    var html = '<div class="sec-t" style="margin-top:0"><span class="em">🎧</span>Unit ' + u.n + ' 음원</div>';
     if (!tracks.length) html += '<div class="card empty">이 단원은 QR 음원이 없어요. 카드에서 글자 소리를 들을 수 있어요.</div>';
     tracks.forEach(function (t, k) {
       html += '<div class="trk" data-k="' + k + '">' +
@@ -799,7 +771,6 @@
         ? '<span class="sndbig">' + esc(c.front) + ' 소리</span>' +
           (c.ex && c.ex.length ? '<div class="exlist">' + c.ex.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '')
         : '<span class="sndbig">🔊 눌러서 소리 듣기</span>') +
-      '<span class="tip">다시 누르면 앞면</span>' +
       '</div>' +
       '</div></div>';
 
@@ -811,7 +782,7 @@
       '<div class="mini">' +
       '<button class="btn sm" id="cSay">🔊 소리 듣기</button>' +
       '<button class="btn sm" id="cShuffle">🔀 섞기</button>' +
-      '<button class="btn sm" id="cGame">🎯 듣고 고르기</button>' +
+      '<button class="btn sm" id="cGame">🎯 듣기 게임</button>' +
       '</div>';
 
     html += '<div id="gameBox"></div>';
@@ -1269,8 +1240,9 @@
       html += '<div class="sec-t"><span class="em">' + b.icon + '</span>' + esc(b.title) + ' · ' + d + '/' + b.units.length + '</div>' + rows;
     });
     main.innerHTML =
-      '<section class="hero pop"><p class="big">모은 별 ' + totalStars + '개 ⭐</p>' +
-      '<div class="sm">완료한 단원 ' + totalDone + '개 · 워크북을 끝내면 도장과 별을 받아요.</div></section>' + html;
+      '<section class="bhead pop" style="--c1:#efe7ff;--c2:#e6f2ff;--ink:#5b4b93">' +
+      '<div class="row"><span class="ic">⭐</span><h2>모은 별 ' + totalStars + '개</h2></div>' +
+      '<div class="k" style="margin-top:6px;font-size:.85rem;font-weight:800;color:#7b7099">완료한 단원 ' + totalDone + '개 · 워크북을 끝내면 별을 받아요</div></section>' + html;
   }
 
   /* 시작 */
