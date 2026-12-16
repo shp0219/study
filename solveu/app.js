@@ -392,7 +392,7 @@
   function hasRes(b) { return !!(b && b.res && b.res.length); }
 
   function resRow(b, it) {
-    var sub = 'PDF' + (it.u ? ' · Unit ' + it.u : ' · 전체');
+    var sub = (/PDF/.test(it.t) ? '' : 'PDF · ') + (it.u ? 'Unit ' + it.u : '전체');
     return '<a class="resrow" href="' + esc(it.f) + '" target="_blank" rel="noopener" ' +
       'style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;' +
       'box-shadow:0 2px 8px rgba(80,60,140,.08);text-decoration:none;color:#352c52">' +
