@@ -4,7 +4,7 @@
    · 아이콘은 캐시 우선(stale-while-revalidate) → 오프라인에서도 앱이 열립니다.
    · /install/ 밖 요청(각 놀이터 페이지)은 그대로 네트워크로 보냅니다. */
 const CACHE = 'install-v1';
-const SCOPE = '/install/';
+const SCOPE = new URL('./', self.location.href).pathname; // '/install/' 또는 GitHub Pages의 '/study/install/'
 const CORE = [
   './',
   './index.html',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.indexOf(SCOPE) !== 0) return;
 
   // 아이콘: 캐시 먼저 보여 주고 뒤에서 새 파일로 갱신
-  if (/\/install\/icon-.*\.png$/.test(url.pathname)) {
+  if (url.pathname.indexOf(SCOPE) === 0 && /\/icon-.*\.png$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then((hit) => {
         const net = fetch(req).then((res) => {
