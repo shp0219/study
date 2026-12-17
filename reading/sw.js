@@ -1,7 +1,7 @@
 /* 유니의 리딩 놀이터 — 홈 화면 앱(standalone) 실행용 서비스 워커
    · 화면(HTML)은 항상 네트워크 우선 → 새로 배포한 내용이 바로 반영됩니다.
    · 아이콘·매니페스트 같은 고정 파일만 캐시해서 앱 아이콘/오프라인 실행을 돕습니다. */
-const CACHE = 'uni-reading-v11';  /* v11: I Can Read! My Very First (Set 2) 《The Pie》(Book 5)·《The Corn》(Book 6) 2권 추가 — 각 11·9문장 수록(2026-12-14) · index.html 은 항상 네트워크 우선 */
+const CACHE = 'uni-reading-v12';  /* v12: RAZ A 《Halloween Pumpkins》·《This Insect》(각 8문장), I Can Read! Set 2 《Pen Hen Knits a Hat》(Book 8, 11문장) 3권 추가 — 626권·9,455문장(2026-12-17) · index.html 은 항상 네트워크 우선 */
 const CORE = [
   './',
   './index.html',
