@@ -65,3 +65,29 @@ window.TALK_BOOK = {
     ] },
   ]
 };
+
+/* 📝 2026-12-18(금) 화상영어 수업 기록 · Teacher Cel
+   · 발음·억양 교정(pron), 문장 교정(grammar), 숙제(homework), 다음 수업 진도(next) */
+window.TALK_NOTES = {
+  date: '2026-12-18',
+  dateKo: '12월 18일 금요일',
+  shortKo: '12/18 금',
+  teacher: 'Teacher Cel',
+  pron: [
+    { wrong: 'tark', right: 'talk', ko: '말하다' },
+    { wrong: 'bortday', right: 'birthday', ko: '생일' }
+  ],
+  grammar: [
+    { wrong: 'doctor and ...', right: 'I want to be a doctor and cook.', ko: '나는 의사이자 요리사가 되고 싶어요.' },
+    { wrong: 'There 12 months in a year.', right: 'There are 12 months in a year.', focus: 'are', ko: '1년에는 12달이 있어요.' }
+  ],
+  homework: {
+    q: 'Why do you keep so many pets?',
+    qKo: '왜 그렇게 많은 반려동물을 키우시나요?',
+    answers: [
+      { en: 'Because I love animals!', ko: '동물을 정말 좋아하니까요!' },
+      { en: 'They are so cute!', ko: '너무 귀여우니까요!' }
+    ]
+  },
+  next: { label: 'ESPE Beginner Page 25', l: 1, d: 3, page: 25 }
+};

@@ -205,6 +205,68 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
 .sync{margin:12px 3px 0;font-size:.74rem;font-weight:800;color:#a79dbb;text-align:center}
 .sync.on{color:#3ec98a}
 .sync.off{color:#c9a04a}
+
+/* ── 🔊 소리 버튼 ── */
+.tts{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:1.25rem;
+  background:#fff0f6;border:2px solid #f4c9dc;box-shadow:0 2px 6px rgba(232,83,140,.12)}
+.tts:active{transform:scale(.94)}
+.tts.lg{width:58px;height:58px;font-size:1.45rem;background:linear-gradient(135deg,#ffb15e,#f0709c);
+  border:0;color:#fff;box-shadow:0 6px 14px rgba(232,83,140,.3)}
+.tts.speaking{animation:ttspulse .7s ease-in-out infinite}
+@keyframes ttspulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+
+/* ── 📝 이번 주 숙제 ── */
+.hw{margin-top:14px;border-radius:24px;padding:15px 15px 14px;
+  background:linear-gradient(160deg,#fffbe6 0%,#fff3c4 100%);
+  border:2.5px solid #f7c948;box-shadow:0 8px 20px rgba(233,169,32,.18)}
+.hw-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.hw-badge{display:inline-flex;align-items:center;gap:4px;font-size:.92rem;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,#ffa62b,#f4703a);border-radius:999px;padding:7px 13px;letter-spacing:-.2px;
+  box-shadow:0 4px 10px rgba(240,112,58,.28)}
+.hw-sub{font-size:.76rem;font-weight:900;color:#b5862b}
+.hw-q{display:flex;align-items:center;gap:10px}
+.hw-qt{flex:1;min-width:0}
+.hw-qt b{display:block;font-size:1.16rem;font-weight:900;color:#4d3410;line-height:1.25;letter-spacing:-.3px}
+.hw-qt span{display:block;font-size:.86rem;font-weight:800;color:#9a7a3a;margin-top:3px}
+.hw-lbl{font-size:.8rem;font-weight:900;color:#b5862b;margin:13px 2px 7px}
+.hw-ans{display:flex;flex-direction:column;gap:8px}
+.ans{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:10px 11px 10px 14px;border-radius:17px;
+  background:#fff;box-shadow:0 2px 8px rgba(160,120,40,.12)}
+.ans:active{transform:scale(.985)}
+.ans-t{flex:1;min-width:0}
+.ans-t b{display:block;font-size:1.04rem;font-weight:900;color:#3d3550;letter-spacing:-.2px}
+.ans-t i{display:block;font-style:normal;font-size:.8rem;font-weight:800;color:#9a8fb0;margin-top:2px}
+.ans-sp{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:1.05rem;background:#fff5e0}
+.ans.speaking{box-shadow:inset 0 0 0 2px #f0c6da}
+.ans.speaking .ans-sp{background:#ffe0ec;animation:ttspulse .7s ease-in-out infinite}
+
+/* ── 🗣️ 지난 수업 복습 ── */
+.cr{margin-top:13px;border-radius:22px;background:#fff;padding:14px 14px 4px;box-shadow:0 3px 12px rgba(120,90,140,.09)}
+.cr-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+.cr-t{font-size:.98rem;font-weight:900;color:#4a3f66;letter-spacing:-.3px}
+.cr-d{font-size:.74rem;font-weight:900;color:#a79dbb;white-space:nowrap}
+.cr-sub{font-size:.78rem;font-weight:900;color:#e8538c;margin:9px 2px 4px;letter-spacing:.2px}
+.cr-row{display:flex;align-items:center;gap:10px;padding:9px 0 10px;border-top:1.5px solid #f4eef9}
+.cr-tx{flex:1;min-width:0}
+.cr-fix{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:.96rem}
+.cr-fix s{color:#b3a9c6;font-weight:800;text-decoration-thickness:2px}
+.cr-fix em{font-style:normal;color:#c7bede;font-weight:900}
+.cr-fix b{color:#d1467e;font-weight:900;font-size:1.12rem;letter-spacing:-.2px}
+.cr-wrong{font-size:.82rem;font-weight:800;color:#b3a9c6;text-decoration:line-through;text-decoration-thickness:1.5px}
+.cr-right{font-size:1rem;font-weight:900;color:#332e47;line-height:1.3;letter-spacing:-.2px;margin-top:2px}
+.cr-right u{text-decoration:none;color:#d1467e;background:linear-gradient(transparent 58%,#ffd6e6 58%);padding:0 2px;border-radius:3px}
+.cr-ko{font-size:.8rem;font-weight:800;color:#9a8fb0;margin-top:3px}
+.cr .tts{width:46px;height:46px;font-size:1.15rem}
+
+/* ── ⏭ 다음 수업 ── */
+.nxt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin-top:13px;padding:13px 14px;border-radius:20px;
+  background:#fff;box-shadow:0 3px 12px rgba(120,90,140,.09);border:2px solid #e6dcf7}
+.nxt:active{transform:scale(.99)}
+.nxt-b{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:1.25rem;background:#efe9ff}
+.nxt-t{flex:1;min-width:0}
+.nxt-t i{display:block;font-style:normal;font-size:.74rem;font-weight:900;color:#7a6db3}
+.nxt-t b{display:block;font-size:1rem;font-weight:900;color:#332e47;letter-spacing:-.3px;margin-top:1px}
+.nxt-g{flex:none;font-size:.8rem;font-weight:900;color:#7a6db3;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -328,6 +390,98 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
     return h;
   }
 
+  /* ───────── 🔊 소리 내어 읽어 주기 (원어민 en-US TTS) ───────── */
+  var VOICE = null;
+  function pickVoice() {
+    try {
+      var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      if (!vs || !vs.length) return;
+      VOICE = vs.filter(function (v) { return /^en[-_]?US/i.test(v.lang); })
+                .sort(function (a, b) { return (/Google|Natural|Samantha|Ava|Zira/i.test(b.name) ? 1 : 0) - (/Google|Natural|Samantha|Ava|Zira/i.test(a.name) ? 1 : 0); })[0]
+             || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null;
+    } catch (e) {}
+  }
+  if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+  function say(text, node) {
+    try { if (au && !au.paused) au.pause(); } catch (e) {}
+    if (!window.speechSynthesis) { toast('이 기기에서는 소리가 안 나와요'); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(String(text));
+    u.lang = 'en-US'; u.rate = 0.82; u.pitch = 1.03;
+    if (VOICE) { try { u.voice = VOICE; } catch (e) {} }
+    if (node) {
+      var all = document.querySelectorAll('.speaking');
+      for (var i = 0; i < all.length; i++) all[i].classList.remove('speaking');
+      node.classList.add('speaking');
+      var off = function () { node.classList.remove('speaking'); };
+      u.onend = off; u.onerror = off;
+    }
+    speechSynthesis.speak(u);
+  }
+
+  /* ───────── 📝 숙제 · 🗣️ 수업 복습 · ⏭ 다음 수업 카드 ───────── */
+  function sayAttr(t) { return esc(t).replace(/'/g, '&#39;'); }
+
+  function notesHTML() {
+    var N = window.TALK_NOTES;
+    if (!N) return '';
+    var h = '';
+
+    /* 📝 이번 주 숙제 */
+    if (N.homework) {
+      var hw = N.homework;
+      h += '<div class="hw" id="hwCard">';
+      h += '<div class="hw-top"><span class="hw-badge">📝 이번 주 숙제</span><span class="hw-sub">' + esc(N.shortKo) + ' 수업</span></div>';
+      h += '<div class="hw-q"><div class="hw-qt"><b>' + esc(hw.q) + '</b><span>' + esc(hw.qKo) + '</span></div>';
+      h += '<button class="tts lg" type="button" data-act="say" data-say="' + sayAttr(hw.q) + '" aria-label="숙제 질문 듣기">🔊</button></div>';
+      h += '<div class="hw-lbl">가윤이 답해 보기</div>';
+      h += '<div class="hw-ans">';
+      hw.answers.forEach(function (a) {
+        h += '<button class="ans" type="button" data-act="say" data-say="' + sayAttr(a.en) + '">';
+        h += '<span class="ans-t"><b>' + esc(a.en) + '</b><i>' + esc(a.ko) + '</i></span>';
+        h += '<span class="ans-sp">🔊</span></button>';
+      });
+      h += '</div></div>';
+    }
+
+    /* 🗣️ 지난 수업 복습 */
+    h += '<div class="cr" id="reviewCard">';
+    h += '<div class="cr-h"><span class="cr-t">🗣️ 지난 수업 복습</span><span class="cr-d">' + esc(N.shortKo) + ' · ' + esc(N.teacher) + '</span></div>';
+    if (N.pron && N.pron.length) {
+      h += '<div class="cr-sub">발음 · 억양</div>';
+      N.pron.forEach(function (p) {
+        h += '<div class="cr-row"><div class="cr-tx">';
+        h += '<div class="cr-fix"><s>' + esc(p.wrong) + '</s><em>→</em><b>' + esc(p.right) + '</b></div>';
+        h += '<div class="cr-ko">' + esc(p.ko) + '</div></div>';
+        h += '<button class="tts" type="button" data-act="say" data-say="' + sayAttr(p.right) + '" aria-label="' + esc(p.right) + ' 듣기">🔊</button></div>';
+      });
+    }
+    if (N.grammar && N.grammar.length) {
+      h += '<div class="cr-sub">문장</div>';
+      N.grammar.forEach(function (g) {
+        var rt = esc(g.right);
+        if (g.focus) rt = rt.replace(esc(g.focus), '<u>' + esc(g.focus) + '</u>');
+        h += '<div class="cr-row"><div class="cr-tx">';
+        h += '<div class="cr-wrong">' + esc(g.wrong) + '</div>';
+        h += '<div class="cr-right">' + rt + '</div>';
+        h += '<div class="cr-ko">' + esc(g.ko) + '</div></div>';
+        h += '<button class="tts" type="button" data-act="say" data-say="' + sayAttr(g.right) + '" aria-label="문장 듣기">🔊</button></div>';
+      });
+    }
+    h += '</div>';
+
+    /* ⏭ 다음 수업 */
+    if (N.next) {
+      var nx = N.next;
+      h += '<button class="nxt" type="button" data-act="nextlesson">';
+      h += '<span class="nxt-b">⏭</span>';
+      h += '<span class="nxt-t"><i>다음 수업</i><b>' + esc(nx.label) + '</b></span>';
+      h += '<span class="nxt-g">' + esc(nx.page) + '쪽 보기 ›</span></button>';
+    }
+    return h;
+  }
+
   /* ───────── 홈 ───────── */
   function renderHome() {
     CS.view = 'home';
@@ -359,6 +513,8 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
 
     h += '<div class="prog"><div class="prog-track"><span style="width:' + pct + '%"></span></div>';
     h += '<span class="n">' + done + ' / ' + total + '</span></div>';
+
+    h += notesHTML();
 
     h += '<div class="sec-h"><h2>Lesson 고르기</h2><span>탭하면 Day를 골라요</span></div>';
     h += '<div class="lgrid">';
@@ -662,15 +818,31 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
   });
 
   /* ───────── 화면 전환 ───────── */
-  function open(l, d) {
-    CS.l = l; CS.d = d; CS.step = 1; CS.allPages = false; CS.view = 'session';
+  function jumpSlide(id, page) {
+    var D = getDay(CS.l, CS.d);
+    if (!D) return;
+    var box = document.querySelector('.slides[data-slides="' + id + '"]');
+    if (!box) return;
+    var ps = CS.allPages ? pagesOfLesson(getLesson(CS.l)) : pagesOf(D);
+    var idx = ps.indexOf(page);
+    if (idx < 0) return;
+    var w = box.clientWidth || 1;
+    box.scrollLeft = idx * w;
+    var c = document.querySelector('[data-count="' + id + '"]');
+    if (c) c.textContent = (idx + 1) + ' / ' + box.children.length;
+  }
+
+  function open(l, d, step, page) {
+    CS.l = l; CS.d = d; CS.step = step || 1; CS.allPages = false; CS.view = 'session';
     S.last = keyOf(l, d); save();
     renderSession();
     window.scrollTo(0, 0);
+    if (page) requestAnimationFrame(function () { jumpSlide('book', page); });
   }
   function goHome() {
     CS.step = 1; CS.allPages = false;
     try { au.pause(); } catch (e) {}
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     renderHome();
     window.scrollTo(0, 0);
   }
@@ -783,8 +955,15 @@ a{-webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
     } else if (act === 'loop') {
       AU.loop = !AU.loop;
       paintPlayer();
+    } else if (act === 'say') {
+      say(el.getAttribute('data-say'), el);
+    } else if (act === 'nextlesson') {
+      var NX = window.TALK_NOTES && window.TALK_NOTES.next;
+      if (NX) open(NX.l, NX.d, 2, NX.page);
     }
   });
+
+  window.addEventListener('pagehide', function () { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} });
 
   /* 슬라이드 장 표시 */
   app.addEventListener('scroll', function (e) {
